@@ -1,0 +1,8 @@
+{
+ "_schema": "prd.fmea-spec.v1",
+ "_about": "Hand-made fixture for the made-up bike repair shop.",
+ "rows": [
+  {"id": "FM.001", "failure_mode": "A customer's name or email stays after the erasure request.", "potential_cause": "A copy of the email sits in a second table."},
+  {"id": "FM.002", "failure_mode": "A repeated booking request books the same bike twice.", "potential_cause": "The table has no guard against a second insert."}
+ ]
+}

@@ -1,0 +1,365 @@
+{
+ "system_name": "Parcel service",
+ "produced_by": "parcel team",
+ "cut_approved": true,
+ "cut_approval_quote": "Use these four groups.",
+ "upstream": {
+  "scope_tree": "parcel-design-2026-01-10.openflow.json",
+  "context_diagram": "parcel-design-2026-01-10.openflow.json",
+  "data_flows": "data-flows-v1-2026-01-10.json",
+  "decomposition": "decomposition-plane-v1-2026-01-10.json"
+ },
+ "flow_rules": {
+  "source_field": "source",
+  "sink_field": "sink",
+  "store_process": "",
+  "external_prefix": "EXT"
+ },
+ "status_legend": {
+  "green": "The function is built and tested in the pilot depot.",
+  "yellow": "The function is planned and not built.",
+  "red": "The function rests on a decision that is not made yet."
+ },
+ "top": {
+  "id": "F.0",
+  "title": "Top level, one parcel from handover to invoice"
+ },
+ "groups": [
+  {
+   "id": "F.1",
+   "name": "Accept",
+   "decomp_ref": "C1",
+   "entry": true
+  },
+  {
+   "id": "F.2",
+   "name": "Sort",
+   "decomp_ref": "C2"
+  },
+  {
+   "id": "F.3",
+   "name": "Deliver",
+   "decomp_ref": "C3"
+  },
+  {
+   "id": "F.4",
+   "name": "Bill",
+   "decomp_ref": "C4",
+   "exit": true
+  }
+ ],
+ "functions": [
+  {
+   "id": "F.1.1",
+   "name": "Take the parcel and print its label",
+   "decomp_ref": "C1.1",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": [
+    "DE.01"
+   ],
+   "status": "green",
+   "performers": [
+    "Depot worker"
+   ],
+   "entry": true
+  },
+  {
+   "id": "F.1.2",
+   "name": "Check the address",
+   "decomp_ref": "C1.2",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": [
+    "DE.04"
+   ],
+   "status": "green",
+   "performers": [
+    "Depot worker"
+   ]
+  },
+  {
+   "id": "F.2.1",
+   "name": "Route the parcel",
+   "decomp_ref": "C2.1",
+   "use_cases": [
+    "UC01",
+    "UC02"
+   ],
+   "flows": [
+    "DE.07"
+   ],
+   "status": "red",
+   "status_reason": "Routing by fixed zones or by a daily route plan is not decided.",
+   "performers": [
+    "Depot worker"
+   ],
+   "multi_exit_reason": "The parcel is routed, held as damaged or sent back for a new address."
+  },
+  {
+   "id": "F.2.2",
+   "name": "Hold a damaged parcel",
+   "decomp_ref": "C2.2",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": [
+    "DE.08"
+   ],
+   "status": "yellow",
+   "status_reason": "The hold shelf and the release rule are planned and not built.",
+   "performers": [
+    "Depot worker"
+   ]
+  },
+  {
+   "id": "F.3.1",
+   "name": "Deliver the parcel",
+   "decomp_ref": "C3.1",
+   "use_cases": [
+    "UC02"
+   ],
+   "flows": [
+    "DE.02"
+   ],
+   "status": "yellow",
+   "status_reason": "The courier handheld app is planned and not built.",
+   "performers": [
+    "Courier"
+   ],
+   "multi_exit_reason": "One exit for each outcome of the delivery attempt."
+  },
+  {
+   "id": "F.3.2",
+   "name": "Record proof of delivery",
+   "decomp_ref": "C3.2",
+   "use_cases": [
+    "UC02",
+    "UC03"
+   ],
+   "flows": [
+    "DE.03",
+    "DE.06"
+   ],
+   "status": "green",
+   "performers": [
+    "Courier"
+   ]
+  },
+  {
+   "id": "F.4.1",
+   "name": "Invoice the sender",
+   "decomp_ref": "C4.1",
+   "use_cases": [
+    "UC03"
+   ],
+   "flows": [
+    "DE.05"
+   ],
+   "status": "red",
+   "status_reason": "Invoicing per parcel or once a month is not decided.",
+   "performers": [
+    "Billing service"
+   ],
+   "exit": true
+  }
+ ],
+ "direct_flows": [
+  {
+   "flow": "DE.04",
+   "from": "F.1.2",
+   "to": "F.2.1"
+  },
+  {
+   "flow": "DE.07",
+   "from": "F.2.1",
+   "to": "F.3.1"
+  },
+  {
+   "flow": "DE.06",
+   "from": "F.3.2",
+   "to": "F.4.1"
+  },
+  {
+   "flow": "DE.08",
+   "from": "F.2.2",
+   "to": "F.3.1"
+  }
+ ],
+ "gates": [
+  {
+   "id": "IT.1",
+   "kind": "IT",
+   "diagram": "F.0",
+   "purpose": "One pass per address check, until Sort accepts the address",
+   "termination": "The address is accepted"
+  },
+  {
+   "id": "IT.2",
+   "kind": "IT",
+   "diagram": "F.0",
+   "purpose": "One pass per delivery attempt, until the parcel is delivered",
+   "termination": "The recipient signs for the parcel"
+  },
+  {
+   "id": "IT.3",
+   "kind": "IT",
+   "diagram": "F.1",
+   "purpose": "One pass per address check",
+   "termination": "The address is accepted"
+  },
+  {
+   "id": "IT.4",
+   "kind": "IT",
+   "diagram": "F.2",
+   "purpose": "One pass per routing attempt",
+   "termination": "The recipient signs for the parcel"
+  }
+ ],
+ "arrows": [
+  {
+   "from": "IT.1",
+   "to": "F.1",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.1",
+   "to": "IT.2",
+   "kind": "trigger"
+  },
+  {
+   "from": "IT.2",
+   "to": "F.2",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.2",
+   "to": "IT.1.close",
+   "kind": "trigger"
+  },
+  {
+   "from": "IT.1.close",
+   "to": "IT.1",
+   "kind": "trigger",
+   "label": "address rejected"
+  },
+  {
+   "from": "IT.1.close",
+   "to": "F.3",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.3",
+   "to": "IT.2.close",
+   "kind": "trigger"
+  },
+  {
+   "from": "IT.2.close",
+   "to": "IT.2",
+   "kind": "trigger",
+   "label": "delivery failed, re-route"
+  },
+  {
+   "from": "IT.2.close",
+   "to": "F.4",
+   "label": "proof recorded",
+   "kind": "precedes",
+   "kind_reason": "Billing starts when the courier syncs the proof, after the delivery run."
+  },
+  {
+   "from": "F.1.1",
+   "to": "IT.3",
+   "kind": "trigger",
+   "label": "label printed"
+  },
+  {
+   "from": "IT.3",
+   "to": "F.1.2",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.1.2",
+   "to": "IT.4",
+   "kind": "trigger",
+   "label": "address valid"
+  },
+  {
+   "from": "IT.3.close",
+   "to": "IT.3",
+   "kind": "trigger",
+   "label": "sender corrected the address"
+  },
+  {
+   "from": "IT.4",
+   "to": "F.2.1",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.2.1",
+   "to": "F.3.1",
+   "kind": "precedes",
+   "label": "route assigned",
+   "kind_reason": "The courier loads the van after the route is set, not at once."
+  },
+  {
+   "from": "F.2.1",
+   "to": "IT.3.close",
+   "kind": "trigger",
+   "label": "address rejected"
+  },
+  {
+   "from": "F.2.1",
+   "to": "F.2.2",
+   "kind": "trigger",
+   "label": "parcel is damaged"
+  },
+  {
+   "from": "F.2.2",
+   "to": "F.3.1",
+   "kind": "precedes",
+   "kind_reason": "The parcel waits on the hold shelf until the next return run."
+  },
+  {
+   "from": "IT.4.close",
+   "to": "IT.4",
+   "kind": "trigger",
+   "label": "delivery failed, re-route"
+  },
+  {
+   "from": "F.3.1",
+   "to": "F.3.2",
+   "kind": "trigger",
+   "label": "delivered"
+  },
+  {
+   "from": "F.3.1",
+   "to": "IT.4.close",
+   "kind": "trigger",
+   "label": "delivery failed, re-route"
+  },
+  {
+   "from": "F.3.2",
+   "to": "F.4.1",
+   "label": "proof recorded",
+   "kind": "precedes",
+   "kind_reason": "Billing starts when the courier syncs the proof, after the delivery run."
+  }
+ ],
+ "cross_cutting": [
+  {
+   "id": "CC.1",
+   "name": "Log every parcel scan with time and place",
+   "applies_to": "Every step that handles a parcel",
+   "attaches": [
+    "F.1.1",
+    "F.2.1",
+    "F.2.2",
+    "F.3.1",
+    "F.3.2"
+   ]
+  }
+ ],
+ "data_blocks": []
+}

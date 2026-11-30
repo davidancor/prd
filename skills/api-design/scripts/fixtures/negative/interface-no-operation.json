@@ -1,0 +1,14 @@
+{
+ "_about": "An interface of the matrix that no operation serves and no record names as a non-API transport. IF-03 loses its record.",
+ "_rule": "API.R31",
+ "_evidence": [
+  "IF-03"
+ ],
+ "target": "stage",
+ "ops": [
+  {
+   "op": "remove",
+   "path": "/non_api_interfaces/0"
+  }
+ ]
+}

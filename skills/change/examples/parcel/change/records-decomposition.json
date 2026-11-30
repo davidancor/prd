@@ -1,0 +1,44 @@
+[
+ {
+  "id": "C3.2",
+  "action": "revise",
+  "kind": "function",
+  "up": [
+   "DE.21",
+   "EXT.03"
+  ],
+  "body": {
+   "name": "Record proof of delivery",
+   "group": "C3",
+   "use_cases": [
+    "UC02",
+    "UC03",
+    "UC04"
+   ],
+   "flows": [
+    "DE.03",
+    "DE.06",
+    "DE.21"
+   ]
+  }
+ },
+ {
+  "id": "C3.3",
+  "action": "add",
+  "kind": "function",
+  "up": [
+   "DE.20",
+   "EXT.03"
+  ],
+  "body": {
+   "name": "Divert the parcel to a pickup point",
+   "group": "C3",
+   "use_cases": [
+    "UC04"
+   ],
+   "flows": [
+    "DE.20"
+   ]
+  }
+ }
+]

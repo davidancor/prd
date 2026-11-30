@@ -1,0 +1,9 @@
+{
+  "rule": "IM.R10",
+  "record": "IF-01",
+  "about": "IF-01 gets a request timeout of 30000 ms. No upstream file gives it, and the field loses its Estimate mark.",
+  "patch": [
+    {"op": "replace", "path": "/interfaces/0/timeout_ms", "value": 30000},
+    {"op": "remove_value", "path": "/interfaces/0/estimate", "value": "timeout_ms"}
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prd.design-review.v1",
+  "title": "Findings of one design review",
+  "$comment": "Written by the reader from one packet of design_review.py prepare. check judges it, and build writes the markdown from it.",
+  "type": "object",
+  "required": ["_schema", "packet_sha256", "reviewer_session", "verdicts", "findings", "collisions"],
+  "properties": {
+    "_schema": {"const": "prd.design-review.v1"},
+    "produced_at": {"type": "string", "pattern": "^\\d{8}T\\d{6}Z$"},
+    "packet_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "reviewer_session": {"type": "string"},
+    "verdicts": {"type": "array", "items": {"$ref": "#/definitions/verdict"}},
+    "findings": {"type": "array", "items": {"$ref": "#/definitions/finding"}},
+    "collisions": {"type": "array", "items": {"$ref": "#/definitions/collision"}}
+  },
+  "definitions": {
+    "verdict": {
+      "type": "object",
+      "required": ["rule_id", "verdict", "records_judged"],
+      "properties": {
+        "rule_id": {"type": "string"},
+        "verdict": {"enum": ["findings", "no_finding"]},
+        "records_judged": {"type": "integer", "minimum": 0},
+        "note": {"type": "string"}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "rule_id", "stage", "records", "evidence", "severity", "fix_lands", "fix"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^DF-[1-9][0-9]*$"},
+        "rule_id": {"type": "string"},
+        "stage": {"type": "string"},
+        "records": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/evidence"}},
+        "severity": {"enum": ["high", "medium", "low"]},
+        "fix_lands": {"type": "string"},
+        "fix": {"type": "string", "minLength": 1}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["record", "field", "quote"],
+      "properties": {
+        "record": {"type": "string", "minLength": 1},
+        "field": {"type": "string", "minLength": 1},
+        "quote": {"type": "string", "minLength": 1}
+      }
+    },
+    "collision": {
+      "type": "object",
+      "required": ["id", "findings", "ruling"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^DC-[1-9][0-9]*$"},
+        "findings": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+        "ruling": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

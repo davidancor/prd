@@ -1,0 +1,344 @@
+{
+ "_schema": "module-1.phase-2-5-data-flows.v1",
+ "_output_path": "system-design/module-1/data_flows.v1.json",
+ "_upstream_refs": {
+  "scope_tree": "parcel-design-2026-01-10.openflow.json",
+  "context_diagram": "parcel-design-2026-01-10.openflow.json"
+ },
+ "produced_at": "2026-01-10T09:00:00+00:00",
+ "produced_by": "parcel team",
+ "system_name": "Parcel service",
+ "entries": [
+  {
+   "id": "DE.01",
+   "name": "Parcel and address",
+   "description": "The sender hands over a parcel and the delivery address",
+   "source": "EXT.01",
+   "sink": "P.1",
+   "payload_shape": {
+    "name": "ParcelHandover",
+    "fields": [
+     {
+      "name": "sender_id",
+      "type": "ref<senders>",
+      "optional": false
+     },
+     {
+      "name": "address",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "weight_kg",
+      "type": "number",
+      "optional": false
+     },
+     {
+      "name": "label_requested",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "direct",
+   "notes": "{\"use_cases\": [\"UC01\"], \"store\": \"Parcel register\", \"flow_class\": \"user_facing_sync\", \"reads\": [\"senders\"], \"writes\": [\"parcels\"], \"p95_steps_ms\": [{\"step\": \"intake desk to the parcel service\", \"ms\": 180, \"tag\": \"MEASURED desk log, p95 of 50 scans in the pilot depot\"}, {\"step\": \"label service and queue\", \"ms\": 150, \"tag\": \"MEASURED desk log, p95 of 50 scans in the pilot depot\"}, {\"step\": \"label printer first page\", \"ms\": 400, \"tag\": \"ESTIMATE: thermal printer warm-up, one label at a time\"}], \"p95_chain_ms\": 730}"
+  },
+  {
+   "id": "DE.02",
+   "name": "Delivery notice",
+   "description": "The recipient is told the delivery window",
+   "source": "P.3",
+   "sink": "EXT.02",
+   "payload_shape": {
+    "name": "DeliveryNotice",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "window_start",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "window_end",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "direct",
+   "notes": "{\"use_cases\": [\"UC02\"], \"store\": \"Parcel register\", \"flow_class\": \"background_async\", \"reads\": [\"routes\"], \"writes\": []}"
+  },
+  {
+   "id": "DE.03",
+   "name": "Signature",
+   "description": "The recipient signs for the parcel",
+   "source": "EXT.02",
+   "sink": "P.3",
+   "payload_shape": {
+    "name": "SignatureCapture",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "signature",
+      "type": "binary",
+      "optional": false
+     },
+     {
+      "name": "signed_at",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "place",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "direct",
+   "notes": "{\"use_cases\": [\"UC02\"], \"store\": \"Parcel register\", \"flow_class\": \"user_facing_sync\", \"reads\": [], \"writes\": [\"deliveries\"], \"p95_steps_ms\": [{\"step\": \"handheld to the parcel service\", \"ms\": 220, \"tag\": \"MEASURED handheld log, p95 of 50 doorstep signatures\"}, {\"step\": \"store the signature\", \"ms\": 90, \"tag\": \"ESTIMATE: one row written to the parcel register\"}], \"p95_chain_ms\": 310}"
+  },
+  {
+   "id": "DE.04",
+   "name": "Labelled parcel",
+   "description": "The labelled parcel with its checked address",
+   "source": "P.1",
+   "sink": "P.2",
+   "payload_shape": {
+    "name": "LabelledParcel",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "label_code",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "address_checked",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "indirect",
+   "notes": "{\"use_cases\": [\"UC01\"], \"store\": \"Parcel register\", \"flow_class\": \"background_async\", \"reads\": [\"parcels\", \"city_addresses\"], \"writes\": []}"
+  },
+  {
+   "id": "DE.05",
+   "name": "Invoice",
+   "description": "The sender receives the invoice",
+   "source": "P.4",
+   "sink": "EXT.01",
+   "payload_shape": {
+    "name": "InvoiceDocument",
+    "fields": [
+     {
+      "name": "invoice_id",
+      "type": "ref<invoices>",
+      "optional": false
+     },
+     {
+      "name": "total",
+      "type": "number",
+      "optional": false
+     },
+     {
+      "name": "lines",
+      "type": "json",
+      "optional": false
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "indirect",
+   "notes": "{\"use_cases\": [\"UC03\"], \"store\": \"Parcel register\", \"flow_class\": \"batch\", \"reads\": [\"invoices\"], \"writes\": []}"
+  },
+  {
+   "id": "DE.06",
+   "name": "Proof of delivery",
+   "description": "Signature, time and place of delivery",
+   "source": "P.3",
+   "sink": "P.4",
+   "payload_shape": {
+    "name": "ProofOfDelivery",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "signed_at",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "place",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "indirect",
+   "notes": "{\"use_cases\": [\"UC02\", \"UC03\"], \"store\": \"Parcel register\", \"flow_class\": \"background_async\", \"reads\": [\"deliveries\"], \"writes\": [\"invoices\"]}"
+  },
+  {
+   "id": "DE.07",
+   "name": "Routed parcel",
+   "description": "The parcel with the delivery route it is assigned to",
+   "source": "P.2",
+   "sink": "P.3",
+   "payload_shape": {
+    "name": "RoutedParcel",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "route_id",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "stop_order",
+      "type": "number",
+      "optional": false
+     }
+    ]
+   },
+   "criticality": "medium",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "indirect",
+   "notes": "{\"use_cases\": [\"UC01\", \"UC02\"], \"store\": \"Parcel register\", \"flow_class\": \"background_async\", \"reads\": [\"parcels\"], \"writes\": [\"routes\"]}"
+  },
+  {
+   "id": "DE.08",
+   "name": "Returned parcel",
+   "description": "The depot sends a damaged parcel back to the sender through Delivery",
+   "source": "P.2",
+   "sink": "P.3",
+   "payload_shape": {
+    "name": "ReturnedParcel",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "criticality": "medium",
+   "encryption_at_rest_required": true,
+   "encryption_in_transit_required": true,
+   "pii_class": "indirect",
+   "notes": "{\"use_cases\": [\"UC01\"], \"store\": \"Parcel register\", \"flow_class\": \"background_async\", \"reads\": [\"parcels\"], \"writes\": []}"
+  }
+ ],
+ "coverage_notes": [
+  "8 flows, 4 processes, 2 externals.",
+  "Use cases covered: 3 of 3.",
+  "Each process is one level 1 group of the decomposition. P.1 is C1, P.2 is C2, P.3 is C3 and P.4 is C4.",
+  "The sender pays invoices by bank transfer outside the system. No card data enters the system, so the payment class is DF.PAY.NONE.",
+  "Trace, one parcel from handover to the sender's invoice: DE.01 > DE.04 > DE.07 > DE.03 > DE.06 > DE.05",
+  "Trace, one signature to the invoice the sender reads: DE.03 > DE.06 > DE.05"
+ ],
+ "flow_classifications": {
+  "DE.01": "user_facing_sync",
+  "DE.02": "background_async",
+  "DE.03": "user_facing_sync",
+  "DE.04": "background_async",
+  "DE.05": "batch",
+  "DE.06": "background_async",
+  "DE.07": "background_async",
+  "DE.08": "background_async"
+ },
+ "data_element_assignments": {
+  "DE.01": {
+   "store": "Parcel register",
+   "writer": "EXT.01",
+   "reader": "P.1"
+  },
+  "DE.02": {
+   "store": "Parcel register",
+   "writer": "P.3",
+   "reader": "EXT.02"
+  },
+  "DE.03": {
+   "store": "Parcel register",
+   "writer": "EXT.02",
+   "reader": "P.3"
+  },
+  "DE.04": {
+   "store": "Parcel register",
+   "writer": "P.1",
+   "reader": "P.2"
+  },
+  "DE.05": {
+   "store": "Parcel register",
+   "writer": "P.4",
+   "reader": "EXT.01"
+  },
+  "DE.06": {
+   "store": "Parcel register",
+   "writer": "P.3",
+   "reader": "P.4"
+  },
+  "DE.07": {
+   "store": "Parcel register",
+   "writer": "P.2",
+   "reader": "P.3"
+  },
+  "DE.08": {
+   "store": "Parcel register",
+   "writer": "P.2",
+   "reader": "P.3"
+  }
+ },
+ "processes": {
+  "P.1": "Intake",
+  "P.2": "Sorting",
+  "P.3": "Delivery",
+  "P.4": "Billing"
+ },
+ "externals": {
+  "EXT.01": "Sender",
+  "EXT.02": "Recipient"
+ }
+}

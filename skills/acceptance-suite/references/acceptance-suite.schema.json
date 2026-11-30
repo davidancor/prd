@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prd.acceptance-suite.v1",
+  "title": "Acceptance suite",
+  "description": "The one file the skill authors per run. The markdown is built from it. Owned by prd. Rule AS.S1 validates a copy against this file through stage_contract.zod_view. The schema types the fields. The check rules own their presence and counts, so one defect fails one rule.",
+  "type": "object",
+  "required": ["_schema", "project", "test_rows", "dispositions"],
+  "properties": {
+    "_schema": {"const": "prd.acceptance-suite.v1"},
+    "project": {"type": "string", "minLength": 1},
+    "test_rows": {"type": "array", "items": {"$ref": "#/definitions/test_row"}},
+    "dispositions": {"type": "array", "items": {"$ref": "#/definitions/disposition"}}
+  },
+  "definitions": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "cites": {"type": "array", "items": {"$ref": "#/definitions/cite"}},
+    "cite": {
+      "description": "One upstream record. A stage cite names an ID, a JSON pointer, or both.",
+      "oneOf": [
+        {"type": "object", "required": ["stage", "id"], "properties": {"stage": {"$ref": "#/definitions/text"}, "id": {"$ref": "#/definitions/text"}, "pointer": {"type": "string", "pattern": "^/"}}},
+        {"type": "object", "required": ["stage", "pointer"], "not": {"required": ["id"]}, "properties": {"stage": {"$ref": "#/definitions/text"}, "pointer": {"type": "string", "pattern": "^/"}}}
+      ]
+    },
+    "value": {
+      "description": "One number and its source. A value with no source number stays null and is marked Estimate.",
+      "oneOf": [
+        {"type": "object", "required": ["stage", "id", "value"], "properties": {"stage": {"$ref": "#/definitions/text"}, "id": {"$ref": "#/definitions/text"}, "key": {"$ref": "#/definitions/text"}, "value": {"type": "number"}}},
+        {"type": "object", "required": ["stage", "pointer", "value"], "not": {"required": ["id"]}, "properties": {"stage": {"$ref": "#/definitions/text"}, "pointer": {"type": "string", "pattern": "^/"}, "value": {"type": "number"}}},
+        {"type": "object", "required": ["value", "basis"], "properties": {"stage": {"$ref": "#/definitions/text"}, "value": {"type": "null"}, "basis": {"const": "Estimate"}}}
+      ]
+    },
+    "test_row": {
+      "type": "object",
+      "required": ["id", "cites", "level", "pass_condition"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^TR-\\d+$"},
+        "cites": {"$ref": "#/definitions/cites"},
+        "level": {"type": "string", "description": "A TL-n level of the test-strategy copy."},
+        "pass_condition": {
+          "type": "object",
+          "required": ["text", "values"],
+          "properties": {
+            "text": {"$ref": "#/definitions/text"},
+            "values": {"type": "object", "additionalProperties": {"$ref": "#/definitions/value"}}
+          }
+        }
+      }
+    },
+    "disposition": {
+      "type": "object",
+      "required": ["id", "cites", "reason"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^TD-\\d+$"},
+        "cites": {"$ref": "#/definitions/cites"},
+        "reason": {"type": "string"}
+      }
+    }
+  }
+}

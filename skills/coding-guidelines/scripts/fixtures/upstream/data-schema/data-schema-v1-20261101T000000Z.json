@@ -1,0 +1,12 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "standard_rules": [
+    {"id": "SR.01", "name": "bakery key", "rule": "Every bakery table carries bakery_id and leads its primary key with it."},
+    {"id": "SR.02", "name": "change time", "rule": "A table whose rows change carries changed_at, written by the database."}
+  ],
+  "money_minor_suffix": "_cents",
+  "fk_alias": {
+    "_why": "Built columns that already hold the key an association needs.",
+    "deliveries": {"supplier": "vendor_id"}
+  }
+}

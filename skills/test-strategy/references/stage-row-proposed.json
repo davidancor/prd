@@ -1,0 +1,37 @@
+{
+  "_about": "The stage row, edges and merge targets that this skill proposes for skills/change/stages.json. Lane P is the only writer of that file. The test FoldPath lays the proposed row of coding-guidelines and this file into a temp copy of stages.json and runs delta, merge and check through them.",
+  "position": "After coding-guidelines, which proposes n 14, and before acceptance-suite, which proposes n 16, and architecture-handoff. With all three rows the n of architecture-handoff becomes 17 and the n of slice-plans becomes 18.",
+  "stage": {
+    "n": 15,
+    "id": "test-strategy",
+    "skill": "prd:test-strategy",
+    "artifact": "test-strategy-v1-*.json",
+    "script": "skills/test-strategy/scripts/test_strategy.py",
+    "check_command": ["{python}", "{script}", "check", "--copy", "{copy}", "--report", "{report}"],
+    "drawing": false,
+    "inputs": ["tooling", "markdown"]
+  },
+  "inputs_note": "tooling is the project input that coding-guidelines reads too. A level cites the row of the test framework that runs it and of the stack it needs. markdown is the export of the copy. After a change, run build on the merged copy and set the input again with fold.py --stage-input test-strategy.markdown=<path>. Without it, rule TS.R10 is not run.",
+  "edges": [
+    {"from": "requirements", "to": "test-strategy", "class": "pinned"},
+    {"from": "use-cases", "to": "test-strategy", "class": "pinned"},
+    {"from": "fmea", "to": "test-strategy", "class": "pinned"},
+    {"from": "decision-network", "to": "test-strategy", "class": "pinned"},
+    {"from": "n2", "to": "test-strategy", "class": "pinned"},
+    {"from": "test-strategy", "to": "architecture-handoff", "class": "pinned"}
+  ],
+  "edges_when_built": [
+    {"from": "interface-matrix", "to": "test-strategy", "class": "pinned"},
+    {"from": "coding-guidelines", "to": "test-strategy", "class": "pinned"},
+    {"from": "api-design", "to": "test-strategy", "class": "pinned"}
+  ],
+  "edges_when_built_note": "These three stages are not in stages.json yet. Add each edge with its stage. Until then the check reports TS.R1.<stage> as not run for each cite of an absent copy.",
+  "merge_targets": [
+    {"artifact": "test-strategy-v1-[0-9]*.json", "pointer": "/gates", "ids": "^TG-\\d+$"},
+    {"artifact": "test-strategy-v1-[0-9]*.json", "pointer": "/levels", "ids": "^TL-\\d+$"},
+    {"artifact": "test-strategy-v1-[0-9]*.json", "pointer": "/flows", "ids": "^TF-\\d+$"},
+    {"artifact": "test-strategy-v1-[0-9]*.json", "pointer": "/dispositions", "ids": "^TD-\\d+$"},
+    {"ids": "^EFF\\.test-strategy\\.", "effects": true}
+  ],
+  "split_note": "Split of 2026-11-17. The test rows, their target /test_rows and the dispositions of requirements, NFRs and interfaces moved to the acceptance-suite stage, which proposes its own row with the edge test-strategy to acceptance-suite. This stage keeps the gates, levels, flows and the dispositions of levels."
+}

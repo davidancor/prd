@@ -1,0 +1,7 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "decisions": [
+    {"id": "DN.1", "name": "Checks before a change lands", "chosen": "A hook before each commit and a full run before each merge"},
+    {"id": "DN.2", "name": "Test runner", "chosen": "One test runner for unit and API tests"}
+  ]
+}

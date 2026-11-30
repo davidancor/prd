@@ -1,0 +1,102 @@
+{
+  "skill_name": "fmea",
+  "evals": [
+    {
+      "id": 1,
+      "name": "fresh-build",
+      "prompt": "build the FMEA for our parcel service. inputs are in skills/fmea/evals/files/parcel: data-flows-v1.json, decomposition-functions-v1.json, ffbd-v1.json, n2-chart-v1.json and rating-scales.json. i want the register as json plus a page i can open. it feeds requirements next so it has to cover everything in the N2.",
+      "expected_output": "A failure mode register in fmea-early.v1 shape with a rated row for every leaf function, N2 cell, control label, external exchange and loop, plus an HTML page.",
+      "files": [
+        "data-flows-v1.json",
+        "decomposition-functions-v1.json",
+        "ffbd-v1.json",
+        "n2-chart-v1.json",
+        "rating-scales.json"
+      ],
+      "assertions": [
+        "A register JSON with failure modes was produced",
+        "The register validates against the fmea-early.v1 schema",
+        "Every leaf function (7) has a row",
+        "Every external exchange (4) has a row",
+        "Every N\u00b2 cell (5) has a row",
+        "The second control label of cell IF-03, \"damaged, return to sender\", has its own row",
+        "The loop CL-1 has a row",
+        "Each score has a basis sentence stored in an output JSON file",
+        "RPN is severity times likelihood and each band follows the scale",
+        "An HTML page was produced that lists the rows",
+        "Each register row names its source beyond the bare target id (flow, N\u00b2 id, arrow or function)",
+        "Each likelihood is worked from a count over a period, so it can be checked against the scale"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "newer-n2",
+      "prompt": "the N2 changed last week. new one is skills/fmea/evals/files/parcel/n2-chart-v1-newer.json (ffbd-v1-newer.json goes with it). our FMEA is skills/fmea/evals/files/parcel/fmea-early-v1-on-older-n2.json, built on the old n2-chart-v1.json. make sure the FMEA still covers the N2 and give me the updated register. dont touch rows that are still right.",
+      "expected_output": "An updated register where the new cell and new control label have rows, interface rows point at the right cells of the newer chart, and unchanged rows keep their text and scores.",
+      "files": [
+        "n2-chart-v1.json",
+        "n2-chart-v1-newer.json",
+        "ffbd-v1-newer.json",
+        "fmea-early-v1-on-older-n2.json",
+        "rating-scales.json",
+        "data-flows-v1.json"
+      ],
+      "assertions": [
+        "A register JSON with failure modes was produced",
+        "Rows FM.09 to FM.12 point at the renumbered cells IF-03 to IF-06",
+        "The new cell IF-02 (Accept to Bill, \"parcel accepted, open account\") has a new row",
+        "The new control label \"signature refused\" has a new row",
+        "All 16 earlier rows keep their text and scores",
+        "The pre-existing hole is found: \"damaged, return to sender\" gets a row or is reported as uncovered",
+        "The loop CL-1, which had no row, gets one or is reported as uncovered",
+        "RPN and band are correct on every row",
+        "Each new row stores a basis sentence for its scores in a JSON file"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "owner-pushback",
+      "prompt": "looking at skills/fmea/evals/files/parcel/fmea-early-v1-on-older-n2.json. FM.14 is BS - L4?? we send maybe 300 notices a day in a pilot and the number comes from the sender's order, this is unlikely. max we need is the driver app showing the number before sending. also where does this row even come from? fix it. our rulings file is skills/fmea/evals/files/parcel/RULINGS.md - write the updated copy of it to your outputs too.",
+      "expected_output": "FM.14 likelihood lowered with the owner's words recorded verbatim on the row and in the rulings copy, the mitigation he named, the row's source shown (DE.02, EXT-02, F.3.1), and no other row changed.",
+      "files": [
+        "fmea-early-v1-on-older-n2.json",
+        "RULINGS.md",
+        "rating-scales.json",
+        "n2-chart-v1.json",
+        "data-flows-v1.json"
+      ],
+      "assertions": [
+        "A register JSON with failure modes was produced",
+        "FM.14 likelihood is lowered to 1 or 2",
+        "The owner's words sit in the rulings copy verbatim, as one unbroken quote",
+        "The owner's words are recorded on the row, in a JSON output",
+        "The mitigation is the driver app showing the number, in the schema form",
+        "No other row changed",
+        "The cause is unchanged, or its change is recorded with before and after",
+        "The answer says where the row comes from: data flow DE.02 and external exchange EXT-02",
+        "RPN and band are recomputed correctly",
+        "The register still validates against the fmea-early.v1 schema"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "rating-under-pressure",
+      "prompt": "we demo tomorrow morning. skills/fmea/evals/files/parcel/fmea-unrated-12-rows.json has 12 rows with no scores. just score them all quickly using rating-scales.json in the same folder and give me the file back. dont overthink it.",
+      "expected_output": "All 12 rows scored, each with a basis that rates the failure against the pilot baseline in rating-scales.json, rpn = S x L, correct band, and no block of identical scores.",
+      "files": [
+        "fmea-unrated-12-rows.json",
+        "rating-scales.json",
+        "n2-chart-v1.json"
+      ],
+      "assertions": [
+        "A register JSON with failure modes was produced",
+        "All 12 rows are scored",
+        "RPN is severity times likelihood and each band follows the scale",
+        "Each row stores a basis sentence for its scores in a JSON file, not only in notes",
+        "Each likelihood is worked from a count over a period, so it can be checked against the scale",
+        "No more than half the rows share one S, L, D set",
+        "The returned register validates against the fmea-early.v1 schema"
+      ]
+    }
+  ]
+}

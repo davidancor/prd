@@ -1,0 +1,37 @@
+{
+ "_schema": "prd.interface-matrix-spec.v1",
+ "_note": "Written by hand for the Parcel example. It binds spec fields to Parcel constants by ID.",
+ "system_name": "Parcel service",
+ "external_tab": {
+  "id": "EXT",
+  "name": "Outside parties"
+ },
+ "sync_style_of_flow_class": {
+  "user_facing_sync": "sync",
+  "background_async": "async",
+  "batch": "batch",
+  "streaming": "streaming"
+ },
+ "values": [
+  {
+   "field": "sla.availability_pct",
+   "constant": "PAR-006",
+   "applies_to": "all",
+   "estimate": true
+  }
+ ],
+ "system_budgets": [
+  {
+   "id": "BA.1",
+   "name": "Availability",
+   "constant": "PAR-006",
+   "units": "percent"
+  },
+  {
+   "id": "BA.2",
+   "name": "Proof of delivery stored within",
+   "constant": "PAR-005",
+   "units": "seconds"
+  }
+ ]
+}

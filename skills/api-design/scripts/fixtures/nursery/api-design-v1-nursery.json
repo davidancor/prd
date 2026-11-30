@@ -1,0 +1,1374 @@
+{
+ "_schema": "prd.api-design.v1",
+ "produced_by": "skills/api-design/scripts/api_design.py build",
+ "produced_at": "20261101T000000Z",
+ "requested_by": "The nursery owner: one API for the order, stock, payment and price records.",
+ "spec_sha256": "3d8a313c4513da54e1173be9fe0edab9ee630d5797297b52a574a392ea66ecf4",
+ "upstream": {
+  "interface-matrix": "b218b7015a03d28ad47a98d0f84cd23c3195b369263855693d61d81f846123cf",
+  "class-model": "4632b6596dbe95012a2b9c87d0e2235b354605c788765187a875d0f024423352",
+  "use-cases": "bb3ac55212e76d7a3870ca5253ade1494955a363210c5d1f0a3bf53cf689b914",
+  "data-flows": "3ee4eac2d225bd08cdba60c1aba9d3310674ab8292799e9779679e1161d427bc",
+  "decomposition": "94cffbe14ef52e75b7917fdd988f21222f7ace3be1a141c821adcf0599ae8549",
+  "n2": "5976c4ea6d66fff72282125604b7c3006662c6d68918c3065bb97b0e4d02f4c3",
+  "fmea": "c32c0eb8daddd17d0aea99f159fa05c0071fe9661a1f06b80c15228d1c200c29",
+  "requirements": "55ab9214ca26c0fc1931c59d65816e444ff775db5f75373827682b57328ec88e",
+  "decision-network": "f2e060f410314e74e243bc530596811165853e270a5010dbd95b0ccd146d1733"
+ },
+ "built_handlers": {
+  "sha256": "473f658223c2402521008da9f7c38d544bc251579d0efdd7874471388d16fafb"
+ },
+ "tooling": {
+  "sha256": "f847fcd28a7742a5ec95c08247c7079d2e05050b7d6a43c161e963935f098728"
+ },
+ "service": {
+  "name": "nursery-api",
+  "process": "P.1",
+  "definition": "The one service that opens the nursery database. The shop pages, the staff screen and the stock agent read and write through it.",
+  "transport": {
+   "value": "HTTPS, JSON bodies",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ]
+  }
+ },
+ "scope": "A flow into P.1 is a request. A flow from P.1 to a process or a person is a read. A flow from P.1 to an outside system is an adapter call. A flow that does not touch P.1 does not pass the API.",
+ "version": "v1",
+ "base_path": "/v1",
+ "people": [
+  "EXT.01",
+  "EXT.02"
+ ],
+ "auth_schemes": [
+  {
+   "id": "AUTH.01",
+   "name": "session",
+   "type": "http",
+   "scheme": "bearer",
+   "header": "Authorization: Bearer <session>",
+   "who": "A signed-in customer or staff member.",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.02"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-01"
+    }
+   ],
+   "estimate": []
+  },
+  {
+   "id": "AUTH.02",
+   "name": "run token",
+   "type": "http",
+   "scheme": "bearer",
+   "header": "Authorization: Bearer <run token>",
+   "who": "One run of the stock agent.",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.02"
+    }
+   ],
+   "estimate": []
+  },
+  {
+   "id": "AUTH.03",
+   "name": "signed body",
+   "type": "apiKey",
+   "header": "X-Signature",
+   "who": "The payment provider, which signs each result it posts.",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.02"
+    }
+   ],
+   "estimate": []
+  }
+ ],
+ "errors": [
+  {
+   "id": "ERR.01",
+   "http_status": 400,
+   "code": "invalid_request",
+   "meaning": "The body or a parameter breaks the schema.",
+   "failure_modes": [
+    "FM.01"
+   ],
+   "sources": [],
+   "when": {
+    "methods": [
+     "POST",
+     "PUT",
+     "PATCH"
+    ]
+   },
+   "estimate": []
+  },
+  {
+   "id": "ERR.02",
+   "http_status": 401,
+   "code": "unauthenticated",
+   "meaning": "No caller, or a session, token or signature that is expired or wrong.",
+   "failure_modes": [
+    "FM.03"
+   ],
+   "sources": [],
+   "when": {
+    "auth": true
+   },
+   "estimate": []
+  },
+  {
+   "id": "ERR.03",
+   "http_status": 403,
+   "code": "forbidden",
+   "meaning": "The caller has no right to this record.",
+   "failure_modes": [
+    "FM.04"
+   ],
+   "sources": [],
+   "when": {
+    "auth": true
+   },
+   "estimate": []
+  },
+  {
+   "id": "ERR.04",
+   "http_status": 409,
+   "code": "conflict",
+   "meaning": "A request repeats with another body.",
+   "failure_modes": [
+    "FM.02"
+   ],
+   "sources": [],
+   "when": {
+    "methods": [
+     "POST",
+     "PUT",
+     "PATCH"
+    ]
+   },
+   "estimate": []
+  }
+ ],
+ "error_schema": "Error",
+ "paths": {
+  "rule": "A request or read goes to /v1/<resource>. An outside system posts to /v1/hooks/<source>/<payload>.",
+  "hook_prefix": "/v1/hooks"
+ },
+ "resource_names": {
+  "CL.01": "customers",
+  "CL.02": "orders",
+  "CL.03": "stock-levels",
+  "CL.04": "payments",
+  "CL.05": "plants"
+ },
+ "max_static_depth": 3,
+ "pagination": {
+  "rule": "A list takes limit, 1 to 100, and after, a cursor, and returns next_cursor.",
+  "params": [
+   "limit",
+   "after"
+  ],
+  "next": "next_cursor"
+ },
+ "operations": [
+  {
+   "id": "API.001",
+   "operation_id": "postOrdersOrder",
+   "method": "POST",
+   "path": "/v1/orders",
+   "version": "v1",
+   "resource": "CL.02",
+   "resource_name": "Order",
+   "kind": "create",
+   "summary": "Order request",
+   "callers": [
+    "EXT.01"
+   ],
+   "auth": [
+    "AUTH.01"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [],
+   "request": {
+    "fields": [
+     {
+      "name": "plant_ref",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": "AS.01",
+      "flow_fields": [
+       "DE.01#plant_ref"
+      ],
+      "transport": null
+     },
+     {
+      "name": "quantity",
+      "type": "integer",
+      "required": true,
+      "attribute": "AT.02.01",
+      "association": null,
+      "flow_fields": [
+       "DE.01#quantity"
+      ],
+      "transport": null
+     },
+     {
+      "name": "deliver_on",
+      "type": "string",
+      "format": "date",
+      "required": true,
+      "attribute": "AT.02.02",
+      "association": null,
+      "flow_fields": [
+       "DE.01#deliver_on"
+      ],
+      "transport": null
+     },
+     {
+      "name": "request_id",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": null,
+      "flow_fields": [],
+      "transport": "A POST carries request_id. A repeat with the same body returns the first answer."
+     }
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "schema": "Order",
+     "list": false,
+     "fields": null,
+     "reason": null
+    },
+    {
+     "status": 200,
+     "schema": "Order",
+     "list": false,
+     "fields": null,
+     "reason": "Replay of the same request_id."
+    }
+   ],
+   "errors": [
+    "ERR.01",
+    "ERR.02",
+    "ERR.03",
+    "ERR.04"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "key",
+    "fields": [
+     "request_id"
+    ],
+    "reason": "A POST carries request_id. A repeat with the same body returns the first answer."
+   },
+   "pagination": null,
+   "status": "built",
+   "built_at": "src/api/orders.go:12",
+   "built_command": "orders.create",
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC01"
+    ],
+    "flows": [
+     "DE.01"
+    ],
+    "functions": [
+     "C1.1"
+    ],
+    "n2_interfaces": [
+     "EXT-01"
+    ],
+    "class_operations": [
+     "OP.02.01"
+    ],
+    "failure_modes": [
+     "FM.01"
+    ]
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.002",
+   "operation_id": "postCustomersCustomer",
+   "method": "POST",
+   "path": "/v1/customers",
+   "version": "v1",
+   "resource": "CL.01",
+   "resource_name": "Customer",
+   "kind": "create",
+   "summary": "Customer details",
+   "callers": [
+    "EXT.01"
+   ],
+   "auth": [
+    "AUTH.01"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [],
+   "request": {
+    "fields": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "attribute": "AT.01.01",
+      "association": null,
+      "flow_fields": [
+       "DE.02#name"
+      ],
+      "transport": null
+     },
+     {
+      "name": "email",
+      "type": "string",
+      "format": "email",
+      "required": true,
+      "attribute": "AT.01.02",
+      "association": null,
+      "flow_fields": [
+       "DE.02#email"
+      ],
+      "transport": null
+     },
+     {
+      "name": "request_id",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": null,
+      "flow_fields": [],
+      "transport": "A POST carries request_id. A repeat with the same body returns the first answer."
+     }
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "schema": "Customer",
+     "list": false,
+     "fields": null,
+     "reason": null
+    },
+    {
+     "status": 200,
+     "schema": "Customer",
+     "list": false,
+     "fields": null,
+     "reason": "Replay of the same request_id."
+    }
+   ],
+   "errors": [
+    "ERR.01",
+    "ERR.02",
+    "ERR.03",
+    "ERR.04"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "key",
+    "fields": [
+     "request_id"
+    ],
+    "reason": "A POST carries request_id. A repeat with the same body returns the first answer."
+   },
+   "pagination": null,
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC01"
+    ],
+    "flows": [
+     "DE.02"
+    ],
+    "functions": [
+     "C1.1"
+    ],
+    "n2_interfaces": [
+     "EXT-02"
+    ],
+    "class_operations": [
+     "OP.02.01"
+    ],
+    "failure_modes": []
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.003",
+   "operation_id": "getOrdersOrderList",
+   "method": "GET",
+   "path": "/v1/orders",
+   "version": "v1",
+   "resource": "CL.02",
+   "resource_name": "Order",
+   "kind": "query",
+   "summary": "Order list",
+   "callers": [
+    "EXT.02"
+   ],
+   "auth": [
+    "AUTH.01"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [
+    {
+     "name": "limit",
+     "type": "integer"
+    },
+    {
+     "name": "after",
+     "type": "string"
+    }
+   ],
+   "request": null,
+   "responses": [
+    {
+     "status": 200,
+     "schema": null,
+     "list": true,
+     "fields": [
+      {
+       "name": "quantity",
+       "type": "integer",
+       "required": true,
+       "attribute": "AT.02.01",
+       "association": null,
+       "flow_fields": [
+        "DE.03#quantity"
+       ],
+       "transport": null
+      },
+      {
+       "name": "deliver_on",
+       "type": "string",
+       "format": "date",
+       "required": true,
+       "attribute": "AT.02.02",
+       "association": null,
+       "flow_fields": [
+        "DE.03#deliver_on"
+       ],
+       "transport": null
+      }
+     ],
+     "reason": null
+    }
+   ],
+   "errors": [
+    "ERR.02",
+    "ERR.03"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "none",
+    "fields": [],
+    "reason": "A read changes nothing."
+   },
+   "pagination": {
+    "kind": "cursor",
+    "params": [
+     "limit",
+     "after"
+    ],
+    "next": "next_cursor",
+    "reason": null
+   },
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC02"
+    ],
+    "flows": [
+     "DE.03"
+    ],
+    "functions": [
+     "C1.3"
+    ],
+    "n2_interfaces": [
+     "EXT-03"
+    ],
+    "class_operations": [],
+    "failure_modes": []
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.004",
+   "operation_id": "postStockLevelsStockCount",
+   "method": "POST",
+   "path": "/v1/stock-levels",
+   "version": "v1",
+   "resource": "CL.03",
+   "resource_name": "Stock level",
+   "kind": "create",
+   "summary": "Stock count",
+   "callers": [
+    "P.2"
+   ],
+   "auth": [
+    "AUTH.02"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [],
+   "request": {
+    "fields": [
+     {
+      "name": "plant_ref",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": "AS.02",
+      "flow_fields": [
+       "DE.04#plant_ref"
+      ],
+      "transport": null
+     },
+     {
+      "name": "on_hand",
+      "type": "integer",
+      "required": true,
+      "attribute": "AT.03.01",
+      "association": null,
+      "flow_fields": [
+       "DE.04#on_hand"
+      ],
+      "transport": null
+     },
+     {
+      "name": "request_id",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": null,
+      "flow_fields": [],
+      "transport": "A POST carries request_id. A repeat with the same body returns the first answer."
+     }
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "schema": "StockLevel",
+     "list": false,
+     "fields": null,
+     "reason": null
+    },
+    {
+     "status": 200,
+     "schema": "StockLevel",
+     "list": false,
+     "fields": null,
+     "reason": "Replay of the same request_id."
+    }
+   ],
+   "errors": [
+    "ERR.01",
+    "ERR.02",
+    "ERR.03",
+    "ERR.04"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "key",
+    "fields": [
+     "request_id"
+    ],
+    "reason": "A POST carries request_id. A repeat with the same body returns the first answer."
+   },
+   "pagination": null,
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC02"
+    ],
+    "flows": [
+     "DE.04"
+    ],
+    "functions": [
+     "C2.1"
+    ],
+    "n2_interfaces": [
+     "IF-01"
+    ],
+    "class_operations": [
+     "OP.03.01"
+    ],
+    "failure_modes": [
+     "FM.02"
+    ]
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.005",
+   "operation_id": "getStockLevelsStockView",
+   "method": "GET",
+   "path": "/v1/stock-levels",
+   "version": "v1",
+   "resource": "CL.03",
+   "resource_name": "Stock level",
+   "kind": "query",
+   "summary": "Stock view",
+   "callers": [
+    "P.2"
+   ],
+   "auth": [
+    "AUTH.02"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [
+    {
+     "name": "limit",
+     "type": "integer"
+    },
+    {
+     "name": "after",
+     "type": "string"
+    }
+   ],
+   "request": null,
+   "responses": [
+    {
+     "status": 200,
+     "schema": null,
+     "list": true,
+     "fields": [
+      {
+       "name": "on_hand",
+       "type": "integer",
+       "required": true,
+       "attribute": "AT.03.01",
+       "association": null,
+       "flow_fields": [
+        "DE.05#on_hand"
+       ],
+       "transport": null
+      }
+     ],
+     "reason": null
+    }
+   ],
+   "errors": [
+    "ERR.02",
+    "ERR.03"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "none",
+    "fields": [],
+    "reason": "A read changes nothing."
+   },
+   "pagination": {
+    "kind": "cursor",
+    "params": [
+     "limit",
+     "after"
+    ],
+    "next": "next_cursor",
+    "reason": null
+   },
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC02"
+    ],
+    "flows": [
+     "DE.05"
+    ],
+    "functions": [
+     "C2.1"
+    ],
+    "n2_interfaces": [
+     "IF-02"
+    ],
+    "class_operations": [
+     "OP.03.01"
+    ],
+    "failure_modes": []
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.006",
+   "operation_id": "postHookPaymentsPaymentResult",
+   "method": "POST",
+   "path": "/v1/hooks/payment-provider/payment-result",
+   "version": "v1",
+   "resource": "CL.04",
+   "resource_name": "Payment",
+   "kind": "create",
+   "summary": "Payment result",
+   "callers": [
+    "EXT.03"
+   ],
+   "auth": [
+    "AUTH.03"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [],
+   "request": {
+    "fields": [
+     {
+      "name": "order_ref",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": "AS.03",
+      "flow_fields": [
+       "DE.07#order_ref"
+      ],
+      "transport": null
+     },
+     {
+      "name": "paid",
+      "type": "boolean",
+      "required": true,
+      "attribute": "AT.04.01",
+      "association": null,
+      "flow_fields": [
+       "DE.07#paid"
+      ],
+      "transport": null
+     },
+     {
+      "name": "request_id",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": null,
+      "flow_fields": [],
+      "transport": "A POST carries request_id. A repeat with the same body returns the first answer."
+     }
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "schema": "Payment",
+     "list": false,
+     "fields": null,
+     "reason": null
+    },
+    {
+     "status": 200,
+     "schema": "Payment",
+     "list": false,
+     "fields": null,
+     "reason": "Replay of the same request_id."
+    }
+   ],
+   "errors": [
+    "ERR.01",
+    "ERR.02",
+    "ERR.03",
+    "ERR.04"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "key",
+    "fields": [
+     "request_id"
+    ],
+    "reason": "A POST carries request_id. A repeat with the same body returns the first answer."
+   },
+   "pagination": null,
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC03"
+    ],
+    "flows": [
+     "DE.07"
+    ],
+    "functions": [
+     "C3.1"
+    ],
+    "n2_interfaces": [
+     "EXT-05"
+    ],
+    "class_operations": [
+     "OP.04.01"
+    ],
+    "failure_modes": [
+     "FM.03"
+    ]
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.007",
+   "operation_id": "getPlantsPlantList",
+   "method": "GET",
+   "path": "/v1/plants",
+   "version": "v1",
+   "resource": "CL.05",
+   "resource_name": "Plant",
+   "kind": "query",
+   "summary": "Plant list",
+   "callers": [
+    "EXT.01"
+   ],
+   "auth": [
+    "AUTH.01"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [
+    {
+     "name": "limit",
+     "type": "integer"
+    },
+    {
+     "name": "after",
+     "type": "string"
+    }
+   ],
+   "request": null,
+   "responses": [
+    {
+     "status": 200,
+     "schema": null,
+     "list": true,
+     "fields": [
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "attribute": "AT.05.01",
+       "association": null,
+       "flow_fields": [
+        "DE.08#name"
+       ],
+       "transport": null
+      },
+      {
+       "name": "price",
+       "type": "number",
+       "required": true,
+       "attribute": "AT.05.02",
+       "association": null,
+       "flow_fields": [
+        "DE.08#price"
+       ],
+       "transport": null
+      }
+     ],
+     "reason": null
+    }
+   ],
+   "errors": [
+    "ERR.02",
+    "ERR.03"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "none",
+    "fields": [],
+    "reason": "A read changes nothing."
+   },
+   "pagination": {
+    "kind": "cursor",
+    "params": [
+     "limit",
+     "after"
+    ],
+    "next": "next_cursor",
+    "reason": null
+   },
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC01"
+    ],
+    "flows": [
+     "DE.08"
+    ],
+    "functions": [
+     "C1.2"
+    ],
+    "n2_interfaces": [
+     "EXT-06"
+    ],
+    "class_operations": [],
+    "failure_modes": []
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.008",
+   "operation_id": "postPlantsPlantPrice",
+   "method": "POST",
+   "path": "/v1/plants",
+   "version": "v1",
+   "resource": "CL.05",
+   "resource_name": "Plant",
+   "kind": "update",
+   "summary": "Plant price change",
+   "callers": [
+    "EXT.02"
+   ],
+   "auth": [
+    "AUTH.01"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ],
+   "path_params": [],
+   "query_params": [],
+   "request": {
+    "fields": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "attribute": "AT.05.01",
+      "association": null,
+      "flow_fields": [
+       "DE.09#name"
+      ],
+      "transport": null
+     },
+     {
+      "name": "price",
+      "type": "number",
+      "required": true,
+      "attribute": "AT.05.02",
+      "association": null,
+      "flow_fields": [
+       "DE.09#price"
+      ],
+      "transport": null
+     }
+    ]
+   },
+   "responses": [
+    {
+     "status": 200,
+     "schema": "Plant",
+     "list": false,
+     "fields": null,
+     "reason": null
+    }
+   ],
+   "errors": [
+    "ERR.01",
+    "ERR.02",
+    "ERR.03",
+    "ERR.04"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "natural_key",
+    "fields": [
+     "name"
+    ],
+    "reason": "A price change names the plant. A repeat sets the same price."
+   },
+   "pagination": null,
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [],
+   "trace": {
+    "use_cases": [
+     "UC04"
+    ],
+    "flows": [
+     "DE.09"
+    ],
+    "functions": [
+     "C2.2"
+    ],
+    "n2_interfaces": [
+     "EXT-07"
+    ],
+    "class_operations": [
+     "OP.05.01"
+    ],
+    "failure_modes": [
+     "FM.04"
+    ]
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  }
+ ],
+ "schemas": [
+  {
+   "id": "SC.01",
+   "name": "Order",
+   "class": "CL.02",
+   "description": "A request for some plants on a delivery day.",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The row ID the nursery API gives each record."
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "attribute": "AT.02.01",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    },
+    {
+     "name": "deliver_on",
+     "type": "string",
+     "format": "date",
+     "required": true,
+     "attribute": "AT.02.02",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    }
+   ]
+  },
+  {
+   "id": "SC.02",
+   "name": "Customer",
+   "class": "CL.01",
+   "description": "A person who orders plants.",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The row ID the nursery API gives each record."
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "attribute": "AT.01.01",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    },
+    {
+     "name": "email",
+     "type": "string",
+     "format": "email",
+     "required": true,
+     "attribute": "AT.01.02",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    }
+   ]
+  },
+  {
+   "id": "SC.03",
+   "name": "StockLevel",
+   "class": "CL.03",
+   "description": "The count of one plant on hand.",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The row ID the nursery API gives each record."
+    },
+    {
+     "name": "on_hand",
+     "type": "integer",
+     "required": true,
+     "attribute": "AT.03.01",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    }
+   ]
+  },
+  {
+   "id": "SC.04",
+   "name": "Payment",
+   "class": "CL.04",
+   "description": "The answer of the payment provider for one order.",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The row ID the nursery API gives each record."
+    },
+    {
+     "name": "paid",
+     "type": "boolean",
+     "required": true,
+     "attribute": "AT.04.01",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    }
+   ]
+  },
+  {
+   "id": "SC.05",
+   "name": "Plant",
+   "class": "CL.05",
+   "description": "One plant the nursery sells.",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The row ID the nursery API gives each record."
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "attribute": "AT.05.01",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    },
+    {
+     "name": "price",
+     "type": "number",
+     "required": true,
+     "attribute": "AT.05.02",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    }
+   ]
+  },
+  {
+   "id": "SC.06",
+   "name": "Error",
+   "class": null,
+   "description": "The body of every error answer.",
+   "fields": [
+    {
+     "name": "code",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The error code of the errors list."
+    },
+    {
+     "name": "message",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "A line a person can read."
+    },
+    {
+     "name": "request_id",
+     "type": "string",
+     "required": false,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The request the error answers, when the caller gave one."
+    }
+   ]
+  }
+ ],
+ "adapter_calls": [
+  {
+   "id": "AC.01",
+   "flow": "DE.06",
+   "to": "EXT.03",
+   "payload": "PaymentRequest",
+   "classes": [],
+   "reason": "nursery-api calls an outside system. An adapter call is not an operation of this API."
+  }
+ ],
+ "exclusions": [
+  {
+   "id": "EX.01",
+   "flow": "DE.10",
+   "class": "outside",
+   "reason": "P.2 to EXT.02 does not pass nursery-api."
+  }
+ ],
+ "non_api_interfaces": [
+  {
+   "id": "NA.01",
+   "interface": "IF-03",
+   "transport": "None. An order rule between two function groups.",
+   "reason": "Take payment releases the order to Take orders inside the nursery API. No caller crosses the API."
+  },
+  {
+   "id": "NA.02",
+   "interface": "EXT-04",
+   "transport": "The API of the payment provider, called by the nursery API.",
+   "reason": "The nursery API calls an outside system. An adapter call is not an operation of this API."
+  },
+  {
+   "id": "NA.03",
+   "interface": "EXT-08",
+   "transport": "The staff chat, written by the stock agent.",
+   "reason": "The stock agent sends the alert. It does not pass the nursery API."
+  }
+ ]
+}

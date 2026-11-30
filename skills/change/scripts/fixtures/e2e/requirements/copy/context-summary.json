@@ -1,0 +1,1 @@
+{"_schema": "system_context_summary.v1", "system_name": "Parcel shop", "system_description": "Ships parcels.", "boundary": {"the_system": "Parcel shop", "external_actors": [{"name": "Customer", "type": "human"}]}, "use_cases": [{"id": "UC01", "name": "Set goals", "source": "Module 1"}], "scope_tree_functions": ["record_goal"], "hard_constraints": ["Must run on AWS"]}

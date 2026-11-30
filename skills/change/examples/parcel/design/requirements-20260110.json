@@ -1,0 +1,741 @@
+{
+  "_schema": "module-2.phase-6-requirements-table.v1",
+  "_output_path": "requirements-20260110.json",
+  "_phase_status": "complete",
+  "metadata": {
+    "phase_number": 6,
+    "phase_slug": "requirements-table",
+    "phase_name": "Requirements table",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd requirements stage",
+    "revision": 0,
+    "document_id": "parcel-requirements-table-20260110",
+    "document_type": "Requirements table",
+    "status": "Baseline for the pilot",
+    "last_update": "2026-01-10",
+    "target_release": "Pilot, one city, one depot",
+    "confidentiality": "Public example",
+    "created_date": "2026-01-10",
+    "target_release_2": "Pilot",
+    "approvers": "Depot manager",
+    "stakeholders": "Sender, Recipient, depot staff, courier",
+    "supersedes": "none",
+    "linked_ticket": "none",
+    "parent_okr": "Deliver 300 parcels a day for 40 business senders",
+    "regulatory_refs": "none",
+    "sources": [
+      {
+        "stage": "use-cases",
+        "path": "parcel-design-2026-01-10.openflow.json",
+        "sha256": "137bec0edc395e170b88a13e6175a4fa0308acdacffec5b20234f60d1d4ff816"
+      },
+      {
+        "stage": "use-case-behavior",
+        "path": "use-case-behaviors-2026-01-10.json",
+        "sha256": "8fd6c05a5ba05f697134f5aaff20e469de0c74c6ed2ee65ab51ef193a92dfdb0"
+      },
+      {
+        "stage": "fmea",
+        "path": "fmea-spec-2026-01-10.json",
+        "sha256": "42d67fb7b4ffb9d1bdb6cf119b7d08925b79e44102564696c17f98157c0cdd9a"
+      },
+      {
+        "stage": "n2",
+        "path": "n2-chart-2026-01-10.json",
+        "sha256": "dea6fe1a2fb9afe661082934b51a8fa53a7784c6e0bae1968d239f532293fd82"
+      },
+      {
+        "stage": "data-flows",
+        "path": "data-flows-v1-2026-01-10.json",
+        "sha256": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51"
+      }
+    ]
+  },
+  "audit_rule_set_version": "1.0",
+  "coverage_score": 1,
+  "uncovered_ucs": [],
+  "coverage_math": {
+    "formula": "covered_uc / total_uc",
+    "inputs": {
+      "covered_uc": 3,
+      "total_uc": 3
+    },
+    "kb_source": "inline",
+    "result": 1
+  },
+  "retired_indexes": [],
+  "functional_requirements": [
+    {
+      "id": "FR-0001",
+      "req_id": "UC01.R01",
+      "text": "The system shall print a label for each accepted parcel.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/0/steps/1",
+        "relationship": "sourced_from",
+        "note": "UC01 step 2"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "print_label",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0002",
+      "req_id": "UC01.R02",
+      "text": "The system shall check each delivery address against the city address register.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/0/steps/2",
+        "relationship": "sourced_from",
+        "note": "UC01 step 3"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "check_address",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0003",
+      "req_id": "UC01.R03",
+      "text": "The system shall assign each labelled parcel to a delivery route.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/0/steps/3",
+        "relationship": "derived_from",
+        "note": "UC01 step 4"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "assign_route",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0004",
+      "req_id": "UC02.R01",
+      "text": "The system shall hold each parcel that a depot worker marks as damaged.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/1/steps/0",
+        "relationship": "derived_from",
+        "note": "UC02 step 1"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "hold_damaged_parcel",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0005",
+      "req_id": "UC02.R02",
+      "text": "The system shall send the recipient a delivery notice with a time window.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/1/steps/0",
+        "relationship": "sourced_from",
+        "note": "UC02 step 1"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "send_delivery_notice",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0006",
+      "req_id": "UC02.R03",
+      "text": "The system shall record the signature, time and place of each delivery.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/1/steps/2",
+        "relationship": "sourced_from",
+        "note": "UC02 step 3"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "record_proof_of_delivery",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0007",
+      "req_id": "UC03.R01",
+      "text": "The system shall invoice the sender for each delivered parcel.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/2/steps/0",
+        "relationship": "sourced_from",
+        "note": "UC03 step 1"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "invoice_sender",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    }
+  ],
+  "nonfunctional_requirements": [
+    {
+      "id": "NFR-001",
+      "req_id": "NFR.01",
+      "text": "The system shall send the delivery notice within NOTICE_LEAD_MINUTES of route assignment.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.02"
+      },
+      "target_value": {
+        "value": 5,
+        "unit": "minutes",
+        "constant_ref": "NOTICE_LEAD_MINUTES"
+      },
+      "verification_method": "test",
+      "rationale": "The recipient plans the day around the notice, so it must leave soon after the route is set.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-002",
+      "req_id": "NFR.02",
+      "text": "The system shall store proof of delivery within PROOF_STORE_SECONDS of the signature.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.06"
+      },
+      "target_value": {
+        "value": 10,
+        "unit": "seconds",
+        "constant_ref": "PROOF_STORE_SECONDS"
+      },
+      "verification_method": "test",
+      "rationale": "Billing reads the proof of delivery, and a late save leaves a delivered parcel uninvoiced.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-003",
+      "req_id": "NFR.03",
+      "text": "The system shall be available AVAILABILITY_TARGET_PERCENT percent of depot hours.",
+      "requirement_class": "reliability",
+      "derived_from": {
+        "type": "functional_requirement",
+        "ref": "UC01.R01"
+      },
+      "target_value": {
+        "value": 99.5,
+        "unit": "percent",
+        "constant_ref": "AVAILABILITY_TARGET_PERCENT"
+      },
+      "verification_method": "analysis",
+      "rationale": "Without the system the depot cannot print labels and cannot accept parcels.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-004",
+      "req_id": "NFR.04",
+      "text": "The system shall handle PARCELS_PER_DAY parcels each day from BUSINESS_SENDERS business senders, with DEPOT_COUNT depot in service.",
+      "requirement_class": "capacity",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.01"
+      },
+      "target_value": {
+        "value": 300,
+        "unit": "parcels per day",
+        "constant_ref": "PARCELS_PER_DAY"
+      },
+      "verification_method": "test",
+      "rationale": "The pilot plan sets the daily load that sizing and the label printer station must carry.",
+      "status": "Final",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-005",
+      "req_id": "NFR.05",
+      "text": "The system shall delete each stored signature SIGNATURE_RETENTION_DAYS days after delivery.",
+      "requirement_class": "security",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.03"
+      },
+      "target_value": {
+        "value": 90,
+        "unit": "days",
+        "constant_ref": "SIGNATURE_RETENTION_DAYS"
+      },
+      "verification_method": "inspection",
+      "rationale": "A signature identifies a person, so it is kept no longer than a billing dispute needs.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-006",
+      "req_id": "NFR.06",
+      "text": "The system shall keep the invoice lines in error below INVOICE_ERROR_PERCENT percent of all invoice lines.",
+      "requirement_class": "reliability",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.05"
+      },
+      "target_value": {
+        "value": 0.5,
+        "unit": "percent",
+        "constant_ref": "INVOICE_ERROR_PERCENT"
+      },
+      "verification_method": "analysis",
+      "rationale": "A wrong invoice line costs the sender and the depot a correction, so the share must stay small.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-007",
+      "req_id": "NFR.07",
+      "text": "The system shall make each labelled parcel visible to the sort belt within SORT_VISIBLE_SECONDS of its label print.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.04"
+      },
+      "target_value": {
+        "value": 30,
+        "unit": "seconds",
+        "constant_ref": "SORT_VISIBLE_SECONDS"
+      },
+      "verification_method": "test",
+      "rationale": "Sort cannot route a parcel it cannot see, and the address check must have finished first.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-008",
+      "req_id": "NFR.08",
+      "text": "The system shall list each routed parcel on its courier's handheld within ROUTE_LIST_MINUTES of route assignment.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.07"
+      },
+      "target_value": {
+        "value": 2,
+        "unit": "minutes",
+        "constant_ref": "ROUTE_LIST_MINUTES"
+      },
+      "verification_method": "test",
+      "rationale": "The courier loads the van from this list, so a late list delays the departure.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-009",
+      "req_id": "NFR.09",
+      "text": "The system shall tell the sender about a returned parcel within RETURN_NOTICE_HOURS hours of the return.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.08"
+      },
+      "target_value": {
+        "value": 24,
+        "unit": "hours",
+        "constant_ref": "RETURN_NOTICE_HOURS"
+      },
+      "verification_method": "test",
+      "rationale": "The sender decides on a new shipment only after the notice arrives.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    }
+  ],
+  "rows": [
+    {
+      "id": "FR-0001",
+      "req_id": "UC01.R01",
+      "text": "The system shall print a label for each accepted parcel.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/0/steps/1",
+        "relationship": "sourced_from",
+        "note": "UC01 step 2"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "print_label",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0002",
+      "req_id": "UC01.R02",
+      "text": "The system shall check each delivery address against the city address register.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/0/steps/2",
+        "relationship": "sourced_from",
+        "note": "UC01 step 3"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "check_address",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0003",
+      "req_id": "UC01.R03",
+      "text": "The system shall assign each labelled parcel to a delivery route.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/0/steps/3",
+        "relationship": "derived_from",
+        "note": "UC01 step 4"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "assign_route",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0004",
+      "req_id": "UC02.R01",
+      "text": "The system shall hold each parcel that a depot worker marks as damaged.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/1/steps/0",
+        "relationship": "derived_from",
+        "note": "UC02 step 1"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "hold_damaged_parcel",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0005",
+      "req_id": "UC02.R02",
+      "text": "The system shall send the recipient a delivery notice with a time window.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/1/steps/0",
+        "relationship": "sourced_from",
+        "note": "UC02 step 1"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "send_delivery_notice",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0006",
+      "req_id": "UC02.R03",
+      "text": "The system shall record the signature, time and place of each delivery.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/1/steps/2",
+        "relationship": "sourced_from",
+        "note": "UC02 step 3"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "record_proof_of_delivery",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    },
+    {
+      "id": "FR-0007",
+      "req_id": "UC03.R01",
+      "text": "The system shall invoice the sender for each delivered parcel.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/2/steps/0",
+        "relationship": "sourced_from",
+        "note": "UC03 step 1"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "invoice_sender",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    }
+  ],
+  "nfrs": [
+    {
+      "id": "NFR-001",
+      "req_id": "NFR.01",
+      "text": "The system shall send the delivery notice within NOTICE_LEAD_MINUTES of route assignment.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.02"
+      },
+      "target_value": {
+        "value": 5,
+        "unit": "minutes",
+        "constant_ref": "NOTICE_LEAD_MINUTES"
+      },
+      "verification_method": "test",
+      "rationale": "The recipient plans the day around the notice, so it must leave soon after the route is set.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-002",
+      "req_id": "NFR.02",
+      "text": "The system shall store proof of delivery within PROOF_STORE_SECONDS of the signature.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.06"
+      },
+      "target_value": {
+        "value": 10,
+        "unit": "seconds",
+        "constant_ref": "PROOF_STORE_SECONDS"
+      },
+      "verification_method": "test",
+      "rationale": "Billing reads the proof of delivery, and a late save leaves a delivered parcel uninvoiced.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-003",
+      "req_id": "NFR.03",
+      "text": "The system shall be available AVAILABILITY_TARGET_PERCENT percent of depot hours.",
+      "requirement_class": "reliability",
+      "derived_from": {
+        "type": "functional_requirement",
+        "ref": "UC01.R01"
+      },
+      "target_value": {
+        "value": 99.5,
+        "unit": "percent",
+        "constant_ref": "AVAILABILITY_TARGET_PERCENT"
+      },
+      "verification_method": "analysis",
+      "rationale": "Without the system the depot cannot print labels and cannot accept parcels.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-004",
+      "req_id": "NFR.04",
+      "text": "The system shall handle PARCELS_PER_DAY parcels each day from BUSINESS_SENDERS business senders, with DEPOT_COUNT depot in service.",
+      "requirement_class": "capacity",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.01"
+      },
+      "target_value": {
+        "value": 300,
+        "unit": "parcels per day",
+        "constant_ref": "PARCELS_PER_DAY"
+      },
+      "verification_method": "test",
+      "rationale": "The pilot plan sets the daily load that sizing and the label printer station must carry.",
+      "status": "Final",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-005",
+      "req_id": "NFR.05",
+      "text": "The system shall delete each stored signature SIGNATURE_RETENTION_DAYS days after delivery.",
+      "requirement_class": "security",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.03"
+      },
+      "target_value": {
+        "value": 90,
+        "unit": "days",
+        "constant_ref": "SIGNATURE_RETENTION_DAYS"
+      },
+      "verification_method": "inspection",
+      "rationale": "A signature identifies a person, so it is kept no longer than a billing dispute needs.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-006",
+      "req_id": "NFR.06",
+      "text": "The system shall keep the invoice lines in error below INVOICE_ERROR_PERCENT percent of all invoice lines.",
+      "requirement_class": "reliability",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.05"
+      },
+      "target_value": {
+        "value": 0.5,
+        "unit": "percent",
+        "constant_ref": "INVOICE_ERROR_PERCENT"
+      },
+      "verification_method": "analysis",
+      "rationale": "A wrong invoice line costs the sender and the depot a correction, so the share must stay small.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-007",
+      "req_id": "NFR.07",
+      "text": "The system shall make each labelled parcel visible to the sort belt within SORT_VISIBLE_SECONDS of its label print.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.04"
+      },
+      "target_value": {
+        "value": 30,
+        "unit": "seconds",
+        "constant_ref": "SORT_VISIBLE_SECONDS"
+      },
+      "verification_method": "test",
+      "rationale": "Sort cannot route a parcel it cannot see, and the address check must have finished first.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-008",
+      "req_id": "NFR.08",
+      "text": "The system shall list each routed parcel on its courier's handheld within ROUTE_LIST_MINUTES of route assignment.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.07"
+      },
+      "target_value": {
+        "value": 2,
+        "unit": "minutes",
+        "constant_ref": "ROUTE_LIST_MINUTES"
+      },
+      "verification_method": "test",
+      "rationale": "The courier loads the van from this list, so a late list delays the departure.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    },
+    {
+      "id": "NFR-009",
+      "req_id": "NFR.09",
+      "text": "The system shall tell the sender about a returned parcel within RETURN_NOTICE_HOURS hours of the return.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.08"
+      },
+      "target_value": {
+        "value": 24,
+        "unit": "hours",
+        "constant_ref": "RETURN_NOTICE_HOURS"
+      },
+      "verification_method": "test",
+      "rationale": "The sender decides on a new shipment only after the notice arrives.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    }
+  ]
+}

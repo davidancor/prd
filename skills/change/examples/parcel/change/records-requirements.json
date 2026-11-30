@@ -1,0 +1,153 @@
+[
+  {
+    "id": "FR-0008",
+    "action": "add",
+    "kind": "requirement",
+    "up": [
+      "uc-04",
+      "UC04",
+      "FM.17",
+      "DE.20",
+      "DE.21",
+      "EFF.n2.CR-1"
+    ],
+    "body": {
+      "req_id": "UC04.R01",
+      "text": "The system shall divert a parcel to the pickup point the recipient chose after one failed delivery attempt.",
+      "requirement_class": "functional",
+      "source_ucbd": {
+        "phase": "use-case-behavior",
+        "artifact": "use-case-behaviors-2026-01-10.json#/ucbds/3/steps/0",
+        "relationship": "derived_from",
+        "note": "UC04 step 1"
+      },
+      "also_appears_in": [],
+      "abstract_function_name": "divert_to_pickup_point",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": [],
+      "fix_applied": "none"
+    }
+  },
+  {
+    "id": "NFR-010",
+    "action": "add",
+    "kind": "requirement",
+    "up": [
+      "DE.20"
+    ],
+    "body": {
+      "req_id": "NFR.10",
+      "text": "The system shall send the pickup point the hold request for a diverted parcel within PICKUP_HOLD_MINUTES of the failed delivery attempt.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.20"
+      },
+      "target_value": {
+        "value": 15,
+        "unit": "minutes",
+        "constant_ref": "PICKUP_HOLD_MINUTES"
+      },
+      "verification_method": "test",
+      "rationale": "The pickup point must know to hold the parcel before the courier arrives.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    }
+  },
+  {
+    "id": "NFR-011",
+    "action": "add",
+    "kind": "requirement",
+    "up": [
+      "DE.21"
+    ],
+    "body": {
+      "req_id": "NFR.11",
+      "text": "The system shall store each collection record within COLLECTION_STORE_MINUTES of the report from the pickup point.",
+      "requirement_class": "performance",
+      "derived_from": {
+        "type": "data_flow",
+        "ref": "DE.21"
+      },
+      "target_value": {
+        "value": 60,
+        "unit": "minutes",
+        "constant_ref": "COLLECTION_STORE_MINUTES"
+      },
+      "verification_method": "test",
+      "rationale": "The collection record closes the delivery, so the sender can only be invoiced after it is stored.",
+      "status": "Estimate",
+      "audit_pass": true,
+      "violations": [],
+      "delve_notes": [],
+      "rewrite_history": []
+    }
+  },
+  {
+    "id": "PAR-012",
+    "action": "add",
+    "kind": "constant",
+    "up": [
+      "DE.20"
+    ],
+    "body": {
+      "req_id": "CC.R12",
+      "text": "Longest time from a failed attempt to the hold request at the pickup point.",
+      "requirement_class": "performance",
+      "constant_name": "PICKUP_HOLD_MINUTES",
+      "value": 15,
+      "unit": "minutes",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until a partner point or a locker supplier states how fast it takes a request.",
+      "referenced_by": [
+        "NFR.10"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    }
+  },
+  {
+    "id": "PAR-013",
+    "action": "add",
+    "kind": "constant",
+    "up": [
+      "DE.21"
+    ],
+    "body": {
+      "req_id": "CC.R13",
+      "text": "Longest time from the pickup point's report to the stored collection record.",
+      "requirement_class": "performance",
+      "constant_name": "COLLECTION_STORE_MINUTES",
+      "value": 60,
+      "unit": "minutes",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the pickup point network is chosen (decision DN.05).",
+      "referenced_by": [
+        "NFR.11"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    }
+  }
+]

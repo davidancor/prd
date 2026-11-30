@@ -1,0 +1,15 @@
+{
+ "_about": "An operation that returns an error the errors list does not hold. API.003 adds ERR.09.",
+ "_rule": "API.R17",
+ "_evidence": [
+  "API.003"
+ ],
+ "target": "stage",
+ "ops": [
+  {
+   "op": "add",
+   "path": "/operations/2/errors/-",
+   "value": "ERR.09"
+  }
+ ]
+}

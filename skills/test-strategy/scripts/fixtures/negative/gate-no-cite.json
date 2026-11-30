@@ -1,0 +1,14 @@
+{
+ "_about": "A gate with no cite. Its budget and levels stay, so only the gate rule fails.",
+ "fails": "TS.R2",
+ "evidence": [
+  "TG-1"
+ ],
+ "edits": [
+  {
+   "op": "set",
+   "pointer": "/gates/0/cites",
+   "value": []
+  }
+ ]
+}

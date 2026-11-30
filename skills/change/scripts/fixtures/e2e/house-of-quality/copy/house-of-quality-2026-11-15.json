@@ -1,0 +1,449 @@
+{
+  "_schema": "module-6.hoq.v1",
+  "_output_path": "hoq.v1.json",
+  "_upstream_refs": {
+    "nfrs": "nfrs.v2.json",
+    "constants": "constants.v2.json",
+    "decision_network": "decision-network.json",
+    "kb_8_atlas_root": "atlas/"
+  },
+  "_winning_concept": "A, the first architecture",
+  "produced_at": "2026-11-15",
+  "produced_by": "test",
+  "system_name": "Parcel shop",
+  "metadata": {
+    "project_title": "Parcel shop",
+    "developed_by": "test",
+    "last_updated": "2026-11-15"
+  },
+  "customer_requirements": {
+    "_phase": "module-6.phase-1.customer-requirements.v1",
+    "rows": [
+      {
+        "pc_id": "PC.01",
+        "full_attribute": "The system shall keep goal 1 within its limit.",
+        "short_name": "Goal 1 limit",
+        "relative_importance": 0.5,
+        "direction_of_change": "\u2191",
+        "nfr_refs": [
+          "NFR.01"
+        ],
+        "derivation_note": "NFR.01 anchors this row, so the weight is 0.5."
+      },
+      {
+        "pc_id": "PC.02",
+        "full_attribute": "The system shall keep goal 2 within its limit.",
+        "short_name": "Goal 2 limit",
+        "relative_importance": 0.3,
+        "direction_of_change": "\u2191",
+        "nfr_refs": [
+          "NFR.02"
+        ],
+        "derivation_note": "NFR.02 anchors this row, so the weight is 0.3."
+      },
+      {
+        "pc_id": "PC.03",
+        "full_attribute": "The system shall keep goal 3 within its limit.",
+        "short_name": "Goal 3 limit",
+        "relative_importance": 0.2,
+        "direction_of_change": "\u2191",
+        "nfr_refs": [
+          "NFR.03"
+        ],
+        "derivation_note": "NFR.03 anchors this row, so the weight is 0.2."
+      }
+    ],
+    "weights_check": {
+      "sum": 1.0,
+      "passes": true,
+      "tolerance": 0.001
+    }
+  },
+  "engineering_characteristics": {
+    "_phase": "module-6.phase-2.engineering-characteristics.v1",
+    "rows": [
+      {
+        "ec_id": 1,
+        "name": "Say \"hi\" \\ and\nmore",
+        "unit": "count",
+        "direction_of_change": "\u2191",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.01",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.25,
+          "negative": 0.125,
+          "total": 0.375
+        }
+      },
+      {
+        "ec_id": 2,
+        "name": "Measure number 2",
+        "unit": "count",
+        "direction_of_change": "\u2193",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.02",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.25,
+          "negative": 0.125,
+          "total": 0.375
+        }
+      },
+      {
+        "ec_id": 3,
+        "name": "Measure number 3",
+        "unit": "count",
+        "direction_of_change": "target",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.03",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.25,
+          "negative": 0.125,
+          "total": 0.375
+        }
+      },
+      {
+        "ec_id": 4,
+        "name": "Measure number 4",
+        "unit": "count",
+        "direction_of_change": "\u2191",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.04",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.25,
+          "negative": 0.125,
+          "total": 0.375
+        }
+      },
+      {
+        "ec_id": 5,
+        "name": "Measure number 5",
+        "unit": "count",
+        "direction_of_change": "\u2193",
+        "derivation": {
+          "kind": "constant",
+          "constant_name": "LATENCY_TARGET_MS"
+        },
+        "importance": {
+          "positive": 0.25,
+          "negative": 0.125,
+          "total": 0.375
+        }
+      }
+    ]
+  },
+  "relationship_matrix": {
+    "_phase": "module-6.phase-3.relationship-matrix.v1",
+    "pc_order": [
+      "PC.01",
+      "PC.02",
+      "PC.03"
+    ],
+    "ec_order": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "rows": [
+      {
+        "pc_id": "PC.01",
+        "cells": {
+          "EC1": 2,
+          "EC2": 0,
+          "EC3": 0,
+          "EC4": -1,
+          "EC5": 0
+        }
+      },
+      {
+        "pc_id": "PC.02",
+        "cells": {
+          "EC1": 0,
+          "EC2": 1,
+          "EC3": 0,
+          "EC4": 0,
+          "EC5": 1
+        }
+      },
+      {
+        "pc_id": "PC.03",
+        "cells": {
+          "EC1": 0,
+          "EC2": 0,
+          "EC3": 2,
+          "EC4": 1,
+          "EC5": 0
+        }
+      }
+    ],
+    "sparsity_floor_pct": 25,
+    "flagged_ec_no_pc": [],
+    "stats": {
+      "total_cells": 15,
+      "nonzero_cells": 6,
+      "sparsity_pct": 60,
+      "meets_sparsity_threshold": true,
+      "rows_without_nonzero": [],
+      "cols_without_nonzero": []
+    },
+    "nonzero_cells": [
+      {
+        "pc_id": "PC.01",
+        "ec_id": 1,
+        "value": 2,
+        "rationale": "Cell 1 1 follows from the decision."
+      },
+      {
+        "pc_id": "PC.01",
+        "ec_id": 4,
+        "value": -1,
+        "rationale": "Cell 1 4 follows from the decision."
+      },
+      {
+        "pc_id": "PC.02",
+        "ec_id": 2,
+        "value": 1,
+        "rationale": "Cell 2 2 follows from the decision."
+      },
+      {
+        "pc_id": "PC.02",
+        "ec_id": 5,
+        "value": 1,
+        "rationale": "Cell 2 5 follows from the decision."
+      },
+      {
+        "pc_id": "PC.03",
+        "ec_id": 3,
+        "value": 2,
+        "rationale": "Cell 3 3 follows from the decision."
+      },
+      {
+        "pc_id": "PC.03",
+        "ec_id": 4,
+        "value": 1,
+        "rationale": "Cell 3 4 follows from the decision."
+      }
+    ]
+  },
+  "roof_correlations": {
+    "_phase": "module-6.phase-4.roof-correlations.v1",
+    "ec_axis": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "pairs": [
+      {
+        "pair_key": "EC1_EC4",
+        "i": 1,
+        "j": 4,
+        "symbol": "-",
+        "integer_value": -1,
+        "rationale": "More checks add request work."
+      }
+    ],
+    "stats": {
+      "total_lower_triangle_pairs": 10,
+      "nonzero_pairs": 1,
+      "nonzero_pct": 10,
+      "tradeoffs_flagged_for_design_targets": []
+    }
+  },
+  "target_values": {
+    "_phase": "module-6.phase-5.target-values.v1",
+    "rows": [
+      {
+        "ec_id": 1,
+        "unit": "count",
+        "target": 10,
+        "external_threshold": "\u2014",
+        "technical_difficulty": 5,
+        "estimated_cost": 1,
+        "constant_ref": null,
+        "derivation_note": "Target 1 follows the constant."
+      },
+      {
+        "ec_id": 2,
+        "unit": "count",
+        "target": 20,
+        "external_threshold": "\u2014",
+        "technical_difficulty": 4,
+        "estimated_cost": 2,
+        "constant_ref": null,
+        "derivation_note": "Target 2 follows the constant."
+      },
+      {
+        "ec_id": 3,
+        "unit": "count",
+        "target": 30,
+        "external_threshold": "\u2014",
+        "technical_difficulty": 3,
+        "estimated_cost": 3,
+        "constant_ref": null,
+        "derivation_note": "Target 3 follows the constant."
+      },
+      {
+        "ec_id": 4,
+        "unit": "count",
+        "target": 40,
+        "external_threshold": "\u2014",
+        "technical_difficulty": 2,
+        "estimated_cost": 4,
+        "constant_ref": null,
+        "derivation_note": "Target 4 follows the constant."
+      },
+      {
+        "ec_id": 5,
+        "unit": "count",
+        "target": 50,
+        "external_threshold": "\u2014",
+        "technical_difficulty": 1,
+        "estimated_cost": 5,
+        "constant_ref": "LATENCY_TARGET_MS",
+        "derivation_note": "Target 5 follows the constant."
+      }
+    ]
+  },
+  "competitive_benchmarks": {
+    "_phase": "module-6.phase-6.competitive-benchmarks.v1",
+    "competitors": [
+      {
+        "competitor_id": "C.1",
+        "name": "Rival one",
+        "atlas_entry_ref": null
+      },
+      {
+        "competitor_id": "C.2",
+        "name": "Rival two",
+        "atlas_entry_ref": "atlas/two.md"
+      }
+    ],
+    "back_porch": [
+      {
+        "pc_id": "PC.01",
+        "a_low": 2,
+        "a_high": 4,
+        "a_target": 3,
+        "competitor_ratings": {
+          "C.1": 5,
+          "C.2": 2
+        },
+        "rationale": "Customers rate row 1 on the 1 to 5 scale."
+      },
+      {
+        "pc_id": "PC.02",
+        "a_low": 2,
+        "a_high": 4,
+        "a_target": 3,
+        "competitor_ratings": {
+          "C.1": 5,
+          "C.2": 2
+        },
+        "rationale": "Customers rate row 2 on the 1 to 5 scale."
+      },
+      {
+        "pc_id": "PC.03",
+        "a_low": 2,
+        "a_high": 4,
+        "a_target": 3,
+        "competitor_ratings": {
+          "C.1": 5,
+          "C.2": 2
+        },
+        "rationale": "Customers rate row 3 on the 1 to 5 scale."
+      }
+    ],
+    "basement_competitors": [
+      {
+        "ec_id": 1,
+        "competitor_values": {
+          "C.1": "120 ms Est.",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 2,
+        "competitor_values": {
+          "C.1": "120 ms Est.",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 3,
+        "competitor_values": {
+          "C.1": "120 ms Est.",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 4,
+        "competitor_values": {
+          "C.1": "120 ms Est.",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 5,
+        "competitor_values": {
+          "C.1": "120 ms Est.",
+          "C.2": "N/A"
+        }
+      }
+    ],
+    "weighted_performance_score": {
+      "a_low": 2.0,
+      "a_high": 4.0,
+      "a_target": 3.0,
+      "C.1": 5.0,
+      "C.2": 2.0
+    }
+  },
+  "customer_priorities": {
+    "PC.LATENCY": 5,
+    "PC.SECURITY": 5,
+    "PC.COST": 4
+  },
+  "engine_inputs": {
+    "user_type": "consumer_app",
+    "flow_class": "user_facing_sync",
+    "data_sensitivity": "pii",
+    "regulatory_refs": [
+      "HIPAA"
+    ],
+    "scale_tier": "low"
+  },
+  "reevaluation": {
+    "changes": [],
+    "reason": "Difficulty and cost reviewed. No relationship needed a change."
+  },
+  "contingencies": [
+    {
+      "id": "WHAT-01",
+      "ec_ids": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "WHAT-02",
+      "ec_ids": [
+        3
+      ]
+    }
+  ]
+}

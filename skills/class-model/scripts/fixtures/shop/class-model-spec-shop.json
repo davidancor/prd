@@ -1,0 +1,65 @@
+{
+ "_schema": "prd.class-model-spec.v1",
+ "requested_by": "The shop owner: a class model of the booking, repair and invoice records.",
+ "domain_types": ["Identifier", "Text", "Email", "Integer", "Number", "Money", "Currency", "Date", "Timestamp", "Boolean", "Url"],
+ "classes": [
+  {"id": "CL.01", "name": "Customer", "name_source": "record customers", "kind": "entity",
+   "definition": "A person who brings a bike to the shop.",
+   "identity": "One per email address.", "lifecycle": "Created by the first booking.",
+   "records": ["customers"], "built": ["customers"],
+   "attrs": [
+    {"n": "name", "t": "Text", "req": true, "pii": "direct", "built": "customers.name"},
+    {"n": "email", "t": "Email", "req": true, "pii": "direct", "built": "customers.email"}]},
+  {"id": "CL.02", "name": "Booking", "name_source": "record bookings", "kind": "entity",
+   "definition": "A request to repair one bike on a wanted day.",
+   "identity": "One per booking request.", "lifecycle": "Taken, then repaired.",
+   "records": ["bookings"], "built": [],
+   "attrs": [
+    {"n": "bike_model", "t": "Text", "req": true},
+    {"n": "wanted_on", "t": "Date", "req": true},
+    {"n": "problem", "t": "Text", "req": true}]},
+  {"id": "CL.03", "name": "Repair", "name_source": "record repairs", "kind": "event",
+   "definition": "The work a mechanic did on the bike of one booking.",
+   "identity": "One per booking.", "lifecycle": "Recorded once when the work ends.",
+   "records": ["repairs"], "built": [],
+   "attrs": [
+    {"n": "work_done", "t": "Text", "req": true},
+    {"n": "labour_minutes", "t": "Integer", "req": true}]},
+  {"id": "CL.04", "name": "Invoice", "name_source": "record invoices", "kind": "entity",
+   "definition": "The amount a customer owes for one repair.",
+   "identity": "One per repair.", "lifecycle": "Issued open, then paid.",
+   "records": ["invoices"], "built": ["invoices"],
+   "attrs": [
+    {"n": "amount", "t": "Money", "req": true},
+    {"n": "currency", "t": "Currency", "req": true},
+    {"n": "issued_at", "t": "Timestamp", "req": true},
+    {"n": "state", "t": "Enum:EN.invoice_state", "req": true, "built": "invoices.state"}]},
+  {"id": "CL.05", "name": "Customer message", "name_source": "record messages", "kind": "event",
+   "definition": "A notice the shop sends to a customer about a bike or a bill.",
+   "identity": "One per sent message.", "lifecycle": "Written once when sent.",
+   "records": ["messages"], "built": ["messages"], "content_from_payloads": true,
+   "attrs": [
+    {"n": "kind", "t": "Enum:EN.message_kind", "req": true, "pii": "none", "built": "messages.kind"},
+    {"n": "sent_at", "t": "Timestamp", "req": true, "pii": "none", "built": "messages.sent_at"}]}
+ ],
+ "operations": {
+  "C1.1": {"owner": "CL.02", "name": "Book the repair"},
+  "C1.3": {"owner": "CL.03", "name": "Record the repair work"},
+  "C1.4": {"owner": "CL.04", "name": "Issue the invoice"},
+  "C1.5": {"owner": "CL.05", "name": "Send a customer message"}
+ },
+ "associations": [],
+ "enums": [
+  {"id": "EN.invoice_state", "values": ["open", "paid"], "built_column": "invoices.state", "source": "built check of invoices.state"},
+  {"id": "EN.message_kind", "values": "derived", "derived_from": "CL.05", "built_column": "messages.kind", "source": "the content kinds of Customer message"}
+ ],
+ "value_objects": [],
+ "naming_rules": [
+  {"id": "NR.01", "rule": "A money attribute sits beside a currency attribute in the same class.", "flows": ["DE.06"]},
+  "An association role names the other end. It never ends in _ref or _id."
+ ],
+ "vocabulary": [
+  {"id": "WD.01", "word": "Slot", "meaning": "A time the shop can take one bike.", "rejected_meanings": ["Appointment"],
+   "basis": "The precondition of the booking use case.", "use_cases": ["UC01"]}
+ ]
+}

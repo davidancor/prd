@@ -1,0 +1,1436 @@
+{
+ "_schema": "n2_chart.v1",
+ "project_id": "parcel",
+ "project_name": "Parcel service",
+ "synthesized_at": "2026-01-10T09:00:00+00:00",
+ "inputs_hash": "09b647a1b2c24415cf17bcaa3550b6b05528bdd90cbc8f4ffc0aa22d06c94f75",
+ "source_hashes": {
+  "functions": "c1eaccd6943dd5b5b3bb02842c370b04f09bfd27d28b6be16b3f20b983fc6717",
+  "flows": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51",
+  "ffbd": "53df6e4ca40d6bab8eb8be79a8e091fa62b9143182335fc8fe103af2af635486",
+  "decomposition": "f6c64571b327151ce79432ac70b1c60e13626b3bbfb0c4bb1ab3b8b95e1d065a"
+ },
+ "schema_source_sha256": "1c88b0e40f2880e9d69bf12cfe2d78fd33cdc17a2fabd4abaeb9b2a6756e3fc2",
+ "generator_sha256": "30b2218c0969490952db3f2850e864776c532b14a478fead6d67cb99f8b78ad7",
+ "renderer_style_sha256": "4c010b58e881bede1ca4a2f9cbed15acd8081e1f0d3c92f876a7395094dff819",
+ "provenance": {
+  "ffbd_sha": "53df6e4ca40d6bab8eb8be79a8e091fa62b9143182335fc8fe103af2af635486",
+  "data_flows_sha": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51",
+  "form_function_sha": null,
+  "qfd_sha": null,
+  "kb_context_hash": null,
+  "model": "deterministic PRD N2 builder",
+  "finish_reason": "complete",
+  "inputs": [
+   "Functional operational model only. QFD, transport and endpoint targets not supplied."
+  ]
+ },
+ "interface_type": "operational",
+ "subsystems": [
+  {
+   "id": "F.1",
+   "name": "Accept",
+   "description": "Accept functional group",
+   "category": "platform",
+   "implements": [
+    "F.1",
+    "F.1.1",
+    "F.1.2"
+   ]
+  },
+  {
+   "id": "F.2",
+   "name": "Sort",
+   "description": "Sort functional group",
+   "category": "platform",
+   "implements": [
+    "F.2",
+    "F.2.1",
+    "F.2.2"
+   ]
+  },
+  {
+   "id": "F.3",
+   "name": "Deliver",
+   "description": "Deliver functional group",
+   "category": "platform",
+   "implements": [
+    "F.3",
+    "F.3.1",
+    "F.3.2"
+   ]
+  },
+  {
+   "id": "F.4",
+   "name": "Bill",
+   "description": "Bill functional group",
+   "category": "platform",
+   "implements": [
+    "F.4",
+    "F.4.1"
+   ]
+  }
+ ],
+ "interfaces": [
+  {
+   "id": "IF-01",
+   "from": "F.1",
+   "to": "F.2",
+   "name": "Labelled parcel",
+   "data": "Labelled parcel | address valid | parcels",
+   "protocol": "Functional exchange. Transport not specified.",
+   "criticality": "high",
+   "criticality_basis": {
+    "status": "source_flow_maximum",
+    "source_flow_ids": [
+     "DE.04"
+    ]
+   },
+   "candidate_criticality_max": "high",
+   "driven_by_ec": [],
+   "driven_by_function": [
+    "F.1",
+    "F.1.1",
+    "F.1.2",
+    "F.2",
+    "F.2.1",
+    "F.2.2"
+   ],
+   "source_flow_ids": [
+    "DE.01",
+    "DE.04",
+    "DE.07",
+    "DE.08"
+   ],
+   "evidence_kind": "direct",
+   "direct": [
+    {
+     "id": "DE.04",
+     "name": "Labelled parcel",
+     "from_function": "F.1.2",
+     "to_function": "F.2.1"
+    }
+   ],
+   "control": [
+    {
+     "from_function": "F.1",
+     "to_function": "F.2",
+     "arrow_ids": [
+      "A002",
+      "A003"
+     ],
+     "labels": [],
+     "level": "summary",
+     "gate_conditions": [
+      "The recipient signs for the parcel"
+     ]
+    },
+    {
+     "from_function": "F.1.2",
+     "to_function": "F.2.1",
+     "arrow_ids": [
+      "A012",
+      "A014"
+     ],
+     "labels": [
+      "address valid"
+     ],
+     "level": "leaf",
+     "gate_conditions": [
+      "The recipient signs for the parcel"
+     ]
+    }
+   ],
+   "records": [
+    {
+     "record": "parcels",
+     "evidence": [
+      {
+       "writer": "F.1.1",
+       "reader": "F.2.1",
+       "flow_ids": [
+        "DE.01",
+        "DE.07"
+       ]
+      },
+      {
+       "writer": "F.1.1",
+       "reader": "F.2.2",
+       "flow_ids": [
+        "DE.01",
+        "DE.08"
+       ]
+      }
+     ],
+     "status": "candidate, matching record names do not prove matching payloads"
+    }
+   ]
+  },
+  {
+   "id": "IF-02",
+   "from": "F.2",
+   "to": "F.1",
+   "name": "address rejected",
+   "data": "address rejected | sender corrected the address",
+   "protocol": "Functional exchange. Transport not specified.",
+   "criticality": "medium",
+   "criticality_basis": {
+    "status": "unassessed_placeholder",
+    "source_flow_ids": []
+   },
+   "candidate_criticality_max": null,
+   "driven_by_ec": [],
+   "driven_by_function": [
+    "F.1",
+    "F.1.2",
+    "F.2",
+    "F.2.1"
+   ],
+   "source_flow_ids": [],
+   "evidence_kind": "control",
+   "direct": [],
+   "control": [
+    {
+     "from_function": "F.2",
+     "to_function": "F.1",
+     "arrow_ids": [
+      "A004",
+      "A005",
+      "A001"
+     ],
+     "labels": [
+      "address rejected"
+     ],
+     "level": "summary",
+     "gate_conditions": [
+      "The address is accepted"
+     ]
+    },
+    {
+     "from_function": "F.2.1",
+     "to_function": "F.1.2",
+     "arrow_ids": [
+      "A016",
+      "A013",
+      "A011"
+     ],
+     "labels": [
+      "address rejected",
+      "sender corrected the address"
+     ],
+     "level": "leaf",
+     "gate_conditions": [
+      "The address is accepted"
+     ]
+    }
+   ],
+   "records": []
+  },
+  {
+   "id": "IF-03",
+   "from": "F.2",
+   "to": "F.3",
+   "name": "Routed parcel",
+   "data": "Routed parcel | Returned parcel | route assigned | routes",
+   "protocol": "Functional exchange. Transport not specified.",
+   "criticality": "medium",
+   "criticality_basis": {
+    "status": "source_flow_maximum",
+    "source_flow_ids": [
+     "DE.07",
+     "DE.08"
+    ]
+   },
+   "candidate_criticality_max": "high",
+   "driven_by_ec": [],
+   "driven_by_function": [
+    "F.2",
+    "F.2.1",
+    "F.2.2",
+    "F.3",
+    "F.3.1"
+   ],
+   "source_flow_ids": [
+    "DE.02",
+    "DE.07",
+    "DE.08"
+   ],
+   "evidence_kind": "direct",
+   "direct": [
+    {
+     "id": "DE.07",
+     "name": "Routed parcel",
+     "from_function": "F.2.1",
+     "to_function": "F.3.1"
+    },
+    {
+     "id": "DE.08",
+     "name": "Returned parcel",
+     "from_function": "F.2.2",
+     "to_function": "F.3.1"
+    }
+   ],
+   "control": [
+    {
+     "from_function": "F.2",
+     "to_function": "F.3",
+     "arrow_ids": [
+      "A004",
+      "A006"
+     ],
+     "labels": [],
+     "level": "summary",
+     "gate_conditions": [
+      "The address is accepted"
+     ]
+    },
+    {
+     "from_function": "F.2.1",
+     "to_function": "F.3.1",
+     "arrow_ids": [
+      "A015"
+     ],
+     "labels": [
+      "route assigned"
+     ],
+     "level": "leaf",
+     "gate_conditions": []
+    },
+    {
+     "from_function": "F.2.2",
+     "to_function": "F.3.1",
+     "arrow_ids": [
+      "A018"
+     ],
+     "labels": [],
+     "level": "leaf",
+     "gate_conditions": []
+    }
+   ],
+   "records": [
+    {
+     "record": "routes",
+     "evidence": [
+      {
+       "writer": "F.2.1",
+       "reader": "F.3.1",
+       "flow_ids": [
+        "DE.07",
+        "DE.02"
+       ]
+      }
+     ],
+     "status": "candidate, matching record names do not prove matching payloads"
+    }
+   ]
+  },
+  {
+   "id": "IF-04",
+   "from": "F.3",
+   "to": "F.2",
+   "name": "delivery failed, re-route",
+   "data": "delivery failed, re-route",
+   "protocol": "Functional exchange. Transport not specified.",
+   "criticality": "medium",
+   "criticality_basis": {
+    "status": "unassessed_placeholder",
+    "source_flow_ids": []
+   },
+   "candidate_criticality_max": null,
+   "driven_by_ec": [],
+   "driven_by_function": [
+    "F.2",
+    "F.2.1",
+    "F.3",
+    "F.3.1"
+   ],
+   "source_flow_ids": [],
+   "evidence_kind": "control",
+   "direct": [],
+   "control": [
+    {
+     "from_function": "F.3",
+     "to_function": "F.2",
+     "arrow_ids": [
+      "A007",
+      "A008",
+      "A003"
+     ],
+     "labels": [
+      "delivery failed, re-route"
+     ],
+     "level": "summary",
+     "gate_conditions": [
+      "The recipient signs for the parcel"
+     ]
+    },
+    {
+     "from_function": "F.3.1",
+     "to_function": "F.2.1",
+     "arrow_ids": [
+      "A021",
+      "A019",
+      "A014"
+     ],
+     "labels": [
+      "delivery failed, re-route",
+      "delivery failed, re-route"
+     ],
+     "level": "leaf",
+     "gate_conditions": [
+      "The recipient signs for the parcel"
+     ]
+    }
+   ],
+   "records": []
+  },
+  {
+   "id": "IF-05",
+   "from": "F.3",
+   "to": "F.4",
+   "name": "Proof of delivery",
+   "data": "Proof of delivery | proof recorded | invoices",
+   "protocol": "Functional exchange. Transport not specified.",
+   "criticality": "high",
+   "criticality_basis": {
+    "status": "source_flow_maximum",
+    "source_flow_ids": [
+     "DE.06"
+    ]
+   },
+   "candidate_criticality_max": "high",
+   "driven_by_ec": [],
+   "driven_by_function": [
+    "F.3",
+    "F.3.2",
+    "F.4",
+    "F.4.1"
+   ],
+   "source_flow_ids": [
+    "DE.05",
+    "DE.06"
+   ],
+   "evidence_kind": "direct",
+   "direct": [
+    {
+     "id": "DE.06",
+     "name": "Proof of delivery",
+     "from_function": "F.3.2",
+     "to_function": "F.4.1"
+    }
+   ],
+   "control": [
+    {
+     "from_function": "F.3",
+     "to_function": "F.4",
+     "arrow_ids": [
+      "A007",
+      "A009"
+     ],
+     "labels": [
+      "proof recorded"
+     ],
+     "level": "summary",
+     "gate_conditions": [
+      "The recipient signs for the parcel"
+     ]
+    },
+    {
+     "from_function": "F.3.2",
+     "to_function": "F.4.1",
+     "arrow_ids": [
+      "A022"
+     ],
+     "labels": [
+      "proof recorded"
+     ],
+     "level": "leaf",
+     "gate_conditions": []
+    }
+   ],
+   "records": [
+    {
+     "record": "invoices",
+     "evidence": [
+      {
+       "writer": "F.3.2",
+       "reader": "F.4.1",
+       "flow_ids": [
+        "DE.06",
+        "DE.05"
+       ]
+      }
+     ],
+     "status": "candidate, matching record names do not prove matching payloads"
+    }
+   ]
+  }
+ ],
+ "external_interfaces": [
+  {
+   "id": "EXT-01",
+   "subsystem": "F.1",
+   "external_actor": "Sender",
+   "direction": "inbound",
+   "from": "Sender",
+   "to": "F.1",
+   "name": "Parcel and address",
+   "function": "F.1.1",
+   "decomposition_owner": "F.1.1",
+   "criticality": "high",
+   "payload_shape": {
+    "name": "ParcelHandover",
+    "fields": [
+     {
+      "name": "sender_id",
+      "type": "ref<senders>",
+      "optional": false
+     },
+     {
+      "name": "address",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "weight_kg",
+      "type": "number",
+      "optional": false
+     },
+     {
+      "name": "label_requested",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "data": "The sender hands over a parcel and the delivery address",
+   "protocol": "Transport not specified.",
+   "source_flow_id": "DE.01",
+   "source_actor_id": "EXT.01"
+  },
+  {
+   "id": "EXT-02",
+   "subsystem": "F.3",
+   "external_actor": "Recipient",
+   "direction": "outbound",
+   "from": "F.3",
+   "to": "Recipient",
+   "name": "Delivery notice",
+   "function": "F.3.1",
+   "decomposition_owner": "F.3.1",
+   "criticality": "high",
+   "payload_shape": {
+    "name": "DeliveryNotice",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "window_start",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "window_end",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "data": "The recipient is told the delivery window",
+   "protocol": "Transport not specified.",
+   "source_flow_id": "DE.02",
+   "source_actor_id": "EXT.02"
+  },
+  {
+   "id": "EXT-03",
+   "subsystem": "F.3",
+   "external_actor": "Recipient",
+   "direction": "inbound",
+   "from": "Recipient",
+   "to": "F.3",
+   "name": "Signature",
+   "function": "F.3.2",
+   "decomposition_owner": "F.3.2",
+   "criticality": "high",
+   "payload_shape": {
+    "name": "SignatureCapture",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "signature",
+      "type": "binary",
+      "optional": false
+     },
+     {
+      "name": "signed_at",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "place",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "data": "The recipient signs for the parcel",
+   "protocol": "Transport not specified.",
+   "source_flow_id": "DE.03",
+   "source_actor_id": "EXT.02"
+  },
+  {
+   "id": "EXT-04",
+   "subsystem": "F.4",
+   "external_actor": "Sender",
+   "direction": "outbound",
+   "from": "F.4",
+   "to": "Sender",
+   "name": "Invoice",
+   "function": "F.4.1",
+   "decomposition_owner": "F.4.1",
+   "criticality": "high",
+   "payload_shape": {
+    "name": "InvoiceDocument",
+    "fields": [
+     {
+      "name": "invoice_id",
+      "type": "ref<invoices>",
+      "optional": false
+     },
+     {
+      "name": "total",
+      "type": "number",
+      "optional": false
+     },
+     {
+      "name": "lines",
+      "type": "json",
+      "optional": false
+     }
+    ]
+   },
+   "data": "The sender receives the invoice",
+   "protocol": "Transport not specified.",
+   "source_flow_id": "DE.05",
+   "source_actor_id": "EXT.01"
+  }
+ ],
+ "system_flows": [
+  {
+   "id": "SF-1",
+   "name": "Accept and deliver a parcel",
+   "route": [
+    "F.1",
+    "F.2",
+    "F.3",
+    "F.4"
+   ],
+   "witness_arrows": [
+    "A010",
+    "A011",
+    "A012",
+    "A014",
+    "A015",
+    "A020",
+    "A022"
+   ],
+   "path": [
+    "F.1",
+    "F.2",
+    "F.3",
+    "F.4"
+   ],
+   "description": "A parcel moves from the sender through Accept, Sort and Deliver to Bill.",
+   "hops": [
+    "IF-01",
+    "IF-03",
+    "IF-05"
+   ],
+   "function_walk": {
+    "status": "PASS",
+    "scope": "Structural function walk only. Guard feasibility and AND synchronization are not proved.",
+    "arrow_ids": [
+     "A010",
+     "A011",
+     "A012",
+     "A014",
+     "A015",
+     "A020",
+     "A022"
+    ],
+    "nodes": [
+     "F.1.1",
+     "IT.3",
+     "F.1.2",
+     "IT.4",
+     "F.2.1",
+     "F.3.1",
+     "F.3.2",
+     "F.4.1"
+    ],
+    "group_route": [
+     "F.1",
+     "F.2",
+     "F.3",
+     "F.4"
+    ],
+    "branches": [
+     {
+      "arrow": "A011",
+      "gate": "IT.3",
+      "branch": "",
+      "condition": "The address is accepted"
+     },
+     {
+      "arrow": "A014",
+      "gate": "IT.4",
+      "branch": "",
+      "condition": "The recipient signs for the parcel"
+     }
+    ]
+   }
+  }
+ ],
+ "control_loops": [
+  {
+   "id": "CL-1",
+   "name": "Re-route after a failed delivery",
+   "route": [
+    "F.2",
+    "F.3",
+    "F.2"
+   ],
+   "witness_arrows": [
+    "A015",
+    "A021",
+    "A019",
+    "A014"
+   ],
+   "path": [
+    "F.2",
+    "F.3",
+    "F.2"
+   ],
+   "description": "A failed delivery goes back to Sort for a new route.",
+   "hops": [
+    "IF-03",
+    "IF-04"
+   ],
+   "function_walk": {
+    "status": "PASS",
+    "scope": "Structural function walk only. Guard feasibility and AND synchronization are not proved.",
+    "arrow_ids": [
+     "A015",
+     "A021",
+     "A019",
+     "A014"
+    ],
+    "nodes": [
+     "F.2.1",
+     "F.3.1",
+     "IT.4.close",
+     "IT.4",
+     "F.2.1"
+    ],
+    "group_route": [
+     "F.2",
+     "F.3",
+     "F.2"
+    ],
+    "branches": [
+     {
+      "arrow": "A014",
+      "gate": "IT.4",
+      "branch": "",
+      "condition": "The recipient signs for the parcel"
+     }
+    ]
+   }
+  }
+ ],
+ "fan_counts": [
+  {
+   "id": "F.1",
+   "in": 1,
+   "out": 1,
+   "hub": false,
+   "including_candidates_in": 1,
+   "including_candidates_out": 1,
+   "including_candidates_hub": false
+  },
+  {
+   "id": "F.2",
+   "in": 2,
+   "out": 2,
+   "hub": true,
+   "including_candidates_in": 2,
+   "including_candidates_out": 2,
+   "including_candidates_hub": true
+  },
+  {
+   "id": "F.3",
+   "in": 1,
+   "out": 2,
+   "hub": true,
+   "including_candidates_in": 1,
+   "including_candidates_out": 2,
+   "including_candidates_hub": true
+  },
+  {
+   "id": "F.4",
+   "in": 1,
+   "out": 0,
+   "hub": false,
+   "including_candidates_in": 1,
+   "including_candidates_out": 0,
+   "including_candidates_hub": false
+  }
+ ],
+ "flow_ledger": [
+  {
+   "id": "DE.01",
+   "owner": "F.1.1",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "external",
+   "source": "EXT.01",
+   "sink": "P.1",
+   "reads": [
+    "senders"
+   ],
+   "writes": [
+    "parcels"
+   ],
+   "direct_cells": [],
+   "candidate_cells": [
+    "IF-01"
+   ],
+   "boundary_rows": [
+    "EXT-01"
+   ]
+  },
+  {
+   "id": "DE.02",
+   "owner": "F.3.1",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "external",
+   "source": "P.3",
+   "sink": "EXT.02",
+   "reads": [
+    "routes"
+   ],
+   "writes": [],
+   "direct_cells": [],
+   "candidate_cells": [
+    "IF-03"
+   ],
+   "boundary_rows": [
+    "EXT-02"
+   ]
+  },
+  {
+   "id": "DE.03",
+   "owner": "F.3.2",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "external",
+   "source": "EXT.02",
+   "sink": "P.3",
+   "reads": [],
+   "writes": [
+    "deliveries"
+   ],
+   "direct_cells": [],
+   "candidate_cells": [],
+   "boundary_rows": [
+    "EXT-03"
+   ]
+  },
+  {
+   "id": "DE.04",
+   "owner": "F.1.2",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "cross_group_direct",
+   "source": "P.1",
+   "sink": "P.2",
+   "reads": [
+    "parcels",
+    "city_addresses"
+   ],
+   "writes": [],
+   "direct_cells": [
+    "IF-01"
+   ],
+   "candidate_cells": [],
+   "boundary_rows": []
+  },
+  {
+   "id": "DE.05",
+   "owner": "F.4.1",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "external",
+   "source": "P.4",
+   "sink": "EXT.01",
+   "reads": [
+    "invoices"
+   ],
+   "writes": [],
+   "direct_cells": [],
+   "candidate_cells": [
+    "IF-05"
+   ],
+   "boundary_rows": [
+    "EXT-04"
+   ]
+  },
+  {
+   "id": "DE.06",
+   "owner": "F.3.2",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "cross_group_direct",
+   "source": "P.3",
+   "sink": "P.4",
+   "reads": [
+    "deliveries"
+   ],
+   "writes": [
+    "invoices"
+   ],
+   "direct_cells": [
+    "IF-05"
+   ],
+   "candidate_cells": [
+    "IF-05"
+   ],
+   "boundary_rows": []
+  },
+  {
+   "id": "DE.07",
+   "owner": "F.2.1",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "cross_group_direct",
+   "source": "P.2",
+   "sink": "P.3",
+   "reads": [
+    "parcels"
+   ],
+   "writes": [
+    "routes"
+   ],
+   "direct_cells": [
+    "IF-03"
+   ],
+   "candidate_cells": [
+    "IF-01",
+    "IF-03"
+   ],
+   "boundary_rows": []
+  },
+  {
+   "id": "DE.08",
+   "owner": "F.2.2",
+   "owner_role": "decomposition assignment, not necessarily the sender",
+   "classification": "cross_group_direct",
+   "source": "P.2",
+   "sink": "P.3",
+   "reads": [
+    "parcels"
+   ],
+   "writes": [],
+   "direct_cells": [
+    "IF-03"
+   ],
+   "candidate_cells": [
+    "IF-01"
+   ],
+   "boundary_rows": []
+  }
+ ],
+ "arrow_ledger": [
+  {
+   "id": "A001",
+   "from": "IT.1",
+   "to": "F.1",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.2",
+     "F.1"
+    ]
+   ],
+   "cells": [
+    "IF-02"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A002",
+   "from": "F.1",
+   "to": "IT.2",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.1",
+     "F.2"
+    ]
+   ],
+   "cells": [
+    "IF-01"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A003",
+   "from": "IT.2",
+   "to": "F.2",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.1",
+     "F.2"
+    ],
+    [
+     "F.3",
+     "F.2"
+    ]
+   ],
+   "cells": [
+    "IF-01",
+    "IF-04"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A004",
+   "from": "F.2",
+   "to": "IT.1.close",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.2",
+     "F.3"
+    ],
+    [
+     "F.2",
+     "F.1"
+    ]
+   ],
+   "cells": [
+    "IF-02",
+    "IF-03"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A005",
+   "from": "IT.1.close",
+   "to": "IT.1",
+   "kind": "trigger",
+   "label": "address rejected",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.2",
+     "F.1"
+    ]
+   ],
+   "cells": [
+    "IF-02"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A006",
+   "from": "IT.1.close",
+   "to": "F.3",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.2",
+     "F.3"
+    ]
+   ],
+   "cells": [
+    "IF-03"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A007",
+   "from": "F.3",
+   "to": "IT.2.close",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.3",
+     "F.4"
+    ],
+    [
+     "F.3",
+     "F.2"
+    ]
+   ],
+   "cells": [
+    "IF-04",
+    "IF-05"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A008",
+   "from": "IT.2.close",
+   "to": "IT.2",
+   "kind": "trigger",
+   "label": "delivery failed, re-route",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.3",
+     "F.2"
+    ]
+   ],
+   "cells": [
+    "IF-04"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A009",
+   "from": "IT.2.close",
+   "to": "F.4",
+   "kind": "precedes",
+   "label": "proof recorded",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.3",
+     "F.4"
+    ]
+   ],
+   "cells": [
+    "IF-05"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A010",
+   "from": "F.1.1",
+   "to": "IT.3",
+   "kind": "trigger",
+   "label": "label printed",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.1.1",
+     "F.1.2"
+    ]
+   ],
+   "cells": [],
+   "placement": "within_group"
+  },
+  {
+   "id": "A011",
+   "from": "IT.3",
+   "to": "F.1.2",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.1.1",
+     "F.1.2"
+    ],
+    [
+     "F.2.1",
+     "F.1.2"
+    ]
+   ],
+   "cells": [
+    "IF-02"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A012",
+   "from": "F.1.2",
+   "to": "IT.4",
+   "kind": "trigger",
+   "label": "address valid",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.1.2",
+     "F.2.1"
+    ]
+   ],
+   "cells": [
+    "IF-01"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A013",
+   "from": "IT.3.close",
+   "to": "IT.3",
+   "kind": "trigger",
+   "label": "sender corrected the address",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.2.1",
+     "F.1.2"
+    ]
+   ],
+   "cells": [
+    "IF-02"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A014",
+   "from": "IT.4",
+   "to": "F.2.1",
+   "kind": "trigger",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.1.2",
+     "F.2.1"
+    ],
+    [
+     "F.3.1",
+     "F.2.1"
+    ]
+   ],
+   "cells": [
+    "IF-01",
+    "IF-04"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A015",
+   "from": "F.2.1",
+   "to": "F.3.1",
+   "kind": "precedes",
+   "label": "route assigned",
+   "classification": "function_link",
+   "path_refs": [
+    [
+     "F.2.1",
+     "F.3.1"
+    ]
+   ],
+   "cells": [
+    "IF-03"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A016",
+   "from": "F.2.1",
+   "to": "IT.3.close",
+   "kind": "trigger",
+   "label": "address rejected",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.2.1",
+     "F.1.2"
+    ]
+   ],
+   "cells": [
+    "IF-02"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A017",
+   "from": "F.2.1",
+   "to": "F.2.2",
+   "kind": "trigger",
+   "label": "parcel is damaged",
+   "classification": "function_link",
+   "path_refs": [
+    [
+     "F.2.1",
+     "F.2.2"
+    ]
+   ],
+   "cells": [],
+   "placement": "within_group"
+  },
+  {
+   "id": "A018",
+   "from": "F.2.2",
+   "to": "F.3.1",
+   "kind": "precedes",
+   "classification": "function_link",
+   "path_refs": [
+    [
+     "F.2.2",
+     "F.3.1"
+    ]
+   ],
+   "cells": [
+    "IF-03"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A019",
+   "from": "IT.4.close",
+   "to": "IT.4",
+   "kind": "trigger",
+   "label": "delivery failed, re-route",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.3.1",
+     "F.2.1"
+    ]
+   ],
+   "cells": [
+    "IF-04"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A020",
+   "from": "F.3.1",
+   "to": "F.3.2",
+   "kind": "trigger",
+   "label": "delivered",
+   "classification": "function_link",
+   "path_refs": [
+    [
+     "F.3.1",
+     "F.3.2"
+    ]
+   ],
+   "cells": [],
+   "placement": "within_group"
+  },
+  {
+   "id": "A021",
+   "from": "F.3.1",
+   "to": "IT.4.close",
+   "kind": "trigger",
+   "label": "delivery failed, re-route",
+   "classification": "gate_link",
+   "path_refs": [
+    [
+     "F.3.1",
+     "F.2.1"
+    ]
+   ],
+   "cells": [
+    "IF-04"
+   ],
+   "placement": "cell"
+  },
+  {
+   "id": "A022",
+   "from": "F.3.2",
+   "to": "F.4.1",
+   "kind": "precedes",
+   "label": "proof recorded",
+   "classification": "function_link",
+   "path_refs": [
+    [
+     "F.3.2",
+     "F.4.1"
+    ]
+   ],
+   "cells": [
+    "IF-05"
+   ],
+   "placement": "cell"
+  }
+ ],
+ "source_conflicts": [],
+ "rejected_record_matches": [],
+ "open_points": [],
+ "status": "data_checked",
+ "ready": false,
+ "_output_path": "n2-chart-2026-01-10.json",
+ "_upstream_refs": {
+  "ffbd": "ffbd-v1-2026-01-10.json",
+  "data_flows": "data-flows-v1-2026-01-10.json"
+ },
+ "produced_at": "2026-01-10T09:00:00+00:00",
+ "produced_by": "parcel team",
+ "system_name": "Parcel service",
+ "functions_axis": [
+  "F.1",
+  "F.2",
+  "F.3",
+  "F.4"
+ ],
+ "rows": [
+  {
+   "id": "IF.01",
+   "producer": "F.1",
+   "consumer": "F.2",
+   "payload_name": "Labelled parcel",
+   "data_flow_ref": "DE.04",
+   "protocol": "Transport not specified.",
+   "sync_style": "async",
+   "criticality": "high"
+  },
+  {
+   "id": "IF.02",
+   "producer": "F.2",
+   "consumer": "F.1",
+   "payload_name": "address rejected",
+   "data_flow_ref": null,
+   "protocol": "Transport not specified.",
+   "sync_style": "async",
+   "criticality": "medium"
+  },
+  {
+   "id": "IF.03",
+   "producer": "F.2",
+   "consumer": "F.3",
+   "payload_name": "Routed parcel",
+   "data_flow_ref": "DE.07",
+   "protocol": "Transport not specified.",
+   "sync_style": "async",
+   "criticality": "medium"
+  },
+  {
+   "id": "IF.04",
+   "producer": "F.3",
+   "consumer": "F.2",
+   "payload_name": "delivery failed, re-route",
+   "data_flow_ref": null,
+   "protocol": "Transport not specified.",
+   "sync_style": "async",
+   "criticality": "medium"
+  },
+  {
+   "id": "IF.05",
+   "producer": "F.3",
+   "consumer": "F.4",
+   "payload_name": "Proof of delivery",
+   "data_flow_ref": "DE.06",
+   "protocol": "Transport not specified.",
+   "sync_style": "async",
+   "criticality": "high"
+  }
+ ],
+ "project": {
+  "interface_type": "operational",
+  "qfd_target_endpoints": 10
+ }
+}

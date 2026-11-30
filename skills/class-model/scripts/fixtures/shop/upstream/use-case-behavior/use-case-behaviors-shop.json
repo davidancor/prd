@@ -1,0 +1,14 @@
+{
+ "status": "draft",
+ "records": [
+  {"id": "b-uc01", "uc_id": "UC01", "uc_name": "Customer books a repair",
+   "preconditions": [{"clause": "The shop has a free repair slot."}],
+   "postconditions": [{"clause": "The customer has a booking for one bike."}]},
+  {"id": "b-uc02", "uc_id": "UC02", "uc_name": "Mechanic records the repair work",
+   "preconditions": [{"clause": "The bike of a booking is in the shop."}],
+   "postconditions": [{"clause": "The repair work is recorded and the customer is told."}]},
+  {"id": "b-uc03", "uc_id": "UC03", "uc_name": "Customer pays the invoice",
+   "preconditions": [{"clause": "The repair is done."}],
+   "postconditions": [{"clause": "The invoice is paid or a reminder is sent."}]}
+ ]
+}

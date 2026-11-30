@@ -1,0 +1,15 @@
+{
+ "_about": "One class named by two resource words. Plant is plants in resource_names and on GET, and greenery on the POST of API.008.",
+ "_rule": "API.R40",
+ "_evidence": [
+  "API.008"
+ ],
+ "target": "stage",
+ "ops": [
+  {
+   "op": "replace",
+   "path": "/operations/7/path",
+   "value": "/v1/greenery"
+  }
+ ]
+}

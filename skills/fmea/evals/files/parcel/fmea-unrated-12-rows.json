@@ -1,0 +1,208 @@
+{
+  "_schema": "module-8.fmea-early.v1",
+  "_output_path": "fmea-early-v1.json",
+  "_upstream_refs": {
+    "ffbd": "ffbd-v1.json",
+    "n2_matrix": "n2-chart-v1.json",
+    "data_flows": "data-flows-v1.json",
+    "rating_scales": "rating-scales.json"
+  },
+  "produced_at": "2026-01-11T09:00:00Z",
+  "produced_by": "parcel team",
+  "system_name": "Parcel service",
+  "rating_scales_version": "parcel-2026-01",
+  "failure_modes": [
+    {
+      "id": "FM.01",
+      "target_ref": {
+        "kind": "function",
+        "ref": "F.1.1"
+      },
+      "failure_mode": "The label is printed with another parcel's tracking code.",
+      "potential_cause": "Two intake stations share one print queue.",
+      "potential_effect": "Two parcels carry one code and one of them cannot be traced.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.02",
+      "target_ref": {
+        "kind": "function",
+        "ref": "F.1.2"
+      },
+      "failure_mode": "The address check accepts an address with no street number.",
+      "potential_cause": "The check validates the postcode only.",
+      "potential_effect": "The driver cannot find the door and the parcel returns to the depot.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.03",
+      "target_ref": {
+        "kind": "function",
+        "ref": "F.2.1"
+      },
+      "failure_mode": "A parcel is routed to the wrong depot zone.",
+      "potential_cause": "The zone table is out of date after a boundary change.",
+      "potential_effect": "The parcel arrives a day late.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.04",
+      "target_ref": {
+        "kind": "function",
+        "ref": "F.2.2"
+      },
+      "failure_mode": "A damaged parcel is released for delivery.",
+      "potential_cause": "The hold flag is cleared when the parcel is rescanned.",
+      "potential_effect": "The recipient receives broken goods.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.05",
+      "target_ref": {
+        "kind": "function",
+        "ref": "F.3.1"
+      },
+      "failure_mode": "The driver marks a parcel delivered at the wrong address.",
+      "potential_cause": "The handheld accepts a scan away from the delivery point.",
+      "potential_effect": "The parcel is lost and the sender disputes it.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.06",
+      "target_ref": {
+        "kind": "function",
+        "ref": "F.3.2"
+      },
+      "failure_mode": "Proof of delivery is saved against the wrong parcel.",
+      "potential_cause": "The signature screen keeps the previous parcel selected.",
+      "potential_effect": "The sender cannot prove who received the parcel.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.07",
+      "target_ref": {
+        "kind": "function",
+        "ref": "F.4.1"
+      },
+      "failure_mode": "The sender is invoiced twice for one parcel.",
+      "potential_cause": "A retry after a timeout creates a second invoice.",
+      "potential_effect": "The sender pays twice and asks for a refund.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.08",
+      "target_ref": {
+        "kind": "interface",
+        "ref": "IF-01"
+      },
+      "failure_mode": "Sort receives a labelled parcel whose address check has not finished.",
+      "potential_cause": "The parcel leaves intake when the label prints, before the check returns.",
+      "potential_effect": "Sort routes a parcel that may have a bad address.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.09",
+      "target_ref": {
+        "kind": "interface",
+        "ref": "IF-02"
+      },
+      "failure_mode": "A rejected address never returns to intake.",
+      "potential_cause": "The rejection is logged in Sort and no task is raised for intake.",
+      "potential_effect": "The parcel sits unrouted and the sender is never asked.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.10",
+      "target_ref": {
+        "kind": "interface",
+        "ref": "IF-03"
+      },
+      "failure_mode": "Deliver receives a route for a parcel that is not on the van.",
+      "potential_cause": "The route is assigned before the loading scan.",
+      "potential_effect": "The driver searches for a parcel that is still in the depot.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.11",
+      "target_ref": {
+        "kind": "interface",
+        "ref": "IF-04"
+      },
+      "failure_mode": "A failed delivery is re-routed to the same closed address.",
+      "potential_cause": "The re-route request carries no reason for the failure.",
+      "potential_effect": "The parcel fails again and arrives days late.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    },
+    {
+      "id": "FM.12",
+      "target_ref": {
+        "kind": "interface",
+        "ref": "IF-05"
+      },
+      "failure_mode": "Billing receives proof of delivery for a parcel that was returned.",
+      "potential_cause": "Proof is sent when the driver closes the stop, whatever the outcome.",
+      "potential_effect": "The sender is billed for a delivery that did not happen.",
+      "severity": null,
+      "likelihood": null,
+      "detectability": null,
+      "rpn": null,
+      "criticality_category": null,
+      "candidate_mitigation": []
+    }
+  ]
+}

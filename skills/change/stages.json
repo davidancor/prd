@@ -1,0 +1,1681 @@
+{
+  "_schema": "prd.change-stages.v1",
+  "note": "The prd system design stage graph. An edge U -> S means stage S reads stage U's artifact. Each edge was confirmed on 2026-11-14 from the reference fields of the first design the skills ran on. 'class' says how the artifact records the link: pinned = a sha256 in the file, path = a path with no hash, relocated = a pinned copy that moved, inferred = no field in the file.",
+  "contract_note": "references/stage-contract.md. 'script' is the owning script of a stage, a path from the prd root. A stage whose script file does not exist is not built: fold.py counts one stage failure for it. 'check_command' is what fold.py and seed.py run. 'drawing' is true when the stage's draw command exists. 'inputs' names the project inputs of the check, set with fold.py --stage-input.",
+  "interpreter": "python3",
+  "interpreter_note": "The one Python that runs every stage check. It must have the jsonschema module. When this path does not exist on a machine, the Python that runs fold.py or seed.py is used instead. Set PRD_PYTHON to use another one.",
+  "stages": [
+    {
+      "n": 1,
+      "id": "context-diagram",
+      "skill": "prd:context-diagram",
+      "artifact": "OpenFlowKit canvas page holding the context diagram, saved *.openflow.json",
+      "script": "skills/context-diagram/scripts/context_diagram.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": []
+    },
+    {
+      "n": 2,
+      "id": "use-cases",
+      "skill": "prd:use-case-brainstorm, prd:use-case-relationships, prd:use-case-qa, prd:use-case-swarm",
+      "artifact": "OpenFlowKit use case frames, saved *.openflow.json. The saved canvas is the only source",
+      "script": "skills/use-case-qa/scripts/use_cases.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": []
+    },
+    {
+      "n": 3,
+      "id": "data-flows",
+      "skill": "prd:data-flows",
+      "artifact": "data-flows-v1-*.json",
+      "script": "skills/data-flows/scripts/data_flows.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": [
+        "spec"
+      ]
+    },
+    {
+      "n": 4,
+      "id": "decomposition",
+      "skill": "prd:decomposition",
+      "artifact": "decomposition-plane-v1-*.json, decomposition-functions-v1-*.json",
+      "script": "skills/decomposition/scripts/decomposition.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": []
+    },
+    {
+      "n": 5,
+      "id": "ffbd",
+      "skill": "prd:ffbd",
+      "artifact": "ffbd-v1-*.json",
+      "script": "skills/ffbd/scripts/ffbd.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": [
+        "spec",
+        "page"
+      ]
+    },
+    {
+      "n": 6,
+      "id": "n2",
+      "skill": "prd:n2",
+      "artifact": "n2-spec-*.json, n2-chart-*.json",
+      "script": "skills/n2/scripts/n2.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": []
+    },
+    {
+      "n": 7,
+      "id": "use-case-behavior",
+      "skill": "prd:activity-diagram",
+      "artifact": "use-case-behaviors-*.json",
+      "script": "skills/activity-diagram/scripts/activity_diagram.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": []
+    },
+    {
+      "n": 8,
+      "id": "fmea",
+      "skill": "prd:fmea",
+      "artifact": "fmea-spec-*.json, fmea-residual-risks-*.json",
+      "script": "skills/fmea/scripts/fmea.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": [
+        "scales",
+        "rulings"
+      ]
+    },
+    {
+      "n": 9,
+      "id": "requirements",
+      "skill": "prd:requirements",
+      "artifact": "requirements-*.json, constants-*.json, budgets-*.json, decisions-*.json, requirements-changes-*.json",
+      "script": "skills/requirements/scripts/requirements.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": []
+    },
+    {
+      "n": 10,
+      "id": "form-function",
+      "skill": "prd:form-function",
+      "artifact": "form-function-map-v1-*.json, requirement-allocation-*.json",
+      "script": "skills/form-function/scripts/form_function.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": []
+    },
+    {
+      "n": 11,
+      "id": "decision-network",
+      "skill": "prd:decision-network",
+      "artifact": "decision-network-*.json",
+      "script": "skills/decision-network/scripts/decision_network.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": []
+    },
+    {
+      "n": 12,
+      "id": "decision-triage",
+      "skill": "prd:decision-network, triage section",
+      "artifact": "decision-triage-*.json",
+      "script": "skills/decision-network/scripts/decision_triage.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": []
+    },
+    {
+      "n": 13,
+      "id": "house-of-quality",
+      "skill": "prd:house-of-quality",
+      "artifact": "house-of-quality-*.json",
+      "script": "skills/house-of-quality/scripts/house_of_quality.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": []
+    },
+    {
+      "n": 14,
+      "id": "class-model",
+      "skill": "prd:class-model",
+      "artifact": "class-model-v1-*.json",
+      "script": "skills/class-model/scripts/class_model.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": [
+        "built-inventory",
+        "markdown",
+        "drawing"
+      ]
+    },
+    {
+      "n": 15,
+      "id": "interface-matrix",
+      "skill": "prd:interface-matrix",
+      "artifact": "interface-specs-v1-*.json",
+      "script": "skills/interface-matrix/scripts/interface_matrix.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": [
+        "subsystem-map",
+        "workbook",
+        "markdown"
+      ]
+    },
+    {
+      "n": 16,
+      "id": "data-schema",
+      "skill": "prd:data-schema",
+      "artifact": "data-schema-v1-*.json",
+      "script": "skills/data-schema/scripts/data_schema.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": true,
+      "inputs": [
+        "built-inventory",
+        "tooling",
+        "dbml",
+        "markdown",
+        "drawing"
+      ]
+    },
+    {
+      "n": 17,
+      "id": "api-design",
+      "skill": "prd:api-design",
+      "artifact": "api-design-v1-*.json",
+      "script": "skills/api-design/scripts/api_design.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": [
+        "openapi",
+        "markdown",
+        "built-handlers",
+        "tooling"
+      ]
+    },
+    {
+      "n": 18,
+      "id": "coding-guidelines",
+      "skill": "prd:coding-guidelines",
+      "artifact": "coding-guidelines-v1-*.json, lint-config-*.json",
+      "script": "skills/coding-guidelines/scripts/coding_guidelines.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": [
+        "tooling",
+        "rule-catalog"
+      ]
+    },
+    {
+      "n": 19,
+      "id": "test-strategy",
+      "skill": "prd:test-strategy",
+      "artifact": "test-strategy-v1-*.json",
+      "script": "skills/test-strategy/scripts/test_strategy.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": [
+        "tooling",
+        "markdown"
+      ]
+    },
+    {
+      "n": 20,
+      "id": "acceptance-suite",
+      "skill": "prd:acceptance-suite",
+      "artifact": "acceptance-suite-v1-*.json",
+      "script": "skills/acceptance-suite/scripts/acceptance_suite.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": [
+        "markdown"
+      ]
+    },
+    {
+      "n": 21,
+      "id": "architecture-handoff",
+      "skill": "none in prd. The handoff of the first design came from a session script that is not part of this repo",
+      "artifact": "architecture-handoff-*.json",
+      "script": "skills/handoff/scripts/handoff.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": []
+    },
+    {
+      "n": 22,
+      "id": "slice-plans",
+      "skill": "none in prd. Written in the code repo plans folder",
+      "artifact": "slice-*.md",
+      "script": "skills/slice-plans/scripts/slice_plans.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "context-diagram",
+      "to": "use-cases",
+      "class": "inferred"
+    },
+    {
+      "from": "context-diagram",
+      "to": "data-flows",
+      "class": "path"
+    },
+    {
+      "from": "context-diagram",
+      "to": "ffbd",
+      "class": "path"
+    },
+    {
+      "from": "data-flows",
+      "to": "decomposition",
+      "class": "path"
+    },
+    {
+      "from": "data-flows",
+      "to": "ffbd",
+      "class": "path"
+    },
+    {
+      "from": "decomposition",
+      "to": "ffbd",
+      "class": "path"
+    },
+    {
+      "from": "decomposition",
+      "to": "n2",
+      "class": "pinned"
+    },
+    {
+      "from": "ffbd",
+      "to": "n2",
+      "class": "pinned"
+    },
+    {
+      "from": "data-flows",
+      "to": "n2",
+      "class": "pinned"
+    },
+    {
+      "from": "use-cases",
+      "to": "use-case-behavior",
+      "class": "pinned"
+    },
+    {
+      "from": "n2",
+      "to": "fmea",
+      "class": "pinned"
+    },
+    {
+      "from": "ffbd",
+      "to": "fmea",
+      "class": "pinned"
+    },
+    {
+      "from": "data-flows",
+      "to": "fmea",
+      "class": "pinned"
+    },
+    {
+      "from": "use-cases",
+      "to": "requirements",
+      "class": "pinned"
+    },
+    {
+      "from": "use-case-behavior",
+      "to": "requirements",
+      "class": "relocated"
+    },
+    {
+      "from": "fmea",
+      "to": "requirements",
+      "class": "pinned"
+    },
+    {
+      "from": "n2",
+      "to": "requirements",
+      "class": "pinned"
+    },
+    {
+      "from": "data-flows",
+      "to": "requirements",
+      "class": "pinned"
+    },
+    {
+      "from": "ffbd",
+      "to": "form-function",
+      "class": "path"
+    },
+    {
+      "from": "fmea",
+      "to": "form-function",
+      "class": "path"
+    },
+    {
+      "from": "requirements",
+      "to": "form-function",
+      "class": "path"
+    },
+    {
+      "from": "requirements",
+      "to": "decision-network",
+      "class": "pinned"
+    },
+    {
+      "from": "form-function",
+      "to": "decision-network",
+      "class": "pinned"
+    },
+    {
+      "from": "n2",
+      "to": "decision-network",
+      "class": "pinned"
+    },
+    {
+      "from": "ffbd",
+      "to": "decision-network",
+      "class": "pinned"
+    },
+    {
+      "from": "data-flows",
+      "to": "decision-network",
+      "class": "pinned"
+    },
+    {
+      "from": "fmea",
+      "to": "decision-network",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "decision-triage",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "house-of-quality",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "architecture-handoff",
+      "class": "pinned"
+    },
+    {
+      "from": "house-of-quality",
+      "to": "architecture-handoff",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-triage",
+      "to": "architecture-handoff",
+      "class": "pinned"
+    },
+    {
+      "from": "architecture-handoff",
+      "to": "slice-plans",
+      "class": "path"
+    },
+    {
+      "from": "data-flows",
+      "to": "class-model",
+      "class": "pinned"
+    },
+    {
+      "from": "decomposition",
+      "to": "class-model",
+      "class": "pinned"
+    },
+    {
+      "from": "ffbd",
+      "to": "class-model",
+      "class": "pinned"
+    },
+    {
+      "from": "use-cases",
+      "to": "class-model",
+      "class": "pinned"
+    },
+    {
+      "from": "use-case-behavior",
+      "to": "class-model",
+      "class": "pinned"
+    },
+    {
+      "from": "n2",
+      "to": "interface-matrix",
+      "class": "pinned"
+    },
+    {
+      "from": "form-function",
+      "to": "interface-matrix",
+      "class": "pinned"
+    },
+    {
+      "from": "data-flows",
+      "to": "interface-matrix",
+      "class": "pinned"
+    },
+    {
+      "from": "requirements",
+      "to": "interface-matrix",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "interface-matrix",
+      "class": "pinned"
+    },
+    {
+      "from": "class-model",
+      "to": "data-schema",
+      "class": "pinned"
+    },
+    {
+      "from": "requirements",
+      "to": "data-schema",
+      "class": "pinned"
+    },
+    {
+      "from": "fmea",
+      "to": "data-schema",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "data-schema",
+      "class": "pinned"
+    },
+    {
+      "from": "form-function",
+      "to": "data-schema",
+      "class": "pinned"
+    },
+    {
+      "from": "interface-matrix",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "class-model",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "use-cases",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "data-flows",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "decomposition",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "n2",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "fmea",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "requirements",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "api-design",
+      "class": "pinned"
+    },
+    {
+      "from": "requirements",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "fmea",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "data-flows",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "form-function",
+      "to": "coding-guidelines",
+      "class": "path"
+    },
+    {
+      "from": "n2",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "coding-guidelines",
+      "to": "architecture-handoff",
+      "class": "inferred"
+    },
+    {
+      "from": "class-model",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "data-schema",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "api-design",
+      "to": "coding-guidelines",
+      "class": "pinned"
+    },
+    {
+      "from": "requirements",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "use-cases",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "fmea",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "decision-network",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "n2",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "test-strategy",
+      "to": "architecture-handoff",
+      "class": "inferred"
+    },
+    {
+      "from": "interface-matrix",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "coding-guidelines",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "api-design",
+      "to": "test-strategy",
+      "class": "pinned"
+    },
+    {
+      "from": "requirements",
+      "to": "acceptance-suite",
+      "class": "pinned"
+    },
+    {
+      "from": "n2",
+      "to": "acceptance-suite",
+      "class": "pinned"
+    },
+    {
+      "from": "test-strategy",
+      "to": "acceptance-suite",
+      "class": "pinned"
+    },
+    {
+      "from": "acceptance-suite",
+      "to": "architecture-handoff",
+      "class": "inferred"
+    },
+    {
+      "from": "interface-matrix",
+      "to": "acceptance-suite",
+      "class": "pinned"
+    },
+    {
+      "from": "api-design",
+      "to": "acceptance-suite",
+      "class": "pinned"
+    }
+  ],
+  "draft_corrections": [
+    "use-case-behavior feeds requirements, confirmed from the requirements source list.",
+    "requirements reads use-cases, fmea, n2 and data-flows by pin. The draft listed only use-case-behavior and fmea.",
+    "decision-network reads n2, ffbd, data-flows and fmea by pin. The draft listed only requirements and form-function.",
+    "decision-triage is its own stage. The handoff pins it apart from the decision network.",
+    "house-of-quality pins only the decision network release. The draft also listed requirements.",
+    "architecture-handoff pins decision-network, house-of-quality and decision-triage. It pins no form-function file. The draft listed form-function.",
+    "decomposition has two artifacts. The functions file has no copy in the planning folder.",
+    "ffbd reads the context diagram, data-flows and decomposition by path, confirmed. n2 reads decomposition, ffbd and data-flows by pin, confirmed. fmea reads n2, ffbd and data-flows by pin, confirmed. form-function reads ffbd, fmea and requirements by path, confirmed.",
+    "context-diagram to use-cases has no field in any file. Both live on one canvas. It stays inferred."
+  ],
+  "must_be_cited_by": {
+    "requirements": {
+      "by": "form-function",
+      "ids": "^(FR|NFR)-\\d+$"
+    },
+    "class-model": {
+      "by": "data-schema",
+      "ids": "^CL\\.\\d+$"
+    }
+  },
+  "must_be_cited_by_note": "check.py T7. Every record a change adds at the key stage, with an ID that matches 'ids', must be cited by a record of the 'by' stage in the same change. Decisions such as DEC-100 sit in the requirements stage but are not requirements, so the pattern leaves them out.",
+  "merge_targets_note": "merge.py. Where each record kind lands when a stage's baseline and deltas are merged into one copy. The forms of a target are listed at the top of scripts/merge.py. A record that matches no target is listed as not merged. A record of kind stage_effect lands in stage-effects.json of the copy. check.py T8 reads these targets to require whole bodies on revise and upsert. A stage with no entry here gets stage-files.json in its copy: its files with their hashes, and every record.",
+  "merge_targets": {
+    "data-flows": [
+      {
+        "artifact": "data-flows-v1-*.json",
+        "pointer": "/entries",
+        "ids": "^DE\\.\\d+$",
+        "json_string": [
+          "notes"
+        ],
+        "split": {
+          "flow_classification": "/flow_classifications",
+          "data_element_assignment": "/data_element_assignments"
+        }
+      },
+      {
+        "artifact": "data-flows-v1-*.json",
+        "pointer": "/externals",
+        "ids": "^EXT\\.\\d+$",
+        "value_key": "name"
+      },
+      {
+        "artifact": "data-flows-runtime-envelope-*.json",
+        "pointer": "/payload/flow_classifications",
+        "ids": "^CLS\\.data_flows\\[[^\\]]+\\]\\.classification$",
+        "strip_prefix": "CLS.",
+        "value_key": "decision"
+      },
+      {
+        "ids": "^EFF\\.data-flows\\.",
+        "effects": true
+      }
+    ],
+    "decomposition": [
+      {
+        "artifact": "decomposition-functions-v1-*.json",
+        "pointer": "/functions",
+        "ids": "^C\\d+\\.\\d+$"
+      },
+      {
+        "artifact": "decomposition-functions-v1-*.json",
+        "pointer": "/groups",
+        "ids": "^GROUP\\.C\\d+$",
+        "strip_prefix": "GROUP."
+      },
+      {
+        "artifact": "decomposition-plane-v1-*.json",
+        "pointer": "/level_1_clusters",
+        "id_key": "cluster_id",
+        "ids": "^C\\d+$"
+      },
+      {
+        "artifact": "decomposition-functions-v1-*.json",
+        "pointer": "/direct_flows",
+        "id_key": "flow",
+        "ids": "^DIRECT\\.DE\\.\\d+$",
+        "strip_prefix": "DIRECT."
+      },
+      {
+        "artifact": "decomposition-plane-v1-*.json",
+        "pointer": "",
+        "ids": "^PLANE\\.(_phase_status|decomposition_plane|plane_alignment_score|plane_rationale|complexity_measures|complexity_derivations|essential_complexity|delta_above_essential|gratuitous_complexity_flag|conway_law_alignment|method_refs)$",
+        "strip_prefix": "PLANE.",
+        "value_key": "value"
+      },
+      {
+        "ids": "^CR\\d+-plane-measures$",
+        "effects": true
+      }
+    ],
+    "ffbd": [
+      {
+        "artifact": "ffbd-v1-*.json",
+        "pointer": "/functions",
+        "ids": "^F\\.\\d+(\\.\\d+)*$",
+        "append": {
+          "arrows": "/arrows"
+        },
+        "remove": {
+          "replaces_arrows": "/arrows"
+        },
+        "match": [
+          "from",
+          "to",
+          "kind"
+        ],
+        "ends": [
+          "from",
+          "to"
+        ]
+      },
+      {
+        "artifact": "ffbd-v1-*.json",
+        "pointer": "/logic_gates",
+        "ids": "^(AND|OR|IT)\\.\\d+$"
+      },
+      {
+        "artifact": "ffbd-v1-*.json",
+        "pointer": "/cross_cutting_pervasive",
+        "ids": "^CC\\.\\d+$"
+      },
+      {
+        "artifact": "ffbd-v1-*.json",
+        "pointer": "/data_blocks",
+        "ids": "^DB\\.",
+        "keys": [
+          "name"
+        ]
+      },
+      {
+        "artifact": "ffbd-v1-*.json",
+        "pointer": "/arrows",
+        "ids": "^ARW\\.",
+        "keys": [
+          "from",
+          "to",
+          "kind"
+        ]
+      }
+    ],
+    "n2": [
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/interfaces",
+        "ids": "^IF-\\d+$"
+      },
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/external_interfaces",
+        "ids": "^EXT-\\d+$"
+      },
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/rows",
+        "ids": "^IF\\.\\d{2,}$"
+      },
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/subsystems",
+        "ids": "^SUB\\.",
+        "strip_prefix": "SUB."
+      },
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/system_flows",
+        "ids": "^SF-\\d+$"
+      },
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/control_loops",
+        "ids": "^CL-\\d+$"
+      },
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/project",
+        "ids": "^PROJECT\\.(interface_type|qfd_target_endpoints)$",
+        "strip_prefix": "PROJECT.",
+        "value_key": "value"
+      },
+      {
+        "artifact": "n2-chart-*.json",
+        "pointer": "/functions_axis",
+        "ids": "^AXIS\\.F\\.",
+        "strip_prefix": "AXIS.",
+        "mode": "list_item"
+      }
+    ],
+    "use-case-behavior": [
+      {
+        "artifact": "use-case-behaviors-*.json",
+        "pointer": "/records",
+        "ids": "^(p|cr)\\d+-"
+      },
+      {
+        "artifact": "use-case-behaviors-*.json",
+        "pointer": "/ucbds",
+        "id_key": "uc_id",
+        "ids": "^(UC\\d{2}|CC)$"
+      }
+    ],
+    "fmea": [
+      {
+        "artifact": "fmea-spec-*.json",
+        "pointer": "/rows",
+        "ids": "^FM\\.\\d+$"
+      },
+      {
+        "artifact": "fmea-spec-*.json",
+        "pointer": "/reviews",
+        "ids": "^REV\\.\\d+$"
+      },
+      {
+        "artifact": "fmea-residual-risks-*.json",
+        "pointer": "/failure_modes",
+        "ids": "^RES\\.FM\\.\\d+$",
+        "strip_prefix": "RES."
+      }
+    ],
+    "requirements": [
+      {
+        "artifact": "requirements-[0-9]*.json",
+        "pointer": "/functional_requirements",
+        "ids": "^FR-\\d+$",
+        "and_next": true
+      },
+      {
+        "artifact": "requirements-[0-9]*.json",
+        "pointer": "/rows",
+        "ids": "^FR-\\d+$",
+        "if_present": true
+      },
+      {
+        "artifact": "requirements-[0-9]*.json",
+        "pointer": "/nonfunctional_requirements",
+        "ids": "^NFR-\\d+$",
+        "and_next": true
+      },
+      {
+        "artifact": "requirements-[0-9]*.json",
+        "pointer": "/nfrs",
+        "ids": "^NFR-\\d+$",
+        "if_present": true
+      },
+      {
+        "artifact": "constants-*.json",
+        "pointer": "/parameters",
+        "ids": "^PAR-\\d+$"
+      },
+      {
+        "artifact": "budgets-*.json",
+        "pointer": "/budgets",
+        "ids": "^BUD-\\d+$"
+      },
+      {
+        "artifact": "decisions-*.json",
+        "pointer": "",
+        "ids": "^DEC-\\d+$"
+      }
+    ],
+    "form-function": [
+      {
+        "artifact": "requirement-allocation-*.json",
+        "pointer": "/requirements",
+        "ids": "^ALC\\.(FR|NFR)-\\d+$",
+        "strip_prefix": "ALC.",
+        "mode": "upsert"
+      },
+      {
+        "artifact": "form-function-map-v1-*.json",
+        "pointer": "/phase_1_form_inventory/forms",
+        "ids": "^FR\\.\\d+$",
+        "drop": [
+          "design_calls",
+          "class",
+          "parts",
+          "flow_refs",
+          "before"
+        ],
+        "and_next": true
+      },
+      {
+        "artifact": "requirement-allocation-*.json",
+        "pointer": "/forms",
+        "ids": "^FR\\.\\d+$"
+      },
+      {
+        "artifact": "form-function-map-v1-*.json",
+        "pointer": "/phase_2_function_inventory/functions",
+        "ids": "^INV\\.F\\.\\d+(\\.\\d+)*$",
+        "strip_prefix": "INV."
+      },
+      {
+        "artifact": "form-function-map-v1-*.json",
+        "pointer": "/phase_3_concept_mapping_matrix/cells",
+        "ids": "^MAP\\.",
+        "keys": [
+          "function_id",
+          "form_id"
+        ],
+        "drop": [
+          "basis"
+        ],
+        "and_next": true
+      },
+      {
+        "artifact": "requirement-allocation-*.json",
+        "pointer": "/cell_basis",
+        "ids": "^MAP\\.",
+        "keys": [
+          "function_id",
+          "form_id"
+        ]
+      },
+      {
+        "artifact": "form-function-map-v1-*.json",
+        "pointer": "/phase_4_concept_quality_scoring/scored_cells",
+        "ids": "^SCORE\\.F\\.",
+        "keys": [
+          "function_id",
+          "form_id"
+        ]
+      },
+      {
+        "artifact": "form-function-map-v1-*.json",
+        "pointer": "/phase_5_operand_process_catalog/entries",
+        "ids": "^OP\\.F\\.",
+        "keys": [
+          "function_id",
+          "operand",
+          "process"
+        ]
+      },
+      {
+        "artifact": "form-function-map-v1-*.json",
+        "pointer": "/phase_6_concept_alternatives/decompositions",
+        "ids": "^ALT\\.F\\.",
+        "keys": [
+          "function_id"
+        ]
+      },
+      {
+        "artifact": "form-function-map-v1-*.json",
+        "pointer": "/decision_audit",
+        "ids": "^M5-D\\d+$",
+        "id_key": "decision_id"
+      },
+      {
+        "artifact": "requirement-allocation-*.json",
+        "pointer": "/collaborating_paths",
+        "ids": "^CPATH\\.",
+        "keys": [
+          "function",
+          "form"
+        ],
+        "mode": "upsert"
+      },
+      {
+        "artifact": "requirement-allocation-*.json",
+        "pointer": "/cell_basis",
+        "ids": "^CELL\\.",
+        "keys": [
+          "function_id",
+          "form_id"
+        ],
+        "mode": "upsert"
+      },
+      {
+        "ids": "^PART\\.",
+        "effects": true
+      }
+    ],
+    "decision-network": [
+      {
+        "artifact": "decision-network-[0-9]*.json",
+        "pointer": "/decisions",
+        "ids": "^DN\\.\\d+$"
+      },
+      {
+        "artifact": "decision-network-[0-9]*.json",
+        "pointer": "/constraints",
+        "ids": "^C\\d+$"
+      },
+      {
+        "artifact": "decision-network-[0-9]*.json",
+        "pointer": "/dependency_edges",
+        "ids": "^EDGE-\\d+$"
+      },
+      {
+        "artifact": "decision-network-[0-9]*.json",
+        "pointer": "/requirement_allocations",
+        "ids": "^DNRA\\.",
+        "mode": "set_field",
+        "map": "functions",
+        "field": "functions"
+      },
+      {
+        "artifact": "decision-network-[0-9]*.json",
+        "pointer": "/decision_audit",
+        "ids": "^AUD\\.DN\\.\\d+\\.\\d+$",
+        "strip_prefix": "AUD.",
+        "id_key": "row_id"
+      },
+      {
+        "artifact": "decision-network-[0-9]*.json",
+        "pointer": "/phases/phase_15_decision_dependencies/nodes",
+        "ids": "^P15N\\.DN\\.\\d+$",
+        "strip_prefix": "P15N.",
+        "mode": "list_item"
+      },
+      {
+        "artifact": "decision-dsm-*.json",
+        "pointer": "/nodes",
+        "ids": "^DSMN\\.DN\\.\\d+$",
+        "strip_prefix": "DSMN.",
+        "mode": "list_item"
+      }
+    ],
+    "decision-triage": [
+      {
+        "artifact": "decision-triage-*.json",
+        "pointer": "/rows",
+        "ids": "^DEC-\\d+$"
+      },
+      {
+        "artifact": "decision-triage-*.json",
+        "pointer": "/rows",
+        "ids": "^TRI\\.DEC-\\d+$",
+        "strip_prefix": "TRI.",
+        "mode": "upsert"
+      },
+      {
+        "artifact": "decision-triage-*.json",
+        "pointer": "/rows",
+        "ids": "^TRI\\.[A-Z]+\\.\\d+$",
+        "strip_prefix": "TRI.",
+        "mode": "upsert"
+      }
+    ],
+    "house-of-quality": [
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/engineering_characteristics/rows",
+        "id_key": "ec_id",
+        "ids": "^\\d+$",
+        "if_present": true
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/engineering_characteristics",
+        "id_key": "ec_id",
+        "ids": "^\\d+$"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/engineering_characteristics/rows",
+        "id_key": "ec_id",
+        "ids": "^EC\\.\\d+$",
+        "strip_prefix": "EC.",
+        "if_present": true
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/engineering_characteristics",
+        "id_key": "ec_id",
+        "ids": "^EC\\.\\d+$",
+        "strip_prefix": "EC."
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/customer_requirements/rows",
+        "id_key": "pc_id",
+        "ids": "^PC\\.\\d+$",
+        "if_present": true
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/performance_criteria",
+        "id_key": "pc_id",
+        "ids": "^PC\\.\\d+$"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/interpretations",
+        "ids": "^INT-\\d+$"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/relationship_matrix/nonzero_cells",
+        "ids": "^REL\\.",
+        "keys": [
+          "pc_id",
+          "ec_id"
+        ]
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/target_values/rows",
+        "id_key": "ec_id",
+        "ids": "^TGT\\.EC\\.\\d+$",
+        "strip_prefix": "TGT.EC."
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/architecture_targets",
+        "ids": "^TGT\\.",
+        "keys": [
+          "decision_node_id",
+          "ec_id"
+        ]
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/competitive_benchmarks/basement_competitors",
+        "id_key": "ec_id",
+        "ids": "^BASE\\.EC\\.\\d+$",
+        "strip_prefix": "BASE.EC."
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/competitive_benchmarks/back_porch",
+        "id_key": "pc_id",
+        "ids": "^BP\\.PC\\.\\d+$",
+        "strip_prefix": "BP."
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/customer_requirements/weights_check",
+        "ids": "^WGT\\.(sum|passes|tolerance)$",
+        "strip_prefix": "WGT.",
+        "value_key": "value"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/relationship_matrix/stats",
+        "ids": "^MSTAT\\.(total_cells|nonzero_cells|sparsity_pct|meets_sparsity_threshold|rows_without_nonzero|cols_without_nonzero)$",
+        "strip_prefix": "MSTAT.",
+        "value_key": "value"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/relationship_matrix/ec_order",
+        "ids": "^ORDER\\.EC\\.\\d+$",
+        "strip_prefix": "ORDER.EC.",
+        "mode": "list_item",
+        "as": "int"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/relationship_matrix/pc_order",
+        "ids": "^ORDER\\.PC\\.\\d+$",
+        "strip_prefix": "ORDER.",
+        "mode": "list_item"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/relationship_matrix/rows",
+        "id_key": "pc_id",
+        "ids": "^ROW\\.PC\\.\\d+$",
+        "strip_prefix": "ROW."
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/roof_correlations/ec_axis",
+        "ids": "^RAXIS\\.EC\\.\\d+$",
+        "strip_prefix": "RAXIS.EC.",
+        "mode": "list_item",
+        "as": "int"
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/roof_correlations/pairs",
+        "id_key": "pair_key",
+        "ids": "^ROOF\\.",
+        "strip_prefix": "ROOF."
+      },
+      {
+        "artifact": "house-of-quality-*.json",
+        "pointer": "/roof_correlations/stats",
+        "ids": "^RSTAT\\.",
+        "strip_prefix": "RSTAT.",
+        "value_key": "value"
+      }
+    ],
+    "architecture-handoff": [
+      {
+        "artifact": "architecture-handoff-[0-9]*.json",
+        "pointer": "/requirements",
+        "ids": "^(FR|NFR)-\\d+$"
+      },
+      {
+        "artifact": "architecture-handoff-[0-9]*.json",
+        "pointer": "/controls",
+        "ids": "^FM\\.\\d+$"
+      },
+      {
+        "artifact": "architecture-handoff-[0-9]*.json",
+        "pointer": "/slices",
+        "ids": "^S\\d+$"
+      }
+    ],
+    "class-model": [
+      {
+        "artifact": "class-model-v1-*.json",
+        "pointer": "/classes",
+        "ids": "^CL\\.\\d+$"
+      },
+      {
+        "artifact": "class-model-v1-*.json",
+        "pointer": "/associations",
+        "ids": "^AS\\.\\d+$"
+      },
+      {
+        "artifact": "class-model-v1-*.json",
+        "pointer": "/enums",
+        "ids": "^EN\\.[a-z][a-z0-9_]*$"
+      },
+      {
+        "artifact": "class-model-v1-*.json",
+        "pointer": "/value_objects",
+        "ids": "^VO\\.\\d+$"
+      },
+      {
+        "artifact": "class-model-v1-*.json",
+        "pointer": "/vocabulary",
+        "ids": "^WD\\.\\d+$"
+      },
+      {
+        "artifact": "class-model-v1-*.json",
+        "pointer": "/naming_rules",
+        "ids": "^NR\\.\\d+$"
+      },
+      {
+        "ids": "^EFF\\.class-model\\.",
+        "effects": true
+      }
+    ],
+    "interface-matrix": [
+      {
+        "artifact": "interface-specs-v1-*.json",
+        "pointer": "/interfaces",
+        "id_key": "interface_id",
+        "ids": "^IM\\.IF-\\d+$",
+        "strip_prefix": "IM."
+      },
+      {
+        "artifact": "interface-specs-v1-*.json",
+        "pointer": "/external_interfaces",
+        "ids": "^IM\\.EXT-\\d+$",
+        "strip_prefix": "IM."
+      },
+      {
+        "artifact": "interface-specs-v1-*.json",
+        "pointer": "/chain_budgets",
+        "id_key": "chain_id",
+        "ids": "^IM\\.(SF|CL)-\\d+$",
+        "strip_prefix": "IM."
+      },
+      {
+        "artifact": "interface-specs-v1-*.json",
+        "pointer": "/budget_allocation",
+        "ids": "^BA\\.\\d+$"
+      },
+      {
+        "ids": "^EFF\\.interface-matrix\\.",
+        "effects": true
+      }
+    ],
+    "data-schema": [
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/databases",
+        "ids": "^DS\\.DB\\.[a-z][a-z0-9_]*$",
+        "strip_prefix": "DS."
+      },
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/standard_rules",
+        "ids": "^SR\\.[A-Za-z0-9]+$"
+      },
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/key_aliases",
+        "ids": "^KA\\.\\d+$"
+      },
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/enums",
+        "ids": "^EV\\.[a-z][a-z0-9_]*$"
+      },
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/tables",
+        "ids": "^TB\\.\\d+$"
+      },
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/cross_store_links",
+        "ids": "^XL\\.\\d+$"
+      },
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/derived_links",
+        "ids": "^DL\\.\\d+$"
+      },
+      {
+        "artifact": "data-schema-v1-*.json",
+        "pointer": "/not_stored",
+        "ids": "^NS\\.\\d+$"
+      },
+      {
+        "ids": "^EFF\\.data-schema\\.",
+        "effects": true
+      }
+    ],
+    "api-design": [
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/operations",
+        "ids": "^API\\.\\d+$"
+      },
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/schemas",
+        "ids": "^SC\\.\\d+$"
+      },
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/errors",
+        "ids": "^ERR\\.\\d+$"
+      },
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/auth_schemes",
+        "ids": "^AUTH\\.\\d+$"
+      },
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/adapter_calls",
+        "ids": "^AC\\.\\d+$"
+      },
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/exclusions",
+        "ids": "^EX\\.\\d+$"
+      },
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/non_api_interfaces",
+        "ids": "^NA\\.\\d+$"
+      },
+      {
+        "artifact": "api-design-v1-*.json",
+        "pointer": "/resource_names",
+        "ids": "^RN\\.CL\\.\\d+$",
+        "strip_prefix": "RN.",
+        "value_key": "word"
+      },
+      {
+        "ids": "^EFF\\.api-design\\.",
+        "effects": true
+      }
+    ],
+    "coding-guidelines": [
+      {
+        "artifact": "coding-guidelines-v1-[0-9]*.json",
+        "pointer": "/rules",
+        "ids": "^CG-\\d+$"
+      },
+      {
+        "artifact": "coding-guidelines-v1-[0-9]*.json",
+        "pointer": "/dispositions",
+        "ids": "^CGD-\\d+$"
+      },
+      {
+        "artifact": "coding-guidelines-v1-[0-9]*.json",
+        "pointer": "/tooling",
+        "ids": "^TOOL\\.(linter|formatter|test_framework)$"
+      },
+      {
+        "ids": "^EFF\\.coding-guidelines\\.",
+        "effects": true
+      }
+    ],
+    "test-strategy": [
+      {
+        "artifact": "test-strategy-v1-[0-9]*.json",
+        "pointer": "/gates",
+        "ids": "^TG-\\d+$"
+      },
+      {
+        "artifact": "test-strategy-v1-[0-9]*.json",
+        "pointer": "/levels",
+        "ids": "^TL-\\d+$"
+      },
+      {
+        "artifact": "test-strategy-v1-[0-9]*.json",
+        "pointer": "/flows",
+        "ids": "^TF-\\d+$"
+      },
+      {
+        "artifact": "test-strategy-v1-[0-9]*.json",
+        "pointer": "/dispositions",
+        "ids": "^TD-\\d+$"
+      },
+      {
+        "ids": "^EFF\\.test-strategy\\.",
+        "effects": true
+      }
+    ],
+    "acceptance-suite": [
+      {
+        "artifact": "acceptance-suite-v1-[0-9]*.json",
+        "pointer": "/test_rows",
+        "ids": "^TR-\\d+$"
+      },
+      {
+        "artifact": "acceptance-suite-v1-[0-9]*.json",
+        "pointer": "/dispositions",
+        "ids": "^ACC\\.TD-\\d+$",
+        "strip_prefix": "ACC."
+      },
+      {
+        "ids": "^EFF\\.acceptance-suite\\.",
+        "effects": true
+      }
+    ]
+  }
+}

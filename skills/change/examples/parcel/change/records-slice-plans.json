@@ -1,0 +1,30 @@
+[
+  {
+    "id": "SLC.S2.CR-1",
+    "action": "add",
+    "kind": "slice_plan",
+    "up": [
+      "ASG.FR-0008",
+      "ASG.NFR-010",
+      "ASG.NFR-011",
+      "ASG.FM.17",
+      "ASG.FM.18",
+      "ASG.FM.19",
+      "ASG.HOQ.CR-1",
+      "ASG.DESIGN.CR-1"
+    ],
+    "slice": "S2",
+    "plan_path": "change/slice-2-addendum-CR-1.md",
+    "body": {
+      "addendum_for": "slice-2.md",
+      "adds": [
+        "FR-0008",
+        "NFR-010",
+        "NFR-011",
+        "FM.17",
+        "FM.18",
+        "FM.19"
+      ]
+    }
+  }
+]

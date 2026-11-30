@@ -1,0 +1,358 @@
+{
+  "_schema": "module-4.tradespace-pareto-sensitivity.v1",
+  "_output_path": "tradespace-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 4,
+    "phase_slug": "tradespace-pareto-sensitivity",
+    "phase_name": "tradespace pareto sensitivity",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "written by hand for the parcel example"
+  },
+  "architectures": [
+    {
+      "architecture_id": "ARCH-1",
+      "decision_selections": {
+        "DN.01": "B",
+        "DN.02": "A",
+        "DN.03": "B",
+        "DN.04": "A"
+      },
+      "metric_values": {
+        "M1": 94,
+        "M2": 1.67,
+        "M3": 1
+      },
+      "feasible": true,
+      "violates_logical_constraint": false,
+      "pareto_rank": 1,
+      "dominance": "non_dominated"
+    },
+    {
+      "architecture_id": "ARCH-2",
+      "decision_selections": {
+        "DN.01": "B",
+        "DN.02": "A",
+        "DN.03": "A",
+        "DN.04": "A"
+      },
+      "metric_values": {
+        "M1": 86,
+        "M2": 1.42,
+        "M3": 1
+      },
+      "feasible": true,
+      "violates_logical_constraint": false,
+      "pareto_rank": 1,
+      "dominance": "non_dominated"
+    },
+    {
+      "architecture_id": "ARCH-3",
+      "decision_selections": {
+        "DN.01": "B",
+        "DN.02": "B",
+        "DN.03": "B",
+        "DN.04": "A"
+      },
+      "metric_values": {
+        "M1": 93,
+        "M2": 1.75,
+        "M3": 1
+      },
+      "feasible": true,
+      "violates_logical_constraint": false,
+      "pareto_rank": 2,
+      "dominance": "dominated"
+    },
+    {
+      "architecture_id": "ARCH-4",
+      "decision_selections": {
+        "DN.01": "A",
+        "DN.02": "A",
+        "DN.03": "B",
+        "DN.04": "B"
+      },
+      "metric_values": {
+        "M1": 88,
+        "M2": 1.49,
+        "M3": 15
+      },
+      "feasible": true,
+      "violates_logical_constraint": false,
+      "pareto_rank": 1,
+      "dominance": "non_dominated"
+    },
+    {
+      "architecture_id": "ARCH-5",
+      "decision_selections": {
+        "DN.01": "B",
+        "DN.02": "B",
+        "DN.03": "A",
+        "DN.04": "B"
+      },
+      "metric_values": {
+        "M1": 85,
+        "M2": 1.42,
+        "M3": 15
+      },
+      "feasible": true,
+      "violates_logical_constraint": false,
+      "pareto_rank": 2,
+      "dominance": "dominated"
+    },
+    {
+      "architecture_id": "ARCH-6",
+      "decision_selections": {
+        "DN.01": "A",
+        "DN.02": "B",
+        "DN.03": "B",
+        "DN.04": "B"
+      },
+      "metric_values": {
+        "M1": 87,
+        "M2": 1.57,
+        "M3": 15
+      },
+      "feasible": true,
+      "violates_logical_constraint": false,
+      "pareto_rank": 2,
+      "dominance": "dominated"
+    }
+  ],
+  "pareto_analysis": {
+    "visible_metric_ids": [
+      "M1",
+      "M2",
+      "M3"
+    ],
+    "non_dominated_architecture_ids": [
+      "ARCH-1",
+      "ARCH-2",
+      "ARCH-4"
+    ],
+    "dominated_count": 3,
+    "feasible_count": 6,
+    "utopia_point": {
+      "M1": 94,
+      "M2": 1.42,
+      "M3": 1
+    }
+  },
+  "fuzzy_pareto": {
+    "strategy": "rank_cutoff",
+    "rank_cutoff": 2,
+    "additional_architecture_ids": [
+      "ARCH-3",
+      "ARCH-5",
+      "ARCH-6"
+    ]
+  },
+  "frontier_mining": [
+    {
+      "decision_id": "DN.01",
+      "classification": "passenger",
+      "rationale": "The 3 frontier architectures use both options (A in 1, B in 2), so the frontier does not follow this choice."
+    },
+    {
+      "decision_id": "DN.02",
+      "classification": "driver",
+      "rationale": "All 3 frontier architectures use option A, so the frontier follows this choice."
+    },
+    {
+      "decision_id": "DN.03",
+      "classification": "passenger",
+      "rationale": "The 3 frontier architectures use both options (A in 1, B in 2), so the frontier does not follow this choice."
+    },
+    {
+      "decision_id": "DN.04",
+      "classification": "passenger",
+      "rationale": "The 3 frontier architectures use both options (A in 2, B in 1), so the frontier does not follow this choice."
+    }
+  ],
+  "tradespace_structure": {
+    "clusters": [
+      {
+        "cluster_id": "K1",
+        "architecture_ids": [
+          "ARCH-1",
+          "ARCH-2",
+          "ARCH-3"
+        ],
+        "centroid_metric_values": {
+          "M1": 91.0,
+          "M2": 1.6133,
+          "M3": 1.0
+        }
+      },
+      {
+        "cluster_id": "K2",
+        "architecture_ids": [
+          "ARCH-4",
+          "ARCH-5",
+          "ARCH-6"
+        ],
+        "centroid_metric_values": {
+          "M1": 86.6667,
+          "M2": 1.4933,
+          "M3": 15.0
+        }
+      }
+    ],
+    "strata": [
+      {
+        "stratum_id": "S1",
+        "dimension": "M3",
+        "architecture_ids": [
+          "ARCH-1",
+          "ARCH-2",
+          "ARCH-3"
+        ]
+      },
+      {
+        "stratum_id": "S2",
+        "dimension": "M3",
+        "architecture_ids": [
+          "ARCH-4",
+          "ARCH-5",
+          "ARCH-6"
+        ]
+      }
+    ],
+    "holes": [
+      {
+        "hole_id": "H1",
+        "metric_region": {
+          "M1": [
+            89,
+            92
+          ]
+        },
+        "rationale": "No enumerated architecture has M1 between 89 and 92."
+      }
+    ]
+  },
+  "sensitivity_analysis": {
+    "scenarios": [
+      {
+        "scenario_id": "SC1",
+        "label": "Architecture weights plus or minus 10 percent",
+        "sampling": "lhs",
+        "sample_count": 200,
+        "description": "The weights of PC-01 to PC-03 move together within the band."
+      },
+      {
+        "scenario_id": "SC2",
+        "label": "Route planning costs twice as much",
+        "sampling": "full_factorial",
+        "sample_count": 6,
+        "description": "The cost gain of the daily route plan doubles for every architecture."
+      },
+      {
+        "scenario_id": "SC3",
+        "label": "Register lookups fail for a day",
+        "sampling": "monte_carlo",
+        "sample_count": 100,
+        "description": "Address checks fall back to the own rule set for one day in a month."
+      }
+    ],
+    "per_decision_sensitivity": [
+      {
+        "decision_id": "DN.01",
+        "metric_id": "M1",
+        "main_effect": 4.0,
+        "region": "moderate",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      },
+      {
+        "decision_id": "DN.01",
+        "metric_id": "M2",
+        "main_effect": 0.06999999999999984,
+        "region": "moderate",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      },
+      {
+        "decision_id": "DN.02",
+        "metric_id": "M1",
+        "main_effect": 2.0,
+        "region": "moderate",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      },
+      {
+        "decision_id": "DN.02",
+        "metric_id": "M2",
+        "main_effect": 0.10666666666666691,
+        "region": "moderate",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      },
+      {
+        "decision_id": "DN.03",
+        "metric_id": "M1",
+        "main_effect": 10.0,
+        "region": "high",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      },
+      {
+        "decision_id": "DN.03",
+        "metric_id": "M2",
+        "main_effect": 0.40000000000000036,
+        "region": "high",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      },
+      {
+        "decision_id": "DN.04",
+        "metric_id": "M2",
+        "main_effect": 0.23999999999999977,
+        "region": "high",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      },
+      {
+        "decision_id": "DN.04",
+        "metric_id": "M3",
+        "main_effect": 28.0,
+        "region": "high",
+        "derivation": {
+          "formula": "sum over options k of |mean(metric given k) - mean(metric given the other options)|",
+          "kb_source": "inline"
+        }
+      }
+    ],
+    "robustness_score": 0.905
+  },
+  "decision_organization": [],
+  "refactor_suggestions": [
+    {
+      "suggestion_id": "RF1",
+      "target_decision_ids": [
+        "DN.01",
+        "DN.03"
+      ],
+      "rationale": "Constraint C01 couples the address check and the routing.",
+      "expected_impact": "One joint choice replaces two separate ones."
+    }
+  ]
+}

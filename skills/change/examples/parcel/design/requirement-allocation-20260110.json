@@ -1,0 +1,432 @@
+{
+  "system_name": "Parcel service",
+  "produced_at": "20260110T090000Z",
+  "forms": [
+    {
+      "id": "FR.01",
+      "name": "Label printer station",
+      "kind": "ui",
+      "class": "interface",
+      "parts": [],
+      "flow_refs": [
+        "DE.01",
+        "DE.04"
+      ]
+    },
+    {
+      "id": "FR.02",
+      "name": "Address checking service",
+      "kind": "service",
+      "class": "compute",
+      "parts": [],
+      "flow_refs": [
+        "DE.01"
+      ]
+    },
+    {
+      "id": "FR.03",
+      "name": "Sort belt with scanner",
+      "kind": "adapter",
+      "class": "interface",
+      "parts": [],
+      "flow_refs": [
+        "DE.04"
+      ]
+    },
+    {
+      "id": "FR.04",
+      "name": "Courier handheld app",
+      "kind": "ui",
+      "class": "interface",
+      "parts": [],
+      "flow_refs": [
+        "DE.02",
+        "DE.03",
+        "DE.06"
+      ]
+    },
+    {
+      "id": "FR.05",
+      "name": "Billing service",
+      "kind": "service",
+      "class": "compute",
+      "parts": [],
+      "flow_refs": [
+        "DE.05",
+        "DE.06"
+      ]
+    },
+    {
+      "id": "FR.06",
+      "name": "Parcel database",
+      "kind": "store",
+      "class": "persistence",
+      "parts": [],
+      "flow_refs": []
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-0001",
+      "kind": "functional",
+      "statement": "The system shall print a label for each accepted parcel.",
+      "functions": [
+        "F.1.1"
+      ],
+      "primary_form": "FR.01",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "FR-0002",
+      "kind": "functional",
+      "statement": "The system shall check each delivery address against the city address register.",
+      "functions": [
+        "F.1.2"
+      ],
+      "primary_form": "FR.02",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "FR-0003",
+      "kind": "functional",
+      "statement": "The system shall assign each labelled parcel to a delivery route.",
+      "functions": [
+        "F.2.1"
+      ],
+      "primary_form": "FR.03",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "FR-0004",
+      "kind": "functional",
+      "statement": "The system shall hold each parcel that a depot worker marks as damaged.",
+      "functions": [
+        "F.2.2"
+      ],
+      "primary_form": "FR.03",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "FR-0005",
+      "kind": "functional",
+      "statement": "The system shall send the recipient a delivery notice with a time window.",
+      "functions": [
+        "F.3.1"
+      ],
+      "primary_form": "FR.04",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "FR-0006",
+      "kind": "functional",
+      "statement": "The system shall record the signature, time and place of each delivery.",
+      "functions": [
+        "F.3.2"
+      ],
+      "primary_form": "FR.04",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "FR-0007",
+      "kind": "functional",
+      "statement": "The system shall invoice the sender for each delivered parcel.",
+      "functions": [
+        "F.4.1"
+      ],
+      "primary_form": "FR.05",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-001",
+      "kind": "nonfunctional",
+      "statement": "The system shall send the delivery notice within NOTICE_LEAD_MINUTES of route assignment.",
+      "functions": [
+        "F.3.1"
+      ],
+      "primary_form": "FR.04",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-002",
+      "kind": "nonfunctional",
+      "statement": "The system shall store proof of delivery within PROOF_STORE_SECONDS of the signature.",
+      "functions": [
+        "F.3.2"
+      ],
+      "primary_form": "FR.04",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-003",
+      "kind": "nonfunctional",
+      "statement": "The system shall be available AVAILABILITY_TARGET_PERCENT percent of depot hours.",
+      "functions": [
+        "F.1",
+        "F.2",
+        "F.3",
+        "F.4"
+      ],
+      "primary_form": null,
+      "candidate_forms": [
+        "FR.01",
+        "FR.03",
+        "FR.04",
+        "FR.05",
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-004",
+      "kind": "nonfunctional",
+      "statement": "The system shall handle PARCELS_PER_DAY parcels each day from BUSINESS_SENDERS business senders, with DEPOT_COUNT depot in service.",
+      "functions": [
+        "F.1.1",
+        "F.1.2",
+        "F.2.1"
+      ],
+      "primary_form": null,
+      "candidate_forms": [
+        "FR.01",
+        "FR.02",
+        "FR.03",
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-005",
+      "kind": "nonfunctional",
+      "statement": "The system shall delete each stored signature SIGNATURE_RETENTION_DAYS days after delivery.",
+      "functions": [
+        "F.3.2"
+      ],
+      "primary_form": "FR.06",
+      "participating_forms": [
+        "FR.04"
+      ]
+    },
+    {
+      "id": "NFR-006",
+      "kind": "nonfunctional",
+      "statement": "The system shall keep the invoice lines in error below INVOICE_ERROR_PERCENT percent of all invoice lines.",
+      "functions": [
+        "F.4.1"
+      ],
+      "primary_form": "FR.05",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-007",
+      "kind": "nonfunctional",
+      "statement": "The system shall make each labelled parcel visible to the sort belt within SORT_VISIBLE_SECONDS of its label print.",
+      "functions": [
+        "F.1.2",
+        "F.2.1"
+      ],
+      "primary_form": "FR.03",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-008",
+      "kind": "nonfunctional",
+      "statement": "The system shall list each routed parcel on its courier's handheld within ROUTE_LIST_MINUTES of route assignment.",
+      "functions": [
+        "F.2.1",
+        "F.3.1"
+      ],
+      "primary_form": "FR.04",
+      "participating_forms": [
+        "FR.06"
+      ]
+    },
+    {
+      "id": "NFR-009",
+      "kind": "nonfunctional",
+      "statement": "The system shall tell the sender about a returned parcel within RETURN_NOTICE_HOURS hours of the return.",
+      "functions": [
+        "F.2.2"
+      ],
+      "primary_form": null,
+      "candidate_forms": [
+        "FR.03",
+        "FR.04",
+        "FR.06"
+      ]
+    }
+  ],
+  "cell_basis": [
+    {
+      "function_id": "F.1",
+      "form_id": "FR.01",
+      "relation": "primary",
+      "basis": "The label printer station is where a parcel is accepted."
+    },
+    {
+      "function_id": "F.2",
+      "form_id": "FR.03",
+      "relation": "primary",
+      "basis": "The sort belt with scanner sorts every parcel."
+    },
+    {
+      "function_id": "F.3",
+      "form_id": "FR.04",
+      "relation": "primary",
+      "basis": "The courier handheld app carries every delivery step."
+    },
+    {
+      "function_id": "F.4",
+      "form_id": "FR.05",
+      "relation": "primary",
+      "basis": "The billing service owns the invoice."
+    },
+    {
+      "function_id": "F.1.1",
+      "form_id": "FR.01",
+      "relation": "primary",
+      "basis": "The worker prints the label at the label printer station."
+    },
+    {
+      "function_id": "F.1.2",
+      "form_id": "FR.02",
+      "relation": "primary",
+      "basis": "The address check calls the city address register, so one service keeps that call in one place."
+    },
+    {
+      "function_id": "F.2.1",
+      "form_id": "FR.03",
+      "relation": "primary",
+      "basis": "The scanner reads the label and the belt sends the parcel to its route."
+    },
+    {
+      "function_id": "F.2.2",
+      "form_id": "FR.03",
+      "relation": "primary",
+      "basis": "A worker marks the damaged parcel and the belt moves it to the hold shelf."
+    },
+    {
+      "function_id": "F.3.1",
+      "form_id": "FR.04",
+      "relation": "primary",
+      "basis": "The app shows the courier the next stop and the recipient's time window."
+    },
+    {
+      "function_id": "F.3.2",
+      "form_id": "FR.04",
+      "relation": "primary",
+      "basis": "The app takes the signature and stamps the time and place."
+    },
+    {
+      "function_id": "F.4.1",
+      "form_id": "FR.05",
+      "relation": "primary",
+      "basis": "The billing service invoices the sender for each delivered parcel."
+    },
+    {
+      "function_id": "F.1.1",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the record this function reads or writes. It decides nothing."
+    },
+    {
+      "function_id": "F.1.2",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the record this function reads or writes. It decides nothing."
+    },
+    {
+      "function_id": "F.2.1",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the record this function reads or writes. It decides nothing."
+    },
+    {
+      "function_id": "F.2.2",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the record this function reads or writes. It decides nothing."
+    },
+    {
+      "function_id": "F.3.1",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the record this function reads or writes. It decides nothing."
+    },
+    {
+      "function_id": "F.3.2",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the record this function reads or writes. It decides nothing."
+    },
+    {
+      "function_id": "F.4.1",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the record this function reads or writes. It decides nothing."
+    }
+  ],
+  "collaborating_paths": [
+    {
+      "function": "F.1.1",
+      "form": "FR.06",
+      "relationship": "collaborator",
+      "rationale": "The parcel database holds the record this function reads or writes."
+    },
+    {
+      "function": "F.1.2",
+      "form": "FR.06",
+      "relationship": "collaborator",
+      "rationale": "The parcel database holds the record this function reads or writes."
+    },
+    {
+      "function": "F.2.1",
+      "form": "FR.06",
+      "relationship": "collaborator",
+      "rationale": "The parcel database holds the record this function reads or writes."
+    },
+    {
+      "function": "F.2.2",
+      "form": "FR.06",
+      "relationship": "collaborator",
+      "rationale": "The parcel database holds the record this function reads or writes."
+    },
+    {
+      "function": "F.3.1",
+      "form": "FR.06",
+      "relationship": "collaborator",
+      "rationale": "The parcel database holds the record this function reads or writes."
+    },
+    {
+      "function": "F.3.2",
+      "form": "FR.06",
+      "relationship": "collaborator",
+      "rationale": "The parcel database holds the record this function reads or writes."
+    },
+    {
+      "function": "F.4.1",
+      "form": "FR.06",
+      "relationship": "collaborator",
+      "rationale": "The parcel database holds the record this function reads or writes."
+    }
+  ]
+}

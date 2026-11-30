@@ -1,0 +1,13 @@
+{
+  "_about": "A rule that names a second linter, not the one in tooling. The c1v output named one tool and gave rule names of another.",
+  "fails": "CG.R8",
+  "evidence": ["CG-14"],
+  "edits": [
+    {"file": "coding-guidelines", "op": "append", "pointer": "/rules", "value": {
+      "id": "CG-14", "area": "forbidden", "text": "Code shall not keep a debugger statement.",
+      "cites": [{"convention": "CV-8"}], "values": {},
+      "enforcement": {"kind": "linter", "tool": "eslint", "rule_name": "no-debugger", "config_path": ".eslintrc.json", "level": "error"},
+      "applies_to": ["**"], "exceptions": []
+    }}
+  ]
+}

@@ -1,0 +1,595 @@
+{
+ "_schema": "prd.api-design.v1",
+ "produced_by": "skills/api-design/scripts/api_design.py build",
+ "produced_at": "20260110T090000Z",
+ "requested_by": "The parcel pilot team: one API for the parcel, delivery, route and invoice records.",
+ "spec_sha256": "ce0442f7d0dd3035cb3608ad2f9fb1b8e5b21936dc6e31ba27b76b190a26ca1e",
+ "upstream": {
+  "interface-matrix": "6e94a629f2876f63997b460b62f48bf4eab9a323c378a565fd69b0e710418517",
+  "class-model": "d7a71945e1388314b1b8af588abf57dd1de1d2acf3e8200c32ddd5bc02d4fc5a",
+  "use-cases": "da35e6aaf4b5f8ca080cec7079b80e5b39ed76e444a0749acd55ca17c8e1ccda",
+  "data-flows": "f07c258d87e7eacabaaa4737daf98c735a8c9e31e5eec1123e31481e3f2b4171",
+  "decomposition": "0ba425a7156102a9b5ffb7af34e2938122576c3af67f47486358973558f054ac",
+  "n2": "8fa035bb13a5daa7c0f0e861c83cf57da0fb80ad45f19fb5659a670a93bcc764",
+  "fmea": "f07373572e8f91a2f4e723836323ae63cba0e2eaae19fe5ac2976d9d09ab778f",
+  "requirements": "fc3aa77fea1a73b3081f4b6a27850c7ea6cefa5b1b0080cb68bcef62b2f3bfcb",
+  "decision-network": "6f879062feaf309b7f9ae7d84e8fb1f074746c0f96dd3997c4ce0f137a3ef975"
+ },
+ "built_handlers": null,
+ "tooling": {
+  "sha256": "8207180e0ed9e7445f493b3917a243a2012b8b83f82f2a702a41b93c2082929a"
+ },
+ "service": {
+  "name": "parcel-api",
+  "process": "P.1",
+  "definition": "The one service that opens the parcel register at intake. The sender portal, the depot desk and the sort belt read and write through it.",
+  "transport": {
+   "value": "HTTPS, JSON bodies",
+   "sources": [
+    {
+     "input": "tooling",
+     "id": "TOOL-5"
+    }
+   ]
+  }
+ },
+ "scope": "A flow into P.1 is a request. A flow from P.1 to a process or a person is a read. A flow from P.1 to an outside system is an adapter call. A flow that does not touch P.1 does not pass the API.",
+ "version": "v1",
+ "base_path": "/v1",
+ "people": [
+  "EXT.01",
+  "EXT.02"
+ ],
+ "auth_schemes": [
+  {
+   "id": "AUTH.01",
+   "name": "sender token",
+   "type": "http",
+   "scheme": "bearer",
+   "header": "Authorization: Bearer <sender token>",
+   "who": "One of the business senders, signed in on the sender portal or at the depot desk.",
+   "sources": [],
+   "estimate": [
+    "cite"
+   ]
+  },
+  {
+   "id": "AUTH.02",
+   "name": "service token",
+   "type": "http",
+   "scheme": "bearer",
+   "header": "Authorization: Bearer <service token>",
+   "who": "One process of the parcel service, such as the sorter.",
+   "sources": [],
+   "estimate": [
+    "cite"
+   ]
+  }
+ ],
+ "errors": [
+  {
+   "id": "ERR.01",
+   "http_status": 400,
+   "code": "invalid_request",
+   "meaning": "The body or a parameter breaks the schema.",
+   "failure_modes": [
+    "FM.02"
+   ],
+   "sources": [],
+   "when": {
+    "methods": [
+     "POST",
+     "PUT",
+     "PATCH"
+    ]
+   },
+   "estimate": []
+  },
+  {
+   "id": "ERR.02",
+   "http_status": 401,
+   "code": "unauthenticated",
+   "meaning": "No caller, or a token that is expired or wrong.",
+   "failure_modes": [
+    "FM.13"
+   ],
+   "sources": [],
+   "when": {
+    "auth": true
+   },
+   "estimate": []
+  },
+  {
+   "id": "ERR.03",
+   "http_status": 403,
+   "code": "forbidden",
+   "meaning": "The caller has no right to this record.",
+   "failure_modes": [
+    "FM.13"
+   ],
+   "sources": [],
+   "when": {
+    "auth": true
+   },
+   "estimate": []
+  },
+  {
+   "id": "ERR.04",
+   "http_status": 409,
+   "code": "conflict",
+   "meaning": "A request repeats with another body.",
+   "failure_modes": [
+    "FM.01"
+   ],
+   "sources": [],
+   "when": {
+    "methods": [
+     "POST",
+     "PUT",
+     "PATCH"
+    ]
+   },
+   "estimate": []
+  }
+ ],
+ "error_schema": "Error",
+ "paths": {
+  "rule": "A request or read goes to /v1/<resource>. An outside system posts to /v1/hooks/<source>/<payload>.",
+  "hook_prefix": "/v1/hooks"
+ },
+ "resource_names": {
+  "CL.01": "senders",
+  "CL.02": "parcels",
+  "CL.03": "city-addresses",
+  "CL.04": "deliveries",
+  "CL.05": "routes",
+  "CL.06": "invoices"
+ },
+ "max_static_depth": 3,
+ "pagination": {
+  "rule": "A list takes limit, 1 to 100, and after, a cursor, and returns next_cursor.",
+  "params": [
+   "limit",
+   "after"
+  ],
+  "next": "next_cursor"
+ },
+ "operations": [
+  {
+   "id": "API.001",
+   "operation_id": "postParcelsParcelHandover",
+   "method": "POST",
+   "path": "/v1/parcels",
+   "version": "v1",
+   "resource": "CL.02",
+   "resource_name": "Parcel",
+   "kind": "create",
+   "summary": "Parcel and address",
+   "callers": [
+    "EXT.01"
+   ],
+   "auth": [
+    "AUTH.01"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "input": "tooling",
+     "id": "TOOL-5"
+    }
+   ],
+   "path_params": [],
+   "query_params": [],
+   "request": {
+    "fields": [
+     {
+      "name": "sender_id",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": "AS.01",
+      "flow_fields": [
+       "DE.01#sender_id"
+      ],
+      "transport": null
+     },
+     {
+      "name": "address",
+      "type": "string",
+      "required": true,
+      "attribute": "AT.02.01",
+      "association": null,
+      "flow_fields": [
+       "DE.01#address"
+      ],
+      "transport": null
+     },
+     {
+      "name": "weight_kg",
+      "type": "number",
+      "required": true,
+      "attribute": "AT.02.02",
+      "association": null,
+      "flow_fields": [
+       "DE.01#weight_kg"
+      ],
+      "transport": null
+     },
+     {
+      "name": "label_requested",
+      "type": "string",
+      "required": false,
+      "attribute": "AT.02.03",
+      "association": null,
+      "flow_fields": [
+       "DE.01#label_requested"
+      ],
+      "transport": null
+     },
+     {
+      "name": "request_id",
+      "type": "string",
+      "required": true,
+      "attribute": null,
+      "association": null,
+      "flow_fields": [],
+      "transport": "A POST carries request_id. A repeat with the same body returns the first answer."
+     }
+    ]
+   },
+   "responses": [
+    {
+     "status": 201,
+     "schema": "Parcel",
+     "list": false,
+     "fields": null,
+     "reason": null
+    },
+    {
+     "status": 200,
+     "schema": "Parcel",
+     "list": false,
+     "fields": null,
+     "reason": "Replay of the same request_id."
+    }
+   ],
+   "errors": [
+    "ERR.01",
+    "ERR.02",
+    "ERR.03",
+    "ERR.04"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "key",
+    "fields": [
+     "request_id"
+    ],
+    "reason": "A POST carries request_id. A repeat with the same body returns the first answer."
+   },
+   "pagination": null,
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [
+    "CL.01"
+   ],
+   "trace": {
+    "use_cases": [
+     "uc01"
+    ],
+    "flows": [
+     "DE.01"
+    ],
+    "functions": [
+     "C1.1"
+    ],
+    "n2_interfaces": [
+     "IF-01",
+     "EXT-01"
+    ],
+    "class_operations": [
+     "OP.02.01"
+    ],
+    "failure_modes": [
+     "FM.08",
+     "FM.13"
+    ]
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  },
+  {
+   "id": "API.002",
+   "operation_id": "getParcelsLabelledParcel",
+   "method": "GET",
+   "path": "/v1/parcels",
+   "version": "v1",
+   "resource": "CL.02",
+   "resource_name": "Parcel",
+   "kind": "query",
+   "summary": "Labelled parcel",
+   "callers": [
+    "P.2"
+   ],
+   "auth": [
+    "AUTH.02"
+   ],
+   "auth_reason": null,
+   "transport": "HTTPS, JSON bodies",
+   "transport_sources": [
+    {
+     "input": "tooling",
+     "id": "TOOL-5"
+    }
+   ],
+   "path_params": [],
+   "query_params": [
+    {
+     "name": "limit",
+     "type": "integer"
+    },
+    {
+     "name": "after",
+     "type": "string"
+    }
+   ],
+   "request": null,
+   "responses": [
+    {
+     "status": 200,
+     "schema": null,
+     "list": true,
+     "fields": [
+      {
+       "name": "parcel_id",
+       "type": "string",
+       "required": true,
+       "attribute": null,
+       "association": null,
+       "flow_fields": [
+        "DE.04#parcel_id"
+       ],
+       "transport": null
+      },
+      {
+       "name": "label_code",
+       "type": "string",
+       "required": true,
+       "attribute": null,
+       "association": null,
+       "flow_fields": [
+        "DE.04#label_code"
+       ],
+       "transport": null
+      },
+      {
+       "name": "address_checked",
+       "type": "string",
+       "required": true,
+       "attribute": null,
+       "association": null,
+       "flow_fields": [
+        "DE.04#address_checked"
+       ],
+       "transport": null
+      }
+     ],
+     "reason": null
+    }
+   ],
+   "errors": [
+    "ERR.02",
+    "ERR.03"
+   ],
+   "error_schema": "Error",
+   "idempotency": {
+    "kind": "none",
+    "fields": [],
+    "reason": "A read changes nothing."
+   },
+   "pagination": {
+    "kind": "cursor",
+    "params": [
+     "limit",
+     "after"
+    ],
+    "next": "next_cursor",
+    "reason": null
+   },
+   "status": "proposed",
+   "built_at": null,
+   "built_command": null,
+   "also_writes": [],
+   "also_reads": [
+    "CL.03"
+   ],
+   "trace": {
+    "use_cases": [
+     "uc01"
+    ],
+    "flows": [
+     "DE.04"
+    ],
+    "functions": [
+     "C1.2"
+    ],
+    "n2_interfaces": [
+     "IF-01"
+    ],
+    "class_operations": [],
+    "failure_modes": [
+     "FM.08"
+    ]
+   },
+   "no_interface_reason": null,
+   "estimate": []
+  }
+ ],
+ "schemas": [
+  {
+   "id": "SC.01",
+   "name": "Parcel",
+   "class": "CL.02",
+   "description": "One parcel that a sender hands over, with its delivery address.",
+   "fields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The row ID the parcel API gives each record."
+    },
+    {
+     "name": "address",
+     "type": "string",
+     "required": true,
+     "attribute": "AT.02.01",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    },
+    {
+     "name": "weight_kg",
+     "type": "number",
+     "required": true,
+     "attribute": "AT.02.02",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    },
+    {
+     "name": "label_requested",
+     "type": "string",
+     "required": false,
+     "attribute": "AT.02.03",
+     "association": null,
+     "flow_fields": [],
+     "transport": null
+    }
+   ]
+  },
+  {
+   "id": "SC.02",
+   "name": "Error",
+   "class": null,
+   "description": "The body of every error answer.",
+   "fields": [
+    {
+     "name": "code",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The error code of the errors list."
+    },
+    {
+     "name": "message",
+     "type": "string",
+     "required": true,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "A line a person can read."
+    },
+    {
+     "name": "request_id",
+     "type": "string",
+     "required": false,
+     "attribute": null,
+     "association": null,
+     "flow_fields": [],
+     "transport": "The request the error answers, when the caller gave one."
+    }
+   ]
+  }
+ ],
+ "adapter_calls": [],
+ "exclusions": [
+  {
+   "id": "EX.01",
+   "flow": "DE.02",
+   "class": "outside",
+   "reason": "P.3 to EXT.02 does not pass parcel-api."
+  },
+  {
+   "id": "EX.02",
+   "flow": "DE.03",
+   "class": "outside",
+   "reason": "EXT.02 to P.3 does not pass parcel-api."
+  },
+  {
+   "id": "EX.03",
+   "flow": "DE.05",
+   "class": "outside",
+   "reason": "P.4 to EXT.01 does not pass parcel-api."
+  },
+  {
+   "id": "EX.04",
+   "flow": "DE.06",
+   "class": "outside",
+   "reason": "P.3 to P.4 does not pass parcel-api."
+  },
+  {
+   "id": "EX.05",
+   "flow": "DE.07",
+   "class": "outside",
+   "reason": "P.2 to P.3 does not pass parcel-api."
+  },
+  {
+   "id": "EX.06",
+   "flow": "DE.08",
+   "class": "outside",
+   "reason": "P.2 to P.3 does not pass parcel-api."
+  }
+ ],
+ "non_api_interfaces": [
+  {
+   "id": "NA.01",
+   "interface": "IF-02",
+   "transport": "None. A rejection inside the parcel service.",
+   "reason": "Sort sends a rejected address back to Accept inside the service. No caller crosses the API."
+  },
+  {
+   "id": "NA.02",
+   "interface": "IF-03",
+   "transport": "None. A hand-over between two function groups.",
+   "reason": "Sort hands a routed parcel to Deliver inside the service. Neither group is P.1."
+  },
+  {
+   "id": "NA.03",
+   "interface": "IF-04",
+   "transport": "None. A re-route between two function groups.",
+   "reason": "Deliver returns a failed delivery to Sort inside the service. Neither group is P.1."
+  },
+  {
+   "id": "NA.04",
+   "interface": "IF-05",
+   "transport": "None. A hand-over between two function groups.",
+   "reason": "Deliver passes the proof of delivery to Bill inside the service. Neither group is P.1."
+  },
+  {
+   "id": "NA.05",
+   "interface": "EXT-02",
+   "transport": "The delivery notice message to the recipient, sent by Deliver.",
+   "reason": "Deliver sends the notice. The flow does not touch P.1."
+  },
+  {
+   "id": "NA.06",
+   "interface": "EXT-03",
+   "transport": "The signature capture on the courier handheld, read by Deliver.",
+   "reason": "The recipient signs on the handheld. The flow does not touch P.1."
+  },
+  {
+   "id": "NA.07",
+   "interface": "EXT-04",
+   "transport": "The invoice document sent to the sender, written by Bill.",
+   "reason": "Bill sends the invoice. The flow does not touch P.1."
+  }
+ ]
+}

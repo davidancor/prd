@@ -1,0 +1,24 @@
+{
+  "_schema": "prd.interface-matrix-spec.v1",
+  "_note": "Made-up fixture for the interface-matrix tests. Written by hand. It binds spec fields to design constants by ID.",
+  "system_name": "Tool library",
+  "external_tab": {"id": "EXT", "name": "Outside parties"},
+  "sync_style_of_flow_class": {
+    "user_facing_sync": "sync",
+    "background_async": "async",
+    "batch": "batch",
+    "batch_async": "batch",
+    "streaming": "streaming"
+  },
+  "latency_target": {"constant": "PAR-001", "key": "p95_ms"},
+  "values": [
+    {"field": "sla.availability_pct", "constant": "PAR-002", "scale": 100, "applies_to": "all", "estimate": true},
+    {"field": "retry.max_attempts", "constant": "PAR-003", "key": "total_attempts", "applies_to": {"sync_style_in": ["async", "batch"]}, "estimate": true},
+    {"field": "retry.backoff_ms", "constant": "PAR-003", "key": "wait_seconds", "index": 0, "scale": 1000, "applies_to": {"sync_style_in": ["async", "batch"]}, "estimate": true}
+  ],
+  "system_budgets": [
+    {"id": "BA.1", "name": "Latency p95 of a member request", "constant": "PAR-001", "key": "p95_ms", "units": "ms", "allocate": "max_p95"},
+    {"id": "BA.2", "name": "Availability", "constant": "PAR-002", "units": "ratio"},
+    {"id": "BA.3", "name": "Member cost cap", "constant": "PAR-004", "units": "minor currency units"}
+  ]
+}

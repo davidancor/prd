@@ -1,0 +1,191 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "prd.class-model.v1",
+ "$comment": "The prd stage schema of the class model. Unknown keys are allowed, as the stage contract reads every schema through zod_view.",
+ "type": "object",
+ "required": ["_schema", "produced_by", "produced_at", "spec_sha256", "upstream", "built_inventory", "domain_types", "ref_classes",
+              "classes", "associations", "enums", "value_objects", "vocabulary", "naming_rules"],
+ "properties": {
+  "_schema": {"const": "prd.class-model.v1"},
+  "produced_by": {"type": "string"},
+  "produced_at": {"type": "string", "pattern": "^\\d{8}T\\d{6}Z$"},
+  "requested_by": {"type": ["string", "null"]},
+  "spec_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "upstream": {
+   "type": "object",
+   "required": ["data-flows", "decomposition", "ffbd", "use-cases", "use-case-behavior"],
+   "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "built_inventory": {
+   "oneOf": [
+    {"type": "null"},
+    {"type": "object", "required": ["sha256"], "properties": {"sha256": {"type": "string"}, "head": {"type": ["string", "null"]}}}
+   ]
+  },
+  "domain_types": {"$ref": "#/definitions/strings"},
+  "ref_classes": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^CL\\.\\d+$"}},
+  "classes": {"type": "array", "items": {"$ref": "#/definitions/class"}},
+  "associations": {"type": "array", "items": {"$ref": "#/definitions/association"}},
+  "enums": {"type": "array", "items": {"$ref": "#/definitions/enum"}},
+  "value_objects": {"type": "array", "items": {"$ref": "#/definitions/value_object"}},
+  "vocabulary": {"type": "array", "items": {"$ref": "#/definitions/word"}},
+  "naming_rules": {"type": "array", "items": {"$ref": "#/definitions/naming_rule"}}
+ },
+ "definitions": {
+  "strings": {"type": "array", "items": {"type": "string"}},
+  "text": {"type": ["string", "null"]},
+  "flow_ids": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z]+\\.\\d+$"}},
+  "class": {
+   "type": "object",
+   "required": ["id", "name", "name_source", "definition", "kind", "identity", "lifecycle", "status", "built_tables", "records",
+                "use_cases", "flows", "functions", "attributes", "content_kinds", "operations", "open_writer_flows"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^CL\\.\\d+$"},
+    "name": {"type": "string", "minLength": 1},
+    "name_source": {"type": "string", "minLength": 1},
+    "definition": {"type": "string", "minLength": 1},
+    "kind": {"enum": ["entity", "event", "reference"]},
+    "identity": {"$ref": "#/definitions/text"},
+    "lifecycle": {"$ref": "#/definitions/text"},
+    "status": {"enum": ["proposed", "partly built", "built"]},
+    "built_tables": {"$ref": "#/definitions/strings"},
+    "records": {"$ref": "#/definitions/strings"},
+    "use_cases": {"$ref": "#/definitions/strings"},
+    "flows": {
+     "type": "object",
+     "required": ["writes", "reads"],
+     "properties": {"writes": {"$ref": "#/definitions/flow_ids"}, "reads": {"$ref": "#/definitions/flow_ids"}}
+    },
+    "functions": {"$ref": "#/definitions/strings"},
+    "attributes": {"type": "array", "items": {"$ref": "#/definitions/attribute"}},
+    "content_kinds": {"type": "array", "items": {"$ref": "#/definitions/content_kind"}},
+    "operations": {"type": "array", "items": {"$ref": "#/definitions/operation"}},
+    "open_writer_flows": {"$ref": "#/definitions/flow_ids"},
+    "design_gap": {"$ref": "#/definitions/text"}
+   }
+  },
+  "attribute": {
+   "type": "object",
+   "required": ["id", "name", "domain_type", "multiplicity", "required", "derived", "de_ids", "pii_class", "built_column", "rule",
+                "source", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^AT\\.\\d+\\.\\d+$"},
+    "name": {"type": "string", "minLength": 1},
+    "domain_type": {"type": "string", "minLength": 1},
+    "multiplicity": {"type": "string"},
+    "required": {"type": "boolean"},
+    "derived": {"type": "boolean"},
+    "de_ids": {"$ref": "#/definitions/flow_ids"},
+    "pii_class": {"enum": ["none", "indirect", "direct", "sensitive", null]},
+    "built_column": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9_]+\\.[A-Za-z0-9_]+$"},
+    "rule": {"$ref": "#/definitions/text"},
+    "source": {"$ref": "#/definitions/text"},
+    "estimate": {"type": "array", "items": {"enum": ["pii_class"]}}
+   }
+  },
+  "content_kind": {
+   "type": "object",
+   "required": ["kind", "from_flow", "value_object", "fields"],
+   "properties": {
+    "kind": {"type": "string", "minLength": 1},
+    "from_flow": {"type": "string"},
+    "value_object": {"$ref": "#/definitions/text"},
+    "fields": {"type": "array", "items": {"type": "object", "required": ["name", "type"]}}
+   }
+  },
+  "operation": {
+   "type": "object",
+   "required": ["id", "name", "function", "function_name", "writes", "other_classes", "reads", "use_cases", "precondition",
+                "postcondition", "behavior", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^OP\\.\\d+\\.\\d+$"},
+    "name": {"type": "string", "minLength": 1},
+    "function": {"type": "string", "minLength": 1},
+    "function_name": {"$ref": "#/definitions/text"},
+    "writes": {"$ref": "#/definitions/flow_ids"},
+    "other_classes": {
+     "type": "array",
+     "items": {"type": "object", "required": ["class", "writes"],
+               "properties": {"class": {"type": "string", "pattern": "^CL\\.\\d+$"}, "writes": {"$ref": "#/definitions/flow_ids"}}}
+    },
+    "reads": {"$ref": "#/definitions/flow_ids"},
+    "use_cases": {"$ref": "#/definitions/strings"},
+    "precondition": {"$ref": "#/definitions/text"},
+    "postcondition": {"$ref": "#/definitions/text"},
+    "behavior": {"$ref": "#/definitions/text"},
+    "estimate": {"type": "array", "items": {"enum": ["precondition", "postcondition"]}}
+   }
+  },
+  "association": {
+   "type": "object",
+   "required": ["id", "from", "to", "from_mult", "to_mult", "kind", "roles", "flows", "built_columns", "use_cases"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^AS\\.\\d+$"},
+    "from": {"type": "string", "pattern": "^CL\\.\\d+$"},
+    "to": {"type": "string", "pattern": "^CL\\.\\d+$"},
+    "from_mult": {"type": "string"},
+    "to_mult": {"type": "string"},
+    "kind": {"enum": ["association", "composition", "aggregation", "generalization"]},
+    "roles": {"$ref": "#/definitions/strings"},
+    "flows": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z]+\\.\\d+(#.+)?$"}},
+    "built_columns": {"$ref": "#/definitions/strings"},
+    "use_cases": {"$ref": "#/definitions/strings"},
+    "source": {"$ref": "#/definitions/text"},
+    "distinct_reason": {"$ref": "#/definitions/text"}
+   }
+  },
+  "enum": {
+   "type": "object",
+   "required": ["id", "owner", "values", "flows", "built_column"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^EN\\.[a-z][a-z0-9_]*$"},
+    "owner": {"type": ["string", "null"]},
+    "values": {"$ref": "#/definitions/strings"},
+    "flows": {"$ref": "#/definitions/flow_ids"},
+    "built_column": {"$ref": "#/definitions/text"},
+    "source": {"$ref": "#/definitions/text"}
+   }
+  },
+  "value_object": {
+   "type": "object",
+   "required": ["id", "name", "owner", "fields", "flows", "built_column", "open"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^VO\\.\\d+$"},
+    "name": {"type": "string", "minLength": 1},
+    "owner": {"type": ["string", "null"]},
+    "fields": {"$ref": "#/definitions/strings"},
+    "flows": {"$ref": "#/definitions/flow_ids"},
+    "built_column": {"$ref": "#/definitions/text"},
+    "open": {"$ref": "#/definitions/text"},
+    "rule": {"$ref": "#/definitions/text"}
+   }
+  },
+  "word": {
+   "type": "object",
+   "required": ["id", "word", "meaning", "rejected_meanings", "basis", "use_cases", "flows"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^WD\\.\\d+$"},
+    "word": {"type": "string", "minLength": 1},
+    "meaning": {"type": "string", "minLength": 1},
+    "rejected_meanings": {"$ref": "#/definitions/strings"},
+    "basis": {"$ref": "#/definitions/text"},
+    "use_cases": {"$ref": "#/definitions/strings"},
+    "flows": {"$ref": "#/definitions/flow_ids"}
+   }
+  },
+  "naming_rule": {
+   "type": "object",
+   "$comment": "One naming rule of the spec, carried as written. A rule with no cite is marked Estimate with the value cite.",
+   "required": ["id", "rule", "flows", "use_cases", "built_columns", "source", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^NR\\.\\d+$"},
+    "rule": {"type": "string", "minLength": 1},
+    "flows": {"$ref": "#/definitions/flow_ids"},
+    "use_cases": {"$ref": "#/definitions/strings"},
+    "built_columns": {"$ref": "#/definitions/strings"},
+    "source": {"$ref": "#/definitions/text"},
+    "estimate": {"type": "array", "items": {"enum": ["cite"]}}
+   }
+  }
+ }
+}

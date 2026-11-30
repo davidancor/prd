@@ -1,0 +1,14 @@
+{
+ "_about": "An OpenAPI file the validator refuses. The 200 answer of GET /v1/orders loses its description.",
+ "_rule": "API.R23",
+ "_evidence": [
+  "/paths/~1v1~1orders/get/responses/200: 'description' is a required property"
+ ],
+ "target": "openapi",
+ "ops": [
+  {
+   "op": "remove",
+   "path": "/paths/~1v1~1orders/get/responses/200/description"
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+  "_schema": "prd.decomposition-functions.v1",
+  "system_name": "Tool library",
+  "produced_by": "hand-made fixture of the design review",
+  "groups": [
+    {
+      "id": "C1",
+      "name": "Join"
+    },
+    {
+      "id": "C2",
+      "name": "Lend"
+    },
+    {
+      "id": "C3",
+      "name": "Repair"
+    }
+  ],
+  "functions": [
+    {
+      "id": "C1.1",
+      "name": "Join at the desk",
+      "group": "C1",
+      "use_cases": [
+        "1"
+      ],
+      "flows": [
+        "DE.01"
+      ]
+    },
+    {
+      "id": "C1.2",
+      "name": "Sign up in the app",
+      "group": "C1",
+      "use_cases": [
+        "1"
+      ],
+      "flows": [
+        "DE.01"
+      ]
+    },
+    {
+      "id": "C2.1",
+      "name": "Check out a Loan",
+      "group": "C2",
+      "use_cases": [
+        "2"
+      ],
+      "flows": [
+        "DE.03"
+      ]
+    },
+    {
+      "id": "C2.2",
+      "name": "Process late fees",
+      "group": "C2",
+      "use_cases": [
+        "2"
+      ],
+      "flows": [
+        "DE.04"
+      ]
+    },
+    {
+      "id": "C3.1",
+      "name": "Repair each broken tool",
+      "group": "C3",
+      "use_cases": [
+        "3"
+      ],
+      "flows": [
+        "DE.05"
+      ]
+    }
+  ]
+}

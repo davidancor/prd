@@ -1,0 +1,113 @@
+[
+ {
+  "id": "TR-17",
+  "action": "add",
+  "kind": "test_row",
+  "up": [
+   "FR-0008"
+  ],
+  "body": {
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0008"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A parcel with one failed delivery attempt is diverted to the pickup point the recipient chose.",
+    "values": {}
+   }
+  }
+ },
+ {
+  "id": "TR-18",
+  "action": "add",
+  "kind": "test_row",
+  "up": [
+   "NFR-010",
+   "PAR-012"
+  ],
+  "body": {
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-010"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The hold request reaches the pickup point within 15 minutes of the failed delivery attempt.",
+    "values": {
+     "pickup_hold_minutes": {
+      "stage": "requirements",
+      "id": "PAR-012",
+      "value": 15
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "TR-19",
+  "action": "add",
+  "kind": "test_row",
+  "up": [
+   "NFR-011",
+   "PAR-013"
+  ],
+  "body": {
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-011"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The collection record is stored within 60 minutes of the report from the pickup point.",
+    "values": {
+     "collection_store_minutes": {
+      "stage": "requirements",
+      "id": "PAR-013",
+      "value": 60
+     }
+    }
+   }
+  }
+ },
+ {
+  "id": "ACC.TD-11",
+  "action": "add",
+  "kind": "disposition",
+  "up": [
+   "IM.EXT-05"
+  ],
+  "body": {
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "EXT-05"
+    }
+   ],
+   "reason": "The hold request goes out to the pickup point. Row TR-18 reads its send time."
+  }
+ },
+ {
+  "id": "ACC.TD-12",
+  "action": "add",
+  "kind": "disposition",
+  "up": [
+   "IM.EXT-06"
+  ],
+  "body": {
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "EXT-06"
+    }
+   ],
+   "reason": "The pickup point reports the collection from outside the system. Flow TF-4 of the test strategy stores one collection record."
+  }
+ }
+]

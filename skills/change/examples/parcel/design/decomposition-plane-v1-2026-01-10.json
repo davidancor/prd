@@ -1,0 +1,100 @@
+{
+ "_schema": "module-3.decomposition-plane.v1",
+ "_phase_status": "complete",
+ "decomposition_plane": "delivered_function_emergence",
+ "plane_alignment_score": 0.58,
+ "plane_rationale": "The delivered function is one parcel moving from the sender to the recipient. The cut gives each stage its own group, so the parcel crosses one boundary at each step. Four flows run between groups: DE.04 from Accept to Sort, DE.07 and DE.08 from Sort to Deliver and DE.06 from Deliver to Bill. Every other flow ends at an outside party.",
+ "complexity_measures": {
+  "N1": 7,
+  "N2": 3,
+  "N3": 7,
+  "N4": 3,
+  "C_sum": 20,
+  "C_boothroyd_dewhurst": 5.28,
+  "complexity_source": "sum"
+ },
+ "complexity_derivations": {
+  "sum": {
+   "formula": "C = N1 + N2 + N3 + N4",
+   "inputs": {
+    "N1": 7,
+    "N2": 3,
+    "N3": 7,
+    "N4": 3
+   },
+   "kb_source": "inline",
+   "kb_section": "sum of N1 to N4"
+  },
+  "boothroyd_dewhurst": {
+   "formula": "C = (N1 * N2 * N3)^(1/3)",
+   "inputs": {
+    "N1": 7,
+    "N2": 3,
+    "N3": 7
+   },
+   "kb_source": "inline",
+   "kb_section": "Boothroyd-Dewhurst cube root"
+  }
+ },
+ "essential_complexity": 14,
+ "delta_above_essential": 6,
+ "gratuitous_complexity_flag": true,
+ "level_1_clusters": [
+  {
+   "cluster_id": "C1",
+   "name": "Accept",
+   "entities": [
+    "C1.1 Take the parcel and print its label",
+    "C1.2 Check the address"
+   ],
+   "internal_coupling_score": 1.0,
+   "external_coupling_score": 0.286,
+   "level_2_detail_populated": true,
+   "level_2_relationship_evidence": "2 functions, 2 flows, 1 of 1 function pairs share a record or a direct flow. Flow ids per function are in decomposition-functions-v1.json.",
+   "needs_subdivision": false,
+   "consider_merging_level": true
+  },
+  {
+   "cluster_id": "C2",
+   "name": "Sort",
+   "entities": [
+    "C2.1 Route the parcel",
+    "C2.2 Hold a damaged parcel"
+   ],
+   "internal_coupling_score": 0.0,
+   "external_coupling_score": 0.714,
+   "level_2_detail_populated": true,
+   "level_2_relationship_evidence": "2 functions, 2 flows, 0 of 1 function pairs share a record or a direct flow. Flow ids per function are in decomposition-functions-v1.json.",
+   "needs_subdivision": false,
+   "consider_merging_level": true
+  },
+  {
+   "cluster_id": "C3",
+   "name": "Deliver",
+   "entities": [
+    "C3.1 Deliver the parcel",
+    "C3.2 Record proof of delivery"
+   ],
+   "internal_coupling_score": 0.0,
+   "external_coupling_score": 0.714,
+   "level_2_detail_populated": true,
+   "level_2_relationship_evidence": "2 functions, 3 flows, 0 of 1 function pairs share a record or a direct flow. Flow ids per function are in decomposition-functions-v1.json.",
+   "needs_subdivision": false,
+   "consider_merging_level": true
+  },
+  {
+   "cluster_id": "C4",
+   "name": "Bill",
+   "entities": [
+    "C4.1 Invoice the sender"
+   ],
+   "internal_coupling_score": 0.0,
+   "external_coupling_score": 0.286,
+   "level_2_detail_populated": true,
+   "level_2_relationship_evidence": "1 functions, 1 flows, 0 of 0 function pairs share a record or a direct flow. Flow ids per function are in decomposition-functions-v1.json.",
+   "needs_subdivision": false,
+   "consider_merging_level": true
+  }
+ ],
+ "method_refs": []
+}

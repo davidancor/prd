@@ -1,0 +1,25 @@
+flowchart right
+icons: off
+dn-01 = "DN.01 Decision 1" [#e0e0e0]
+dn-02 = "DN.02 Decision 2" [#e0e0e0]
+dn-03 = "DN.03 Decision 3" [#e0e0e0]
+dn-04 = "DN.04 Decision 4" [#e0e0e0]
+dn-05 = "DN.05 Decision 5" [#e0e0e0]
+dn-06 = "DN.06 Decision 6" [#e0e0e0]
+dn-07 = "DN.07 Decision 7" [#e0e0e0]
+dn-08 = "DN.08 Decision 8" [#e0e0e0]
+dn-09 = "DN.09 Decision 9" [#e0e0e0]
+dn-10 = "DN.10 Decision 10" [#e0e0e0]
+dn-11 = "DN.11 Decision 11" [#e0e0e0]
+dn-12 = "DN.12 Decision 12" [#e0e0e0]
+dn-01 -> dn-02 : "precedes"
+dn-02 -> dn-03 : "precedes"
+dn-03 -> dn-04 : "precedes"
+dn-04 -> dn-05 : "precedes"
+dn-05 -> dn-06 : "precedes"
+dn-06 -> dn-07 : "precedes"
+dn-07 -> dn-08 : "precedes"
+dn-08 -> dn-09 : "precedes"
+dn-09 -> dn-10 : "precedes"
+dn-10 -> dn-11 : "precedes"
+dn-11 -> dn-12 : "precedes"

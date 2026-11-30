@@ -1,0 +1,145 @@
+{
+  "_schema": "module-4.architecture-vectors.v1",
+  "_output_path": "architecture-vectors-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 16,
+    "phase_slug": "architecture-vectors",
+    "phase_name": "architecture vectors",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "written by hand for the parcel example"
+  },
+  "schema_version": "architecture_vectors.v1",
+  "vectors": [
+    {
+      "alternative_id": "A",
+      "alternative_name": "ARCH-1",
+      "criterion_scores": [
+        {
+          "criterion_id": "PC-01",
+          "normalized_value": 0.7333,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "normalized_value": 0.75,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-03",
+          "normalized_value": 0.75,
+          "direction": "maximize"
+        }
+      ]
+    },
+    {
+      "alternative_id": "B",
+      "alternative_name": "ARCH-2",
+      "criterion_scores": [
+        {
+          "criterion_id": "PC-01",
+          "normalized_value": 0.6667,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "normalized_value": 0.7,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-03",
+          "normalized_value": 0.75,
+          "direction": "maximize"
+        }
+      ]
+    },
+    {
+      "alternative_id": "C",
+      "alternative_name": "ARCH-3",
+      "criterion_scores": [
+        {
+          "criterion_id": "PC-01",
+          "normalized_value": 0.8,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "normalized_value": 0.75,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-03",
+          "normalized_value": 0.65,
+          "direction": "maximize"
+        }
+      ]
+    },
+    {
+      "alternative_id": "D",
+      "alternative_name": "ARCH-4",
+      "criterion_scores": [
+        {
+          "criterion_id": "PC-01",
+          "normalized_value": 0.6,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "normalized_value": 0.6,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-03",
+          "normalized_value": 0.7,
+          "direction": "maximize"
+        }
+      ]
+    },
+    {
+      "alternative_id": "E",
+      "alternative_name": "ARCH-5",
+      "criterion_scores": [
+        {
+          "criterion_id": "PC-01",
+          "normalized_value": 0.7333,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "normalized_value": 0.7,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-03",
+          "normalized_value": 0.6,
+          "direction": "maximize"
+        }
+      ]
+    },
+    {
+      "alternative_id": "F",
+      "alternative_name": "ARCH-6",
+      "criterion_scores": [
+        {
+          "criterion_id": "PC-01",
+          "normalized_value": 0.6667,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "normalized_value": 0.6,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-03",
+          "normalized_value": 0.6,
+          "direction": "maximize"
+        }
+      ]
+    }
+  ]
+}

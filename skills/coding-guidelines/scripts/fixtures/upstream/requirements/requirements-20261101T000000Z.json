@@ -1,0 +1,11 @@
+{
+  "_about": "Hand-made fixture. Larder is a made-up stock app for one small bakery.",
+  "functional_requirements": [
+    {"id": "FR-1", "text": "The system shall record each stock count with the item, the amount and the person who counted."}
+  ],
+  "nonfunctional_requirements": [
+    {"id": "NFR-1", "requirement_class": "security", "text": "The system shall keep the stock of each bakery visible only to the staff of that bakery."},
+    {"id": "NFR-2", "requirement_class": "maintainability", "text": "The system shall keep each function simple enough to review in one sitting.", "constants": ["PAR-1"]},
+    {"id": "NFR-3", "requirement_class": "availability", "text": "The till shall stay usable when the network is down for 30 minutes."}
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "version": "1.0.0",
+  "classes": {
+    "persistence": {
+      "inputs": [
+        { "name": "data_shape", "source": "module-1/data-flows" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" },
+        { "name": "peer_top_data_store", "source": "atlas_peer_consensus" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "persistence_vector_peer_confirmed",
+            "if": {
+              "data_shape": "vector",
+              "peer_top_data_store_in": ["postgres", "postgresql", "postgres_managed", "supabase"]
+            },
+            "value": "Postgres + pgvector (Supabase)",
+            "base_confidence": 0.95
+          },
+          {
+            "rule_id": "persistence_vector_rag",
+            "if": { "data_shape": "vector" },
+            "value": "Postgres + pgvector (Supabase)",
+            "base_confidence": 0.88
+          },
+          {
+            "rule_id": "persistence_relational_high",
+            "if": { "data_shape": "relational", "scale_tier_in": ["high", "extreme"] },
+            "value": "Postgres + read-replicas + pgbouncer",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "persistence_relational_peer_confirmed",
+            "if": {
+              "data_shape": "relational",
+              "peer_top_data_store_in": ["postgres", "postgresql", "postgres_managed", "supabase"]
+            },
+            "value": "Postgres (Supabase)",
+            "base_confidence": 0.95
+          },
+          {
+            "rule_id": "persistence_relational_default",
+            "if": { "data_shape": "relational" },
+            "value": "Postgres (Supabase)",
+            "base_confidence": 0.93
+          },
+          {
+            "rule_id": "persistence_document",
+            "if": { "data_shape": "document" },
+            "value": "Postgres jsonb (Supabase) — single-store discipline",
+            "base_confidence": 0.85
+          },
+          {
+            "default": {
+              "rule_id": "persistence_default",
+              "value": "Postgres (Supabase)",
+              "base_confidence": 0.7
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9,
+      "fallback": { "action": "surface_to_user", "question_id": "Q.M5.FF.PERSISTENCE" }
+    },
+    "compute": {
+      "inputs": [
+        { "name": "deployment_target", "source": "module-0/intake-discriminators" },
+        { "name": "flow_class", "source": "module-1/data-flows" },
+        { "name": "peers_use_queue", "source": "atlas_peer_consensus" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "compute_serverless_sync",
+            "if": { "deployment_target": "serverless", "flow_class": "user_facing_sync" },
+            "value": "Vercel Edge Functions",
+            "base_confidence": 0.93
+          },
+          {
+            "rule_id": "compute_async_peer_no_broker",
+            "if": { "flow_class": "background_async", "peers_use_queue": false },
+            "value": "Vercel Functions + Inngest (managed queue — no broker, peer-consistent)",
+            "base_confidence": 0.9
+          },
+          {
+            "rule_id": "compute_async_peer_broker",
+            "if": { "flow_class": "background_async", "peers_use_queue": true },
+            "value": "Background worker + queue broker (peer-consensus stack)",
+            "base_confidence": 0.88
+          },
+          {
+            "rule_id": "compute_container",
+            "if": { "deployment_target": "container" },
+            "value": "Cloud Run (gen2)",
+            "base_confidence": 0.92
+          },
+          {
+            "default": {
+              "rule_id": "compute_default",
+              "value": "Vercel Functions",
+              "base_confidence": 0.75
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9,
+      "fallback": { "action": "surface_to_user", "question_id": "Q.M5.FF.COMPUTE" }
+    },
+    "llm": {
+      "inputs": [
+        { "name": "ai_workload", "source": "module-0/intake-discriminators" },
+        { "name": "data_sensitivity", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "llm_anthropic_pii",
+            "if": {
+              "ai_workload_in": ["agent", "rag", "extraction"],
+              "data_sensitivity_in": ["pii", "phi"]
+            },
+            "value": "Anthropic Claude Sonnet 4.5 (BAA-backed)",
+            "base_confidence": 0.94
+          },
+          {
+            "rule_id": "llm_anthropic_default",
+            "if": { "ai_workload_in": ["agent", "rag", "extraction"] },
+            "value": "Anthropic Claude Sonnet 4.5",
+            "base_confidence": 0.93
+          },
+          {
+            "default": { "rule_id": "llm_none", "value": "none", "base_confidence": 0.95 }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "cross_story_agreement", "delta": 0.04, "cap": 0.99 },
+        { "when": "rule_default_branch", "delta": -0.05 }
+      ],
+      "auto_fill_threshold": 0.9,
+      "fallback": { "action": "surface_to_user", "question_id": "Q.M5.FF.LLM" }
+    },
+    "interface": {
+      "inputs": [
+        { "name": "flow_class", "source": "module-1/data-flows" },
+        { "name": "deployment_target", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "interface_sync_edge",
+            "if": { "flow_class": "user_facing_sync", "deployment_target": "serverless" },
+            "value": "Vercel Edge Functions",
+            "base_confidence": 0.9
+          },
+          {
+            "rule_id": "interface_async",
+            "if": { "flow_class": "background_async" },
+            "value": "Vercel Functions + Inngest",
+            "base_confidence": 0.88
+          },
+          {
+            "rule_id": "interface_container",
+            "if": { "deployment_target": "container" },
+            "value": "Cloud Run (gen2)",
+            "base_confidence": 0.9
+          },
+          {
+            "default": {
+              "rule_id": "interface_default",
+              "value": "Vercel Functions",
+              "base_confidence": 0.75
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9,
+      "fallback": { "action": "surface_to_user", "question_id": "Q.M5.FF.INTERFACE" }
+    },
+    "standard": {
+      "inputs": [
+        { "name": "deployment_target", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "standard_container",
+            "if": { "deployment_target": "container" },
+            "value": "Cloud Run (gen2)",
+            "base_confidence": 0.85
+          },
+          {
+            "default": {
+              "rule_id": "standard_default",
+              "value": "Vercel Functions",
+              "base_confidence": 0.7
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9,
+      "fallback": { "action": "surface_to_user", "question_id": "Q.M5.FF.STANDARD" }
+    }
+  }
+}

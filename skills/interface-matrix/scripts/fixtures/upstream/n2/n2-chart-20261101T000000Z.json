@@ -1,0 +1,49 @@
+{
+  "_schema": "n2_chart.v1",
+  "_note": "Made-up fixture for the interface-matrix tests. A tool library lends tools to members.",
+  "project_id": "tool-library",
+  "project_name": "Tool library",
+  "interface_type": "operational",
+  "subsystems": [
+    {"id": "F.1", "name": "Register members", "description": "Register members functional group", "implements": ["F.1", "F.1.1"]},
+    {"id": "F.2", "name": "Lend tools", "description": "Lend tools functional group", "implements": ["F.2", "F.2.1", "F.2.2"]},
+    {"id": "F.3", "name": "Return and repair", "description": "Return and repair functional group", "implements": ["F.3", "F.3.1"]}
+  ],
+  "interfaces": [
+    {"id": "IF-01", "from": "F.1", "to": "F.2", "name": "member approved", "data": "member approved",
+     "protocol": "Functional exchange. Transport not specified.", "criticality": "medium",
+     "criticality_basis": {"status": "unassessed_placeholder", "source_flow_ids": []},
+     "source_flow_ids": ["DE.02"], "evidence_kind": "control", "records": []},
+    {"id": "IF-02", "from": "F.2", "to": "F.3", "name": "loan record", "data": "loan record",
+     "protocol": "Functional exchange. Transport not specified.", "criticality": "high",
+     "criticality_basis": {"status": "source_flow_maximum", "source_flow_ids": ["DE.03"]},
+     "source_flow_ids": ["DE.03"], "evidence_kind": "direct", "records": ["loans"]},
+    {"id": "IF-03", "from": "F.3", "to": "F.2", "name": "tool back on shelf", "data": "tool back on shelf",
+     "protocol": "Functional exchange. Transport not specified.", "criticality": "medium",
+     "criticality_basis": {"status": "source_flow_maximum", "source_flow_ids": ["DE.05"]},
+     "source_flow_ids": ["DE.05", "DE.06"], "evidence_kind": "direct", "records": ["tools"]},
+    {"id": "IF-04", "from": "F.2", "to": "F.1", "name": "late fee notice", "data": "late fee notice",
+     "protocol": "Functional exchange. Transport not specified.", "criticality": "low",
+     "criticality_basis": {"status": "unassessed_placeholder", "source_flow_ids": []},
+     "source_flow_ids": ["DE.07"], "evidence_kind": "candidate", "records": [{"record": "fees"}]}
+  ],
+  "external_interfaces": [
+    {"id": "EXT-01", "subsystem": "F.1", "external_actor": "Member", "direction": "inbound", "name": "Sign-up form",
+     "function": "F.1.1", "criticality": "high", "protocol": "Transport not specified.", "source_flow_id": "DE.01",
+     "payload_shape": {"name": "SignUp", "fields": [{"name": "member_name", "type": "string", "optional": false}, {"name": "postcode", "type": "string", "optional": false}]}},
+    {"id": "EXT-02", "subsystem": "F.2", "external_actor": "Member", "direction": "outbound", "name": "Loan receipt",
+     "function": "F.2.2", "criticality": "medium", "protocol": "Transport not specified.", "source_flow_id": "DE.04",
+     "payload_shape": {"name": "Receipt", "fields": [{"name": "tool_id", "type": "string", "optional": false}, {"name": "due_on", "type": "date", "optional": false}]}},
+    {"id": "EXT-03", "subsystem": "F.3", "external_actor": "Repair shop", "direction": "inbound", "name": "Repair report",
+     "function": "F.3.1", "criticality": "low", "protocol": "HTTPS with a signed link", "source_flow_id": "DE.08",
+     "payload_shape": {"name": "RepairReport", "fields": [{"name": "tool_id", "type": "string", "optional": false}, {"name": "fixed", "type": "boolean", "optional": false}]}}
+  ],
+  "system_flows": [
+    {"id": "SF-1", "name": "Sign up, then borrow", "route": ["F.1", "F.2", "F.3"], "hops": ["IF-01", "IF-02"]}
+  ],
+  "control_loops": [
+    {"id": "CL-1", "name": "Return and lend again", "route": ["F.2", "F.3", "F.2"], "hops": ["IF-02", "IF-03"]}
+  ],
+  "status": "provisional",
+  "ready": false
+}

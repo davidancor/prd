@@ -1,0 +1,307 @@
+{
+  "_schema": "module-2.phase-8-constants-table.v1",
+  "_output_path": "constants-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 8,
+    "phase_slug": "constants-table",
+    "phase_name": "Constants table",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd requirements stage",
+    "revision": 0,
+    "document_id": "parcel-constants-table-20260110",
+    "document_type": "Constants table",
+    "status": "Baseline for the pilot",
+    "last_update": "2026-01-10",
+    "target_release": "Pilot, one city, one depot",
+    "confidentiality": "Public example",
+    "created_date": "2026-01-10",
+    "target_release_2": "Pilot",
+    "approvers": "Depot manager",
+    "stakeholders": "Sender, Recipient, depot staff, courier",
+    "supersedes": "none",
+    "linked_ticket": "none",
+    "parent_okr": "Deliver 300 parcels a day for 40 business senders",
+    "regulatory_refs": "none"
+  },
+  "constants_namespace": "PARCEL.PILOT",
+  "status": "needs_user_input",
+  "conflicts_detected": [],
+  "parameters": [
+    {
+      "id": "PAR-001",
+      "req_id": "CC.R01",
+      "text": "Parcels the pilot handles in one day.",
+      "requirement_class": "capacity",
+      "constant_name": "PARCELS_PER_DAY",
+      "value": 300,
+      "unit": "parcels per day",
+      "estimate_final": "Final",
+      "date_update": "2026-01-10",
+      "final_date": "2026-01-05",
+      "source": "Pilot plan, January 2026",
+      "owned_by": "Depot manager",
+      "notes": "The pilot plan sets the load.",
+      "referenced_by": [
+        "NFR.04"
+      ],
+      "needs_user_input": false,
+      "math_derivation": {
+        "formula": "pilot plan figure, no derivation",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    {
+      "id": "PAR-002",
+      "req_id": "CC.R02",
+      "text": "Business senders that use the pilot.",
+      "requirement_class": "capacity",
+      "constant_name": "BUSINESS_SENDERS",
+      "value": 40,
+      "unit": "senders",
+      "estimate_final": "Final",
+      "date_update": "2026-01-10",
+      "final_date": "2026-01-05",
+      "source": "Pilot plan, January 2026",
+      "owned_by": "Depot manager",
+      "notes": "Counts sender accounts, not individual users.",
+      "referenced_by": [
+        "NFR.04"
+      ],
+      "needs_user_input": false,
+      "math_derivation": {
+        "formula": "pilot plan figure, no derivation",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    {
+      "id": "PAR-003",
+      "req_id": "CC.R03",
+      "text": "Depots in service during the pilot.",
+      "requirement_class": "capacity",
+      "constant_name": "DEPOT_COUNT",
+      "value": 1,
+      "unit": "depots",
+      "estimate_final": "Final",
+      "date_update": "2026-01-10",
+      "final_date": "2026-01-05",
+      "source": "Ruling D-1, 2026-01-05",
+      "owned_by": "Depot manager",
+      "notes": "A second depot comes after the pilot.",
+      "referenced_by": [
+        "NFR.04"
+      ],
+      "needs_user_input": false,
+      "math_derivation": {
+        "formula": "ruling D-1, no derivation",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    {
+      "id": "PAR-004",
+      "req_id": "CC.R04",
+      "text": "Longest time from route assignment to the delivery notice.",
+      "requirement_class": "performance",
+      "constant_name": "NOTICE_LEAD_MINUTES",
+      "value": 5,
+      "unit": "minutes",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the pilot shows how soon couriers load vans after route assignment (decision DEC-101).",
+      "referenced_by": [
+        "NFR.01"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      },
+      "software_arch_decision": {
+        "ref": "message_queues",
+        "rationale": "The notice is sent from a queue that the route assignment fills.",
+        "tradeoffs": [],
+        "alternatives_rejected": []
+      }
+    },
+    {
+      "id": "PAR-005",
+      "req_id": "CC.R05",
+      "text": "Longest time from the signature to the stored proof of delivery.",
+      "requirement_class": "performance",
+      "constant_name": "PROOF_STORE_SECONDS",
+      "value": 10,
+      "unit": "seconds",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the handheld network is measured on the first routes (decision DEC-102).",
+      "referenced_by": [
+        "NFR.02"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      },
+      "software_arch_decision": {
+        "ref": "api_design",
+        "rationale": "The handheld saves the proof in one synchronous call.",
+        "tradeoffs": [],
+        "alternatives_rejected": []
+      }
+    },
+    {
+      "id": "PAR-006",
+      "req_id": "CC.R06",
+      "text": "Share of depot hours in which the system is available.",
+      "requirement_class": "reliability",
+      "constant_name": "AVAILABILITY_TARGET_PERCENT",
+      "value": 99.5,
+      "unit": "percent",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the pilot shows how long the depot can work on paper (decision DEC-103).",
+      "referenced_by": [
+        "NFR.03"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    {
+      "id": "PAR-007",
+      "req_id": "CC.R07",
+      "text": "Days a stored signature is kept after delivery.",
+      "requirement_class": "compliance",
+      "constant_name": "SIGNATURE_RETENTION_DAYS",
+      "value": 90,
+      "unit": "days",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the sender agreement states how long a billing dispute may run (decision DEC-104).",
+      "referenced_by": [
+        "NFR.05"
+      ],
+      "needs_user_input": true
+    },
+    {
+      "id": "PAR-008",
+      "req_id": "CC.R08",
+      "text": "Largest share of invoice lines that may be in error.",
+      "requirement_class": "reliability",
+      "constant_name": "INVOICE_ERROR_PERCENT",
+      "value": 0.5,
+      "unit": "percent",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the first month of invoices shows the real error rate (decision DEC-105).",
+      "referenced_by": [
+        "NFR.06"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    {
+      "id": "PAR-009",
+      "req_id": "CC.R09",
+      "text": "Longest time from the label print to the sort belt seeing the parcel.",
+      "requirement_class": "performance",
+      "constant_name": "SORT_VISIBLE_SECONDS",
+      "value": 30,
+      "unit": "seconds",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the scanner and the address check are timed on the first parcels.",
+      "referenced_by": [
+        "NFR.07"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    {
+      "id": "PAR-010",
+      "req_id": "CC.R10",
+      "text": "Longest time from route assignment to the route on the handheld.",
+      "requirement_class": "performance",
+      "constant_name": "ROUTE_LIST_MINUTES",
+      "value": 2,
+      "unit": "minutes",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the handheld network is measured on the first routes.",
+      "referenced_by": [
+        "NFR.08"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    {
+      "id": "PAR-011",
+      "req_id": "CC.R11",
+      "text": "Longest time from a return to the notice to the sender.",
+      "requirement_class": "performance",
+      "constant_name": "RETURN_NOTICE_HOURS",
+      "value": 24,
+      "unit": "hours",
+      "estimate_final": "Estimate",
+      "date_update": "2026-01-10",
+      "final_date": "",
+      "source": "Depot manager's starting value",
+      "owned_by": "Depot manager",
+      "notes": "Open until the sender agreement states a notice period.",
+      "referenced_by": [
+        "NFR.09"
+      ],
+      "needs_user_input": true,
+      "math_derivation": {
+        "formula": "depot manager's starting value",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    }
+  ]
+}

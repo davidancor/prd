@@ -1,0 +1,195 @@
+{
+ "system_name": "Fixture system",
+ "produced_by": "test",
+ "upstream": {
+  "scope_tree": "pending",
+  "context_diagram": "pending"
+ },
+ "store_process": "P.1",
+ "processes": [
+  {
+   "id": "P.1",
+   "name": "Gateway"
+  },
+  {
+   "id": "P.2",
+   "name": "Agent"
+  }
+ ],
+ "externals": [
+  {
+   "id": "EXT.01",
+   "name": "Owner",
+   "kind": "person"
+  },
+  {
+   "id": "EXT.02",
+   "name": "Mail system"
+  }
+ ],
+ "use_cases": {
+  "expected": [
+   "1",
+   "2"
+  ]
+ },
+ "records": {
+  "required": [
+   "goals",
+   "drafts"
+  ]
+ },
+ "sync_chains": {
+  "write": [
+   {
+    "step": "client to the gateway",
+    "ms": 200,
+    "tag": "MEASURED log, p95 of 20 requests"
+   },
+   {
+    "step": "handler",
+    "ms": 50,
+    "tag": "ESTIMATE: one in-memory check"
+   }
+  ],
+  "read": [
+   {
+    "step": "client to the gateway",
+    "ms": 200,
+    "tag": "MEASURED log, p95 of 20 requests"
+   },
+   {
+    "step": "handler",
+    "ms": 50,
+    "tag": "ESTIMATE: one in-memory check"
+   }
+  ]
+ },
+ "traces": [
+  {
+   "name": "goal to rows",
+   "hops": [
+    "Goals",
+    "Goal rows"
+   ]
+  },
+  {
+   "name": "draft to view",
+   "hops": [
+    "Draft",
+    "Draft view"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "id": "DE.01",
+   "name": "Goals",
+   "description": "Goals moves",
+   "source": "EXT.01",
+   "sink": "P.1",
+   "payload": "Goals",
+   "fields": [
+    "metric:string",
+    "note?:string"
+   ],
+   "criticality": "high",
+   "pii_class": "none",
+   "flow_class": "user_facing_sync",
+   "use_cases": [
+    "1"
+   ],
+   "store": "Postgres",
+   "writes": [
+    "goals"
+   ],
+   "chain": "write"
+  },
+  {
+   "id": "DE.02",
+   "name": "Goal rows",
+   "description": "Goal rows moves",
+   "source": "P.1",
+   "sink": "P.2",
+   "payload": "Goalrows",
+   "fields": [
+    "metric:string",
+    "note?:string"
+   ],
+   "criticality": "high",
+   "pii_class": "none",
+   "flow_class": "background_async",
+   "use_cases": [
+    "1"
+   ],
+   "store": "Postgres",
+   "reads": [
+    "goals"
+   ]
+  },
+  {
+   "id": "DE.03",
+   "name": "Draft",
+   "description": "Draft moves",
+   "source": "P.2",
+   "sink": "P.1",
+   "payload": "Draft",
+   "fields": [
+    "metric:string",
+    "note?:string"
+   ],
+   "criticality": "high",
+   "pii_class": "none",
+   "flow_class": "background_async",
+   "use_cases": [
+    "2"
+   ],
+   "store": "Postgres",
+   "writes": [
+    "drafts"
+   ]
+  },
+  {
+   "id": "DE.04",
+   "name": "Draft view",
+   "description": "Draft view moves",
+   "source": "P.1",
+   "sink": "EXT.01",
+   "payload": "Draftview",
+   "fields": [
+    "metric:string",
+    "note?:string"
+   ],
+   "criticality": "high",
+   "pii_class": "none",
+   "flow_class": "user_facing_sync",
+   "use_cases": [
+    "2"
+   ],
+   "store": "Postgres",
+   "reads": [
+    "drafts"
+   ],
+   "chain": "read"
+  },
+  {
+   "id": "DE.05",
+   "name": "Mail",
+   "description": "Mail moves",
+   "source": "P.1",
+   "sink": "EXT.02",
+   "payload": "Mail",
+   "fields": [
+    "metric:string",
+    "note?:string"
+   ],
+   "criticality": "high",
+   "pii_class": "none",
+   "flow_class": "background_async",
+   "use_cases": [
+    "2"
+   ],
+   "store": "Postgres"
+  }
+ ]
+}

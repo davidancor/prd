@@ -1,0 +1,7 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "rows": [
+    {"id": "FM.1", "failure_mode": "A count is saved for the wrong bakery.", "potential_cause": "The bakery is read from the page, not from the session."},
+    {"id": "FM.2", "failure_mode": "A price list line with no price is saved as zero.", "potential_cause": "An empty cell is read as 0."}
+  ]
+}

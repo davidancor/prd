@@ -1,0 +1,8 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "rows": [
+    {"id": "FM.1", "failure_mode": "Two tablets save one stock count at once, and the later save hides the first.", "candidate_mitigation": [{"summary": "Each write sends the version it read, and a write on a newer version is refused."}]},
+    {"id": "FM.2", "failure_mode": "A supplier price arrives as text with a unit, and the app stores it as a bare number.", "candidate_mitigation": [{"summary": "The price list is parsed by its schema before any field is read."}]},
+    {"id": "FM.3", "failure_mode": "The tablet battery dies in the middle of a count.", "candidate_mitigation": [{"summary": "Staff charge the tablets each night."}]}
+  ]
+}

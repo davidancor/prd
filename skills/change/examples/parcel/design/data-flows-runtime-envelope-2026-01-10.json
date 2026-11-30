@@ -1,0 +1,65 @@
+{
+ "_schema": "data_flows.runtime-envelope.v1",
+ "_output_path": "runtime://parcel/data_flows.v1.json",
+ "nfr_engine_contract_version": "v1",
+ "payload": {
+  "flow_classifications": {
+   "data_flows[system_auth_flow].classification": {
+    "value": "DF.AUTH.STANDARD",
+    "confidence": 0.9,
+    "status": "ready",
+    "matched_rule_id": "auth_standard",
+    "grounding": "final"
+   },
+   "data_flows[system_telemetry_flow].classification": {
+    "value": "DF.TELEMETRY.SAMPLED",
+    "confidence": 0.9,
+    "status": "ready",
+    "matched_rule_id": "telemetry_default",
+    "grounding": "estimate"
+   },
+   "data_flows[system_payment_flow].classification": {
+    "value": "DF.PAY.NONE",
+    "confidence": 0.95,
+    "status": "ready",
+    "matched_rule_id": "payment_none",
+    "grounding": "final"
+   },
+   "data_flows[invoices].classification": {
+    "value": "DF.PAY.NONE",
+    "confidence": 0.95,
+    "status": "ready",
+    "matched_rule_id": "payment_none",
+    "grounding": "final"
+   },
+   "data_flows[parcels].classification": {
+    "value": "DF.STANDARD.SENSITIVE",
+    "confidence": 0.92,
+    "status": "ready",
+    "matched_rule_id": "standard_sensitive",
+    "grounding": "final"
+   },
+   "data_flows[notices].classification": {
+    "value": "DF.CONTENT.STANDARD",
+    "confidence": 0.9,
+    "status": "ready",
+    "matched_rule_id": "content_standard",
+    "grounding": "final"
+   },
+   "data_flows[routes].classification": {
+    "value": "DF.STANDARD.GENERAL",
+    "confidence": 0.9,
+    "status": "ready",
+    "matched_rule_id": "standard_default",
+    "grounding": "final"
+   },
+   "data_flows[deliveries].classification": {
+    "value": null,
+    "confidence": 0.6,
+    "status": "needs_user_input",
+    "matched_rule_id": null,
+    "grounding": "estimate"
+   }
+  }
+ }
+}

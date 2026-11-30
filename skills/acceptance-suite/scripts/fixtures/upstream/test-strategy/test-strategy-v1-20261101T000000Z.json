@@ -1,0 +1,32 @@
+{
+  "_schema": "prd.test-strategy.v1",
+  "_about": "Hand-made fixture. The test strategy of the made-up Larder app: gates, levels, flows and the level dispositions. It passes every rule of the check.",
+  "project": "Larder",
+  "gates": [
+    {"id": "TG-1", "moment": "before a commit, in the hook of the commit", "levels": ["TL-1", "TL-2"],
+     "time_budget": {"stage": "requirements", "id": "PAR-4", "value": 5, "unit": "s"},
+     "cites": [{"stage": "requirements", "id": "BUD-1"}, {"stage": "decision-network", "id": "DN.1"}],
+     "enforces": [{"stage": "coding-guidelines", "id": "CG-1"}, {"stage": "coding-guidelines", "id": "CG-2"}]},
+    {"id": "TG-2", "moment": "before a merge, on the branch merged onto main", "levels": ["TL-1", "TL-2", "TL-3"],
+     "time_budget": {"stage": "requirements", "id": "PAR-5", "value": 10, "unit": "min"},
+     "cites": [{"stage": "requirements", "id": "BUD-1"}, {"stage": "decision-network", "id": "DN.1"}],
+     "enforces": [{"stage": "coding-guidelines", "id": "CG-1"}, {"stage": "coding-guidelines", "id": "CG-2"}]},
+    {"id": "TG-3", "moment": "after a merge, on main", "levels": ["TL-1", "TL-2", "TL-3"],
+     "time_budget": {"value": null, "basis": "Estimate", "unit": "min"},
+     "cites": [{"stage": "requirements", "id": "NFR-2"}]}
+  ],
+  "levels": [
+    {"id": "TL-1", "name": "lint", "command": "npx biome lint --staged", "needs_stack": false, "cites": [{"input": "tooling", "id": "TOOL-1"}]},
+    {"id": "TL-2", "name": "unit", "command": "npx vitest run tests/unit", "needs_stack": false, "cites": [{"input": "tooling", "id": "TOOL-2"}, {"stage": "decision-network", "id": "DN.2"}]},
+    {"id": "TL-3", "name": "api", "command": "npx vitest run tests/api", "needs_stack": true, "cites": [{"input": "tooling", "id": "TOOL-2"}, {"input": "tooling", "id": "TOOL-3"}]},
+    {"id": "TL-4", "name": "till offline", "command": "npx vitest run tests/till", "needs_stack": true, "cites": [{"input": "tooling", "id": "TOOL-2"}, {"input": "tooling", "id": "TOOL-3"}]}
+  ],
+  "flows": [
+    {"id": "TF-1", "command": "larder count --item rye-flour --amount 12", "expect": "saved count for rye-flour", "cites": [{"stage": "use-cases", "id": "UC01"}, {"stage": "requirements", "id": "FR-1"}, {"stage": "api-design", "id": "API.1"}]},
+    {"id": "TF-2", "command": "larder prices import tests/fixtures/prices-no-price", "expect": "refused: line 3 has no price", "cites": [{"stage": "use-cases", "id": "UC02"}, {"stage": "requirements", "id": "FR-2"}, {"stage": "interface-matrix", "id": "IF-1"}]},
+    {"id": "TF-3", "command": "git commit with a staged file named Bad_Name", "expect": "commit refused, CG-1", "cites": [{"stage": "decision-network", "id": "DN.1"}]}
+  ],
+  "dispositions": [
+    {"id": "TD-1", "cites": [{"level": "TL-4"}], "reason": "It needs the till hardware, so it runs by hand before a release and in no gate."}
+  ]
+}

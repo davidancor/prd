@@ -1,0 +1,11 @@
+{
+ "_schema": "prd.stage-files.v1",
+ "stage": "use-cases",
+ "artifacts": [],
+ "records": [
+  {"id": "UC01", "kind": "use_case", "action": "add", "body": {"name": "Customer orders plants"}},
+  {"id": "UC02", "kind": "use_case", "action": "add", "body": {"name": "Staff pack the orders"}},
+  {"id": "UC03", "kind": "use_case", "action": "add", "body": {"name": "Customer pays the order"}},
+  {"id": "UC04", "kind": "use_case", "action": "add", "body": {"name": "Staff set a plant price"}}
+ ]
+}

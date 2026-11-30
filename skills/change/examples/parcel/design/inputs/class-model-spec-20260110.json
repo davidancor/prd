@@ -1,0 +1,61 @@
+{
+ "_schema": "prd.class-model-spec.v1",
+ "requested_by": "The parcel pilot team: a class model of the parcel, delivery, route and invoice records.",
+ "domain_types": ["Identifier", "Text", "Number", "Timestamp", "Binary"],
+ "classes": [
+  {"id": "CL.01", "name": "Sender", "name_source": "record senders", "kind": "reference",
+   "definition": "A business that hands parcels to the depot and receives the invoice.",
+   "identity": "One per business account.", "lifecycle": "Created when the pilot signs the business. Never deleted in the pilot.",
+   "records": ["senders"], "attrs": []},
+  {"id": "CL.02", "name": "Parcel", "name_source": "record parcels", "kind": "entity",
+   "definition": "One parcel that a sender hands over, with its delivery address.",
+   "identity": "One per handover at the depot.", "lifecycle": "Created at intake, labelled, sorted, then delivered or returned.",
+   "records": ["parcels"],
+   "attrs": [
+    {"n": "address", "t": "Text", "req": true},
+    {"n": "weight_kg", "t": "Number", "req": true},
+    {"n": "label_requested", "t": "Text", "req": false}]},
+  {"id": "CL.03", "name": "City address", "name_source": "record city_addresses", "kind": "reference",
+   "definition": "One address of the city address register that the intake checks a delivery address against.",
+   "identity": "One per register entry.", "lifecycle": "Loaded from the city register. The pilot never writes it.",
+   "records": ["city_addresses"], "attrs": []},
+  {"id": "CL.04", "name": "Delivery", "name_source": "record deliveries", "kind": "event",
+   "definition": "The proof that a recipient took one parcel: signature, time and place.",
+   "identity": "One per delivered parcel.", "lifecycle": "Written once when the recipient signs.",
+   "records": ["deliveries"],
+   "attrs": [
+    {"n": "signature", "t": "Binary", "req": true, "pii": "direct"},
+    {"n": "signed_at", "t": "Timestamp", "req": true},
+    {"n": "place", "t": "Text", "req": true}]},
+  {"id": "CL.05", "name": "Route", "name_source": "record routes", "kind": "entity",
+   "definition": "The delivery route of one parcel and its stop order on that route.",
+   "identity": "One per parcel and route.", "lifecycle": "Written when the sorter assigns the parcel to a route.",
+   "records": ["routes"],
+   "attrs": [
+    {"n": "route_id", "t": "Identifier", "req": true},
+    {"n": "stop_order", "t": "Number", "req": true}]},
+  {"id": "CL.06", "name": "Invoice", "name_source": "record invoices", "kind": "entity",
+   "definition": "What the sender owes for the parcels that were delivered.",
+   "identity": "One per delivered parcel line.", "lifecycle": "Opened by the proof of delivery, sent to the sender in the monthly batch.",
+   "records": ["invoices"],
+   "attrs": [
+    {"n": "delivered_at", "t": "Timestamp", "req": true, "alias": ["signed_at"]},
+    {"n": "place", "t": "Text", "req": true}]}
+ ],
+ "operations": {
+  "C1.1": {"owner": "CL.02", "name": "Accept the parcel"},
+  "C2.1": {"owner": "CL.05", "name": "Assign the route"},
+  "C3.2": {"owner": "CL.04", "name": "Record the delivery"}
+ },
+ "associations": [],
+ "enums": [],
+ "value_objects": [],
+ "naming_rules": [
+  {"id": "NR.01", "rule": "A weight attribute names its unit, as in weight_kg.", "flows": ["DE.01"]},
+  "An association role names the other end. It never ends in _ref or _id."
+ ],
+ "vocabulary": [
+  {"id": "WD.01", "word": "Depot", "meaning": "The one building where a parcel is taken in, sorted and handed to a route.",
+   "rejected_meanings": ["Warehouse"], "basis": "The trigger of the send-a-parcel use case.", "use_cases": ["UC01"]}
+ ]
+}

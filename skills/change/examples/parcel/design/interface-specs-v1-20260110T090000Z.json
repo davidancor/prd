@@ -1,0 +1,1295 @@
+{
+ "_schema": "module-7b.interface-specs.v1",
+ "_output_path": "interface-specs-v1-20260110T090000Z.json",
+ "_note": "Built by the prd interface-matrix stage. A field with no source in the five upstream stages is empty, and the estimate list of its record names it. Every other output is built from this file.",
+ "_upstream_refs": {
+  "n2_matrix": "n2-chart-2026-01-10.json",
+  "nfrs": "requirements-20260110.json",
+  "fmea_early": "",
+  "decision_network": "decision-network-20260110.json"
+ },
+ "produced_at": "20260110T090000Z",
+ "produced_by": "prd interface-matrix build",
+ "system_name": "Parcel service",
+ "upstream": [
+  {
+   "stage": "n2",
+   "files": [
+    "n2-chart-2026-01-10.json",
+    "n2-spec-2026-01-10.json"
+   ],
+   "copy_sha256": "8fa035bb13a5daa7c0f0e861c83cf57da0fb80ad45f19fb5659a670a93bcc764"
+  },
+  {
+   "stage": "form-function",
+   "files": [
+    "form-function-map-v1-20260110.json",
+    "phase-1-form-taxonomy-20260110.json",
+    "phase-2-function-taxonomy-20260110.json",
+    "phase-3-form-function-concept-20260110.json",
+    "phase-4-solution-neutral-concept-20260110.json",
+    "phase-5-concept-expansion-20260110.json",
+    "requirement-allocation-20260110.json"
+   ],
+   "copy_sha256": "78c82354118f2fb9989fb2d951398b100ee23e7adbc6587556183de5bbeaf5b5"
+  },
+  {
+   "stage": "data-flows",
+   "files": [
+    "data-flows-runtime-envelope-2026-01-10.json",
+    "data-flows-v1-2026-01-10.json"
+   ],
+   "copy_sha256": "f07c258d87e7eacabaaa4737daf98c735a8c9e31e5eec1123e31481e3f2b4171"
+  },
+  {
+   "stage": "requirements",
+   "files": [
+    "budgets-20260110.json",
+    "constants-20260110.json",
+    "decisions-20260110.json",
+    "requirements-20260110.json",
+    "requirements-context-summary-20260110.json",
+    "requirements-handoff-20260110.json",
+    "requirements-handoff-packet-uc01-20260110.json",
+    "requirements-ingest-20260110.json",
+    "requirements-needs-goals-20260110.json"
+   ],
+   "copy_sha256": "fc3aa77fea1a73b3081f4b6a27850c7ea6cefa5b1b0080cb68bcef62b2f3bfcb"
+  },
+  {
+   "stage": "decision-network",
+   "files": [
+    "architecture-vectors-20260110.json",
+    "decision-dsm-20260110.json",
+    "decision-network-20260110.json",
+    "frontier-mining-20260110.json",
+    "optimization-patterns-20260110.json",
+    "tradespace-20260110.json"
+   ],
+   "copy_sha256": "6f879062feaf309b7f9ae7d84e8fb1f074746c0f96dd3997c4ce0f137a3ef975"
+  }
+ ],
+ "inputs": {
+  "spec": {
+   "file": "interface-matrix-spec-20260110.json",
+   "sha256": "4b50e585f11ffdd168719ac5a9569c291488940a5476a4f05736f44028b9c6b5"
+  },
+  "subsystem_map": {
+   "file": "subsystem-map-20260110.json",
+   "sha256": "629f5f6ed507970a25be794af28b87f9b396c8413269b13d4900f5644bf64217"
+  }
+ },
+ "subsystems": [
+  {
+   "id": "SS.1",
+   "name": "Accept",
+   "groups": [
+    "F.1"
+   ],
+   "tab": "SS.1 Accept"
+  },
+  {
+   "id": "SS.2",
+   "name": "Sort",
+   "groups": [
+    "F.2"
+   ],
+   "tab": "SS.2 Sort"
+  },
+  {
+   "id": "SS.3",
+   "name": "Deliver",
+   "groups": [
+    "F.3"
+   ],
+   "tab": "SS.3 Deliver"
+  },
+  {
+   "id": "SS.4",
+   "name": "Bill",
+   "groups": [
+    "F.4"
+   ],
+   "tab": "SS.4 Bill"
+  },
+  {
+   "id": "EXT",
+   "name": "Outside parties",
+   "groups": [],
+   "external": true,
+   "tab": "EXT Outside parties"
+  }
+ ],
+ "interfaces": [
+  {
+   "interface_id": "IF-01",
+   "n2_row_ref": "n2-chart-2026-01-10.json#IF-01",
+   "producer": "F.1",
+   "consumer": "F.2",
+   "payload_name": "Labelled parcel",
+   "protocol": null,
+   "sync_style": null,
+   "sla": {
+    "p95_latency_ms": 730,
+    "availability_pct": 99.5,
+    "throughput_ceiling_rps": null,
+    "derivation_sources": [],
+    "math_derivation": {
+     "formula": "p95_latency_ms is the largest p95_chain_ms of the data flows of the interface",
+     "inputs": {
+      "DE.01": 730
+     },
+     "kb_source": "inline",
+     "result": 730
+    }
+   },
+   "retry": null,
+   "timeout_ms": null,
+   "circuit_breaker": null,
+   "auth": null,
+   "error_handling": null,
+   "evidence_kind": "direct",
+   "sync_styles": [
+    "async",
+    "sync"
+   ],
+   "payload": {
+    "flows": [
+     "DE.01",
+     "DE.04",
+     "DE.07",
+     "DE.08"
+    ],
+    "records": [
+     "parcels"
+    ]
+   },
+   "form_pairs": [],
+   "failure_modes": [],
+   "criticality": "high",
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "producer": [
+     {
+      "stage": "n2",
+      "id": "IF-01"
+     }
+    ],
+    "consumer": [
+     {
+      "stage": "n2",
+      "id": "IF-01"
+     }
+    ],
+    "payload_name": [
+     {
+      "stage": "n2",
+      "id": "IF-01"
+     }
+    ],
+    "evidence_kind": [
+     {
+      "stage": "n2",
+      "id": "IF-01"
+     }
+    ],
+    "payload.flows": [
+     {
+      "stage": "n2",
+      "id": "IF-01"
+     }
+    ],
+    "payload.records": [
+     {
+      "stage": "n2",
+      "id": "IF-01"
+     }
+    ],
+    "sync_styles": [
+     {
+      "stage": "data-flows",
+      "id": "DE.01"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.04"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.07"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.08"
+     }
+    ],
+    "sla.p95_latency_ms": [
+     {
+      "stage": "data-flows",
+      "id": "DE.01"
+     }
+    ],
+    "sla.availability_pct": [
+     {
+      "stage": "requirements",
+      "id": "PAR-006"
+     }
+    ],
+    "sla.math_derivation": [
+     {
+      "stage": "data-flows",
+      "id": "DE.01"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "IF-01"
+     }
+    ]
+   },
+   "estimate": [
+    "form_pairs",
+    "sync_style",
+    "protocol",
+    "auth",
+    "sla.p95_latency_ms",
+    "sla.availability_pct",
+    "sla.throughput_ceiling_rps",
+    "sla.derivation_sources",
+    "sla.math_derivation",
+    "retry.max_attempts",
+    "retry.backoff_ms",
+    "retry.strategy",
+    "retry.retry_on",
+    "timeout_ms",
+    "circuit_breaker.error_rate_threshold_pct",
+    "circuit_breaker.min_requests_before_trip",
+    "circuit_breaker.open_state_duration_ms",
+    "error_handling.error_schema_ref",
+    "error_handling.status_codes",
+    "error_handling.idempotency",
+    "failure_modes",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  },
+  {
+   "interface_id": "IF-02",
+   "n2_row_ref": "n2-chart-2026-01-10.json#IF-02",
+   "producer": "F.2",
+   "consumer": "F.1",
+   "payload_name": "address rejected",
+   "protocol": null,
+   "sync_style": null,
+   "sla": {
+    "p95_latency_ms": null,
+    "availability_pct": 99.5,
+    "throughput_ceiling_rps": null,
+    "derivation_sources": [],
+    "math_derivation": null
+   },
+   "retry": null,
+   "timeout_ms": null,
+   "circuit_breaker": null,
+   "auth": null,
+   "error_handling": null,
+   "evidence_kind": "control",
+   "sync_styles": [],
+   "payload": {
+    "flows": [],
+    "records": []
+   },
+   "form_pairs": [],
+   "failure_modes": [],
+   "criticality": "medium",
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "producer": [
+     {
+      "stage": "n2",
+      "id": "IF-02"
+     }
+    ],
+    "consumer": [
+     {
+      "stage": "n2",
+      "id": "IF-02"
+     }
+    ],
+    "payload_name": [
+     {
+      "stage": "n2",
+      "id": "IF-02"
+     }
+    ],
+    "evidence_kind": [
+     {
+      "stage": "n2",
+      "id": "IF-02"
+     }
+    ],
+    "sla.availability_pct": [
+     {
+      "stage": "requirements",
+      "id": "PAR-006"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "IF-02"
+     }
+    ]
+   },
+   "estimate": [
+    "payload.flows",
+    "payload.records",
+    "form_pairs",
+    "sync_style",
+    "sync_styles",
+    "protocol",
+    "auth",
+    "sla.p95_latency_ms",
+    "sla.availability_pct",
+    "sla.throughput_ceiling_rps",
+    "sla.derivation_sources",
+    "sla.math_derivation",
+    "retry.max_attempts",
+    "retry.backoff_ms",
+    "retry.strategy",
+    "retry.retry_on",
+    "timeout_ms",
+    "circuit_breaker.error_rate_threshold_pct",
+    "circuit_breaker.min_requests_before_trip",
+    "circuit_breaker.open_state_duration_ms",
+    "error_handling.error_schema_ref",
+    "error_handling.status_codes",
+    "error_handling.idempotency",
+    "failure_modes",
+    "criticality",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  },
+  {
+   "interface_id": "IF-03",
+   "n2_row_ref": "n2-chart-2026-01-10.json#IF-03",
+   "producer": "F.2",
+   "consumer": "F.3",
+   "payload_name": "Routed parcel",
+   "protocol": null,
+   "sync_style": "async",
+   "sla": {
+    "p95_latency_ms": null,
+    "availability_pct": 99.5,
+    "throughput_ceiling_rps": null,
+    "derivation_sources": [],
+    "math_derivation": null
+   },
+   "retry": null,
+   "timeout_ms": null,
+   "circuit_breaker": null,
+   "auth": null,
+   "error_handling": null,
+   "evidence_kind": "direct",
+   "sync_styles": [
+    "async"
+   ],
+   "payload": {
+    "flows": [
+     "DE.02",
+     "DE.07",
+     "DE.08"
+    ],
+    "records": [
+     "routes"
+    ]
+   },
+   "form_pairs": [],
+   "failure_modes": [],
+   "criticality": "medium",
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "producer": [
+     {
+      "stage": "n2",
+      "id": "IF-03"
+     }
+    ],
+    "consumer": [
+     {
+      "stage": "n2",
+      "id": "IF-03"
+     }
+    ],
+    "payload_name": [
+     {
+      "stage": "n2",
+      "id": "IF-03"
+     }
+    ],
+    "evidence_kind": [
+     {
+      "stage": "n2",
+      "id": "IF-03"
+     }
+    ],
+    "payload.flows": [
+     {
+      "stage": "n2",
+      "id": "IF-03"
+     }
+    ],
+    "payload.records": [
+     {
+      "stage": "n2",
+      "id": "IF-03"
+     }
+    ],
+    "sync_style": [
+     {
+      "stage": "data-flows",
+      "id": "DE.02"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.07"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.08"
+     }
+    ],
+    "sync_styles": [
+     {
+      "stage": "data-flows",
+      "id": "DE.02"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.07"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.08"
+     }
+    ],
+    "sla.availability_pct": [
+     {
+      "stage": "requirements",
+      "id": "PAR-006"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "IF-03"
+     }
+    ]
+   },
+   "estimate": [
+    "form_pairs",
+    "protocol",
+    "auth",
+    "sla.p95_latency_ms",
+    "sla.availability_pct",
+    "sla.throughput_ceiling_rps",
+    "sla.derivation_sources",
+    "sla.math_derivation",
+    "retry.max_attempts",
+    "retry.backoff_ms",
+    "retry.strategy",
+    "retry.retry_on",
+    "timeout_ms",
+    "circuit_breaker.error_rate_threshold_pct",
+    "circuit_breaker.min_requests_before_trip",
+    "circuit_breaker.open_state_duration_ms",
+    "error_handling.error_schema_ref",
+    "error_handling.status_codes",
+    "error_handling.idempotency",
+    "failure_modes",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  },
+  {
+   "interface_id": "IF-04",
+   "n2_row_ref": "n2-chart-2026-01-10.json#IF-04",
+   "producer": "F.3",
+   "consumer": "F.2",
+   "payload_name": "delivery failed, re-route",
+   "protocol": null,
+   "sync_style": null,
+   "sla": {
+    "p95_latency_ms": null,
+    "availability_pct": 99.5,
+    "throughput_ceiling_rps": null,
+    "derivation_sources": [],
+    "math_derivation": null
+   },
+   "retry": null,
+   "timeout_ms": null,
+   "circuit_breaker": null,
+   "auth": null,
+   "error_handling": null,
+   "evidence_kind": "control",
+   "sync_styles": [],
+   "payload": {
+    "flows": [],
+    "records": []
+   },
+   "form_pairs": [],
+   "failure_modes": [],
+   "criticality": "medium",
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "producer": [
+     {
+      "stage": "n2",
+      "id": "IF-04"
+     }
+    ],
+    "consumer": [
+     {
+      "stage": "n2",
+      "id": "IF-04"
+     }
+    ],
+    "payload_name": [
+     {
+      "stage": "n2",
+      "id": "IF-04"
+     }
+    ],
+    "evidence_kind": [
+     {
+      "stage": "n2",
+      "id": "IF-04"
+     }
+    ],
+    "sla.availability_pct": [
+     {
+      "stage": "requirements",
+      "id": "PAR-006"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "IF-04"
+     }
+    ]
+   },
+   "estimate": [
+    "payload.flows",
+    "payload.records",
+    "form_pairs",
+    "sync_style",
+    "sync_styles",
+    "protocol",
+    "auth",
+    "sla.p95_latency_ms",
+    "sla.availability_pct",
+    "sla.throughput_ceiling_rps",
+    "sla.derivation_sources",
+    "sla.math_derivation",
+    "retry.max_attempts",
+    "retry.backoff_ms",
+    "retry.strategy",
+    "retry.retry_on",
+    "timeout_ms",
+    "circuit_breaker.error_rate_threshold_pct",
+    "circuit_breaker.min_requests_before_trip",
+    "circuit_breaker.open_state_duration_ms",
+    "error_handling.error_schema_ref",
+    "error_handling.status_codes",
+    "error_handling.idempotency",
+    "failure_modes",
+    "criticality",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  },
+  {
+   "interface_id": "IF-05",
+   "n2_row_ref": "n2-chart-2026-01-10.json#IF-05",
+   "producer": "F.3",
+   "consumer": "F.4",
+   "payload_name": "Proof of delivery",
+   "protocol": null,
+   "sync_style": null,
+   "sla": {
+    "p95_latency_ms": null,
+    "availability_pct": 99.5,
+    "throughput_ceiling_rps": null,
+    "derivation_sources": [],
+    "math_derivation": null
+   },
+   "retry": null,
+   "timeout_ms": null,
+   "circuit_breaker": null,
+   "auth": null,
+   "error_handling": null,
+   "evidence_kind": "direct",
+   "sync_styles": [
+    "async",
+    "batch"
+   ],
+   "payload": {
+    "flows": [
+     "DE.05",
+     "DE.06"
+    ],
+    "records": [
+     "invoices"
+    ]
+   },
+   "form_pairs": [],
+   "failure_modes": [],
+   "criticality": "high",
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "producer": [
+     {
+      "stage": "n2",
+      "id": "IF-05"
+     }
+    ],
+    "consumer": [
+     {
+      "stage": "n2",
+      "id": "IF-05"
+     }
+    ],
+    "payload_name": [
+     {
+      "stage": "n2",
+      "id": "IF-05"
+     }
+    ],
+    "evidence_kind": [
+     {
+      "stage": "n2",
+      "id": "IF-05"
+     }
+    ],
+    "payload.flows": [
+     {
+      "stage": "n2",
+      "id": "IF-05"
+     }
+    ],
+    "payload.records": [
+     {
+      "stage": "n2",
+      "id": "IF-05"
+     }
+    ],
+    "sync_styles": [
+     {
+      "stage": "data-flows",
+      "id": "DE.05"
+     },
+     {
+      "stage": "data-flows",
+      "id": "DE.06"
+     }
+    ],
+    "sla.availability_pct": [
+     {
+      "stage": "requirements",
+      "id": "PAR-006"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "IF-05"
+     }
+    ]
+   },
+   "estimate": [
+    "form_pairs",
+    "sync_style",
+    "protocol",
+    "auth",
+    "sla.p95_latency_ms",
+    "sla.availability_pct",
+    "sla.throughput_ceiling_rps",
+    "sla.derivation_sources",
+    "sla.math_derivation",
+    "retry.max_attempts",
+    "retry.backoff_ms",
+    "retry.strategy",
+    "retry.retry_on",
+    "timeout_ms",
+    "circuit_breaker.error_rate_threshold_pct",
+    "circuit_breaker.min_requests_before_trip",
+    "circuit_breaker.open_state_duration_ms",
+    "error_handling.error_schema_ref",
+    "error_handling.status_codes",
+    "error_handling.idempotency",
+    "failure_modes",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  }
+ ],
+ "external_interfaces": [
+  {
+   "id": "EXT-01",
+   "subsystem": "F.1",
+   "direction": "inbound",
+   "external_actor": "Sender",
+   "name": "Parcel and address",
+   "flow": "DE.01",
+   "payload_shape": {
+    "name": "ParcelHandover",
+    "fields": [
+     {
+      "name": "sender_id",
+      "type": "ref<senders>",
+      "optional": false
+     },
+     {
+      "name": "address",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "weight_kg",
+      "type": "number",
+      "optional": false
+     },
+     {
+      "name": "label_requested",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "sync_style": "sync",
+   "protocol": null,
+   "p95_latency_ms": 730,
+   "criticality": "high",
+   "form_pairs": [],
+   "failure_modes": [],
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "subsystem": [
+     {
+      "stage": "n2",
+      "id": "EXT-01"
+     }
+    ],
+    "direction": [
+     {
+      "stage": "n2",
+      "id": "EXT-01"
+     }
+    ],
+    "external_actor": [
+     {
+      "stage": "n2",
+      "id": "EXT-01"
+     }
+    ],
+    "name": [
+     {
+      "stage": "n2",
+      "id": "EXT-01"
+     }
+    ],
+    "flow": [
+     {
+      "stage": "n2",
+      "id": "EXT-01"
+     }
+    ],
+    "payload_shape": [
+     {
+      "stage": "n2",
+      "id": "EXT-01"
+     }
+    ],
+    "sync_style": [
+     {
+      "stage": "data-flows",
+      "id": "DE.01"
+     }
+    ],
+    "p95_latency_ms": [
+     {
+      "stage": "data-flows",
+      "id": "DE.01"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "EXT-01"
+     }
+    ]
+   },
+   "estimate": [
+    "protocol",
+    "p95_latency_ms",
+    "form_pairs",
+    "failure_modes",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  },
+  {
+   "id": "EXT-02",
+   "subsystem": "F.3",
+   "direction": "outbound",
+   "external_actor": "Recipient",
+   "name": "Delivery notice",
+   "flow": "DE.02",
+   "payload_shape": {
+    "name": "DeliveryNotice",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "window_start",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "window_end",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "sync_style": "async",
+   "protocol": null,
+   "p95_latency_ms": null,
+   "criticality": "high",
+   "form_pairs": [],
+   "failure_modes": [],
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "subsystem": [
+     {
+      "stage": "n2",
+      "id": "EXT-02"
+     }
+    ],
+    "direction": [
+     {
+      "stage": "n2",
+      "id": "EXT-02"
+     }
+    ],
+    "external_actor": [
+     {
+      "stage": "n2",
+      "id": "EXT-02"
+     }
+    ],
+    "name": [
+     {
+      "stage": "n2",
+      "id": "EXT-02"
+     }
+    ],
+    "flow": [
+     {
+      "stage": "n2",
+      "id": "EXT-02"
+     }
+    ],
+    "payload_shape": [
+     {
+      "stage": "n2",
+      "id": "EXT-02"
+     }
+    ],
+    "sync_style": [
+     {
+      "stage": "data-flows",
+      "id": "DE.02"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "EXT-02"
+     }
+    ]
+   },
+   "estimate": [
+    "protocol",
+    "p95_latency_ms",
+    "form_pairs",
+    "failure_modes",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  },
+  {
+   "id": "EXT-03",
+   "subsystem": "F.3",
+   "direction": "inbound",
+   "external_actor": "Recipient",
+   "name": "Signature",
+   "flow": "DE.03",
+   "payload_shape": {
+    "name": "SignatureCapture",
+    "fields": [
+     {
+      "name": "parcel_id",
+      "type": "ref<parcels>",
+      "optional": false
+     },
+     {
+      "name": "signature",
+      "type": "binary",
+      "optional": false
+     },
+     {
+      "name": "signed_at",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "place",
+      "type": "string",
+      "optional": false
+     }
+    ]
+   },
+   "sync_style": "sync",
+   "protocol": null,
+   "p95_latency_ms": 310,
+   "criticality": "high",
+   "form_pairs": [],
+   "failure_modes": [],
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "subsystem": [
+     {
+      "stage": "n2",
+      "id": "EXT-03"
+     }
+    ],
+    "direction": [
+     {
+      "stage": "n2",
+      "id": "EXT-03"
+     }
+    ],
+    "external_actor": [
+     {
+      "stage": "n2",
+      "id": "EXT-03"
+     }
+    ],
+    "name": [
+     {
+      "stage": "n2",
+      "id": "EXT-03"
+     }
+    ],
+    "flow": [
+     {
+      "stage": "n2",
+      "id": "EXT-03"
+     }
+    ],
+    "payload_shape": [
+     {
+      "stage": "n2",
+      "id": "EXT-03"
+     }
+    ],
+    "sync_style": [
+     {
+      "stage": "data-flows",
+      "id": "DE.03"
+     }
+    ],
+    "p95_latency_ms": [
+     {
+      "stage": "data-flows",
+      "id": "DE.03"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "EXT-03"
+     }
+    ]
+   },
+   "estimate": [
+    "protocol",
+    "p95_latency_ms",
+    "form_pairs",
+    "failure_modes",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  },
+  {
+   "id": "EXT-04",
+   "subsystem": "F.4",
+   "direction": "outbound",
+   "external_actor": "Sender",
+   "name": "Invoice",
+   "flow": "DE.05",
+   "payload_shape": {
+    "name": "InvoiceDocument",
+    "fields": [
+     {
+      "name": "invoice_id",
+      "type": "ref<invoices>",
+      "optional": false
+     },
+     {
+      "name": "total",
+      "type": "number",
+      "optional": false
+     },
+     {
+      "name": "lines",
+      "type": "json",
+      "optional": false
+     }
+    ]
+   },
+   "sync_style": "batch",
+   "protocol": null,
+   "p95_latency_ms": null,
+   "criticality": "high",
+   "form_pairs": [],
+   "failure_modes": [],
+   "champion": null,
+   "due_dates": {
+    "estimate_update": null,
+    "actual": null
+   },
+   "sources": {
+    "subsystem": [
+     {
+      "stage": "n2",
+      "id": "EXT-04"
+     }
+    ],
+    "direction": [
+     {
+      "stage": "n2",
+      "id": "EXT-04"
+     }
+    ],
+    "external_actor": [
+     {
+      "stage": "n2",
+      "id": "EXT-04"
+     }
+    ],
+    "name": [
+     {
+      "stage": "n2",
+      "id": "EXT-04"
+     }
+    ],
+    "flow": [
+     {
+      "stage": "n2",
+      "id": "EXT-04"
+     }
+    ],
+    "payload_shape": [
+     {
+      "stage": "n2",
+      "id": "EXT-04"
+     }
+    ],
+    "sync_style": [
+     {
+      "stage": "data-flows",
+      "id": "DE.05"
+     }
+    ],
+    "criticality": [
+     {
+      "stage": "n2",
+      "id": "EXT-04"
+     }
+    ]
+   },
+   "estimate": [
+    "protocol",
+    "p95_latency_ms",
+    "form_pairs",
+    "failure_modes",
+    "champion",
+    "due_dates.estimate_update",
+    "due_dates.actual"
+   ]
+  }
+ ],
+ "chain_budgets": [
+  {
+   "chain_id": "SF-1",
+   "name": "Accept and deliver a parcel",
+   "hops": [
+    "IF-01",
+    "IF-03",
+    "IF-05"
+   ],
+   "sum_p95_latency_ms": null,
+   "user_facing_nfr_p95_ms": null,
+   "budget_ok": null,
+   "hops_without_p95": [
+    "IF-03",
+    "IF-05"
+   ],
+   "sources": {
+    "hops": [
+     {
+      "stage": "n2",
+      "id": "SF-1"
+     }
+    ]
+   },
+   "estimate": [
+    "sum_p95_latency_ms",
+    "user_facing_nfr_p95_ms",
+    "budget_ok"
+   ]
+  },
+  {
+   "chain_id": "CL-1",
+   "name": "Re-route after a failed delivery",
+   "hops": [
+    "IF-03",
+    "IF-04"
+   ],
+   "sum_p95_latency_ms": null,
+   "user_facing_nfr_p95_ms": null,
+   "budget_ok": null,
+   "hops_without_p95": [
+    "IF-03",
+    "IF-04"
+   ],
+   "sources": {
+    "hops": [
+     {
+      "stage": "n2",
+      "id": "CL-1"
+     }
+    ]
+   },
+   "estimate": [
+    "sum_p95_latency_ms",
+    "user_facing_nfr_p95_ms",
+    "budget_ok"
+   ]
+  }
+ ],
+ "budget_allocation": [
+  {
+   "id": "BA.1",
+   "name": "Availability",
+   "units": "percent",
+   "combine": null,
+   "constant": "PAR-006",
+   "target": 99.5,
+   "per_subsystem": {},
+   "true_total": null,
+   "sources": {
+    "constant": [
+     {
+      "stage": "requirements",
+      "id": "PAR-006"
+     }
+    ],
+    "target": [
+     {
+      "stage": "requirements",
+      "id": "PAR-006"
+     }
+    ]
+   },
+   "estimate": [
+    "true_total"
+   ]
+  },
+  {
+   "id": "BA.2",
+   "name": "Proof of delivery stored within",
+   "units": "seconds",
+   "combine": null,
+   "constant": "PAR-005",
+   "target": 10,
+   "per_subsystem": {},
+   "true_total": null,
+   "sources": {
+    "constant": [
+     {
+      "stage": "requirements",
+      "id": "PAR-005"
+     }
+    ],
+    "target": [
+     {
+      "stage": "requirements",
+      "id": "PAR-005"
+     }
+    ]
+   },
+   "estimate": [
+    "true_total"
+   ]
+  }
+ ]
+}

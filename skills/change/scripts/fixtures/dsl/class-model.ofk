@@ -1,0 +1,39 @@
+%% ofk 1
+class
+title: Class model
+cl_01 = CL.01 Customer {
+  +AT.01.01 name: Text
+  +AT.01.02 email: Email
+}
+cl_02 = CL.02 Booking {
+  +AT.02.01 bike_model: Text
+  +AT.02.02 wanted_on: Date
+  +AT.02.03 problem: Text
+  ---
+  +OP.02.01 Book the repair(): C1.1
+}
+cl_03 = CL.03 Repair {
+  +AT.03.01 work_done: Text
+  +AT.03.02 labour_minutes: Integer
+  ---
+  +OP.03.01 Record the repair work(): C1.3
+}
+cl_04 = CL.04 Invoice {
+  +AT.04.01 amount: Money
+  +AT.04.02 currency: Currency
+  +AT.04.03 issued_at: Timestamp
+  +AT.04.04 state: Enum:EN.invoice_state
+  ---
+  +OP.04.01 Issue the invoice(): C1.4
+}
+cl_05 = CL.05 Customer message {
+  +AT.05.01 kind: Enum:EN.message_kind
+  +AT.05.02 sent_at: Timestamp
+  ---
+  +OP.05.01 Send a customer message(): C1.5
+}
+cl_02 "*" --> "1" cl_01 : AS.01 customer
+cl_03 "*" --> "1" cl_02 : AS.02 booking
+cl_04 "*" --> "1" cl_03 : AS.03 repair
+cl_05 "*" --> "1" cl_01 : AS.04 customer
+cl_05 "*" --> "0..1" cl_02 : AS.05 booking

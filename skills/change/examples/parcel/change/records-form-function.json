@@ -1,0 +1,242 @@
+[
+  {
+    "id": "INV.F.3.3",
+    "action": "add",
+    "kind": "function",
+    "up": [
+      "F.3.3"
+    ],
+    "body": {
+      "name": "Divert the parcel to a pickup point",
+      "uncertainty": "yellow",
+      "source_uc": "UC04"
+    }
+  },
+  {
+    "id": "MAP.F.3.3.FR.04",
+    "action": "add",
+    "kind": "concept_cell",
+    "up": [
+      "F.3.3",
+      "FR-0008"
+    ],
+    "body": {
+      "function_id": "F.3.3",
+      "form_id": "FR.04",
+      "relation": "primary",
+      "basis": "The handheld app lets the courier divert the parcel and shows the pickup point the recipient chose."
+    }
+  },
+  {
+    "id": "SCORE.F.3.3.FR.04",
+    "action": "add",
+    "kind": "scored_cell",
+    "up": [
+      "F.3.3",
+      "FR-0008"
+    ],
+    "body": {
+      "function_id": "F.3.3",
+      "form_id": "FR.04",
+      "concept_quality": {
+        "specificity": 0.8,
+        "coupling": 0.4,
+        "Q": 0.48,
+        "math_derivation_v2": {
+          "formula": "Q = specificity * (1 - coupling)",
+          "citations": [
+            {
+              "source": "Stevens1974",
+              "locator": "section on coupling",
+              "formula_ref": "specificity times one minus coupling"
+            },
+            {
+              "source": "Bass2021",
+              "locator": "section on coupling",
+              "formula_ref": "specificity times one minus coupling"
+            }
+          ],
+          "engine": "NFREngineInterpreter"
+        }
+      }
+    }
+  },
+  {
+    "id": "MAP.F.3.3.FR.06",
+    "action": "add",
+    "kind": "concept_cell",
+    "up": [
+      "F.3.3",
+      "FR-0008"
+    ],
+    "body": {
+      "function_id": "F.3.3",
+      "form_id": "FR.06",
+      "relation": "secondary",
+      "basis": "The parcel database stores the chosen pickup point on the parcel record."
+    }
+  },
+  {
+    "id": "SCORE.F.3.3.FR.06",
+    "action": "add",
+    "kind": "scored_cell",
+    "up": [
+      "F.3.3",
+      "FR-0008"
+    ],
+    "body": {
+      "function_id": "F.3.3",
+      "form_id": "FR.06",
+      "concept_quality": {
+        "specificity": 0.5,
+        "coupling": 0.5,
+        "Q": 0.25,
+        "math_derivation_v2": {
+          "formula": "Q = specificity * (1 - coupling)",
+          "citations": [
+            {
+              "source": "Stevens1974",
+              "locator": "section on coupling",
+              "formula_ref": "specificity times one minus coupling"
+            },
+            {
+              "source": "Bass2021",
+              "locator": "section on coupling",
+              "formula_ref": "specificity times one minus coupling"
+            }
+          ],
+          "engine": "NFREngineInterpreter"
+        }
+      }
+    }
+  },
+  {
+    "id": "FR.06",
+    "action": "revise",
+    "kind": "form",
+    "up": [
+      "F.3.3",
+      "FR-0008"
+    ],
+    "body": {
+      "name": "Parcel database",
+      "kind": "store",
+      "description": "Holds each parcel record, its route, its proof of delivery and its invoice line.",
+      "realizes_functions": [
+        "F.1.1",
+        "F.1.2",
+        "F.2.1",
+        "F.2.2",
+        "F.3.1",
+        "F.3.2",
+        "F.4.1",
+        "F.3.3"
+      ],
+      "class": "persistence",
+      "parts": [],
+      "flow_refs": []
+    }
+  },
+  {
+    "id": "OP.F.3.3.Parcel.divert",
+    "action": "add",
+    "kind": "operand_entry",
+    "up": [
+      "F.3.3"
+    ],
+    "body": {
+      "function_id": "F.3.3",
+      "operand": "Parcel",
+      "process": "divert"
+    }
+  },
+  {
+    "id": "FR.04",
+    "action": "revise",
+    "kind": "form",
+    "up": [
+      "F.3.3",
+      "FR-0008"
+    ],
+    "body": {
+      "name": "Courier handheld app",
+      "kind": "ui",
+      "description": "App on the courier's handheld that guides each delivery and takes the signature.",
+      "realizes_functions": [
+        "F.3",
+        "F.3.1",
+        "F.3.2",
+        "F.3.3"
+      ],
+      "class": "interface",
+      "parts": [],
+      "flow_refs": [
+        "DE.02",
+        "DE.03",
+        "DE.06"
+      ]
+    }
+  },
+  {
+    "id": "ALC.FR-0008",
+    "action": "add",
+    "kind": "allocation",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {
+      "kind": "functional",
+      "statement": "The system shall divert a parcel to the pickup point the recipient chose after one failed delivery attempt.",
+      "functions": [
+        "F.3.3"
+      ],
+      "primary_form": "FR.04",
+      "participating_forms": [
+        "FR.06"
+      ]
+    }
+  },
+  {
+    "id": "ALC.NFR-010",
+    "action": "add",
+    "kind": "allocation",
+    "up": [
+      "NFR-010",
+      "F.3.3"
+    ],
+    "body": {
+      "kind": "nonfunctional",
+      "statement": "The system shall send the pickup point the hold request for a diverted parcel within PICKUP_HOLD_MINUTES of the failed delivery attempt.",
+      "functions": [
+        "F.3.3"
+      ],
+      "primary_form": "FR.04",
+      "participating_forms": [
+        "FR.06"
+      ]
+    }
+  },
+  {
+    "id": "ALC.NFR-011",
+    "action": "add",
+    "kind": "allocation",
+    "up": [
+      "NFR-011",
+      "F.3.2",
+      "F.3.3"
+    ],
+    "body": {
+      "kind": "nonfunctional",
+      "statement": "The system shall store each collection record within COLLECTION_STORE_MINUTES of the report from the pickup point.",
+      "functions": [
+        "F.3.2",
+        "F.3.3"
+      ],
+      "primary_form": "FR.06",
+      "participating_forms": [
+        "FR.04"
+      ]
+    }
+  }
+]

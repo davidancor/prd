@@ -1,0 +1,196 @@
+{
+ "_schema": "module-1.phase-2-5-data-flows.v1",
+ "_output_path": "inputs/built/data-flows-v1.json",
+ "_upstream_refs": {
+  "scope_tree": "pending",
+  "context_diagram": "pending"
+ },
+ "produced_at": "2026-11-30T15:46:16+00:00",
+ "produced_by": "test",
+ "system_name": "Fixture system",
+ "entries": [
+  {
+   "id": "DE.01",
+   "name": "Goals",
+   "description": "Goals moves",
+   "source": "EXT.01",
+   "sink": "P.1",
+   "payload_shape": {
+    "name": "Goals",
+    "fields": [
+     {
+      "name": "metric",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": false,
+   "encryption_in_transit_required": true,
+   "pii_class": "none",
+   "notes": "{\"use_cases\": [\"1\"], \"store\": \"Postgres\", \"flow_class\": \"user_facing_sync\", \"reads\": [], \"writes\": [\"goals\"], \"p95_steps_ms\": [{\"step\": \"client to the gateway\", \"ms\": 200, \"tag\": \"MEASURED log, p95 of 20 requests\"}, {\"step\": \"handler\", \"ms\": 50, \"tag\": \"ESTIMATE: one in-memory check\"}], \"p95_chain_ms\": 250}"
+  },
+  {
+   "id": "DE.02",
+   "name": "Goal rows",
+   "description": "Goal rows moves",
+   "source": "P.1",
+   "sink": "P.2",
+   "payload_shape": {
+    "name": "Goalrows",
+    "fields": [
+     {
+      "name": "metric",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": false,
+   "encryption_in_transit_required": true,
+   "pii_class": "none",
+   "notes": "{\"use_cases\": [\"1\"], \"store\": \"Postgres\", \"flow_class\": \"background_async\", \"reads\": [\"goals\"], \"writes\": []}"
+  },
+  {
+   "id": "DE.03",
+   "name": "Draft",
+   "description": "Draft moves",
+   "source": "P.2",
+   "sink": "P.1",
+   "payload_shape": {
+    "name": "Draft",
+    "fields": [
+     {
+      "name": "metric",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": false,
+   "encryption_in_transit_required": true,
+   "pii_class": "none",
+   "notes": "{\"use_cases\": [\"2\"], \"store\": \"Postgres\", \"flow_class\": \"background_async\", \"reads\": [], \"writes\": [\"drafts\"]}"
+  },
+  {
+   "id": "DE.04",
+   "name": "Draft view",
+   "description": "Draft view moves",
+   "source": "P.1",
+   "sink": "EXT.01",
+   "payload_shape": {
+    "name": "Draftview",
+    "fields": [
+     {
+      "name": "metric",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": false,
+   "encryption_in_transit_required": true,
+   "pii_class": "none",
+   "notes": "{\"use_cases\": [\"2\"], \"store\": \"Postgres\", \"flow_class\": \"user_facing_sync\", \"reads\": [\"drafts\"], \"writes\": [], \"p95_steps_ms\": [{\"step\": \"client to the gateway\", \"ms\": 200, \"tag\": \"MEASURED log, p95 of 20 requests\"}, {\"step\": \"handler\", \"ms\": 50, \"tag\": \"ESTIMATE: one in-memory check\"}], \"p95_chain_ms\": 250}"
+  },
+  {
+   "id": "DE.05",
+   "name": "Mail",
+   "description": "Mail moves",
+   "source": "P.1",
+   "sink": "EXT.02",
+   "payload_shape": {
+    "name": "Mail",
+    "fields": [
+     {
+      "name": "metric",
+      "type": "string",
+      "optional": false
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "optional": true
+     }
+    ]
+   },
+   "criticality": "high",
+   "encryption_at_rest_required": false,
+   "encryption_in_transit_required": true,
+   "pii_class": "none",
+   "notes": "{\"use_cases\": [\"2\"], \"store\": \"Postgres\", \"flow_class\": \"background_async\", \"reads\": [], \"writes\": []}"
+  }
+ ],
+ "coverage_notes": [
+  "5 flows, 2 processes, 2 externals.",
+  "Use cases covered: 2 of 2.",
+  "Trace, goal to rows: DE.01 > DE.02",
+  "Trace, draft to view: DE.03 > DE.04"
+ ],
+ "flow_classifications": {
+  "DE.01": "user_facing_sync",
+  "DE.02": "background_async",
+  "DE.03": "background_async",
+  "DE.04": "user_facing_sync",
+  "DE.05": "background_async"
+ },
+ "data_element_assignments": {
+  "DE.01": {
+   "store": "Postgres",
+   "writer": "EXT.01",
+   "reader": "P.1"
+  },
+  "DE.02": {
+   "store": "Postgres",
+   "writer": "P.1",
+   "reader": "P.2"
+  },
+  "DE.03": {
+   "store": "Postgres",
+   "writer": "P.2",
+   "reader": "P.1"
+  },
+  "DE.04": {
+   "store": "Postgres",
+   "writer": "P.1",
+   "reader": "EXT.01"
+  },
+  "DE.05": {
+   "store": "Postgres",
+   "writer": "P.1",
+   "reader": "EXT.02"
+  }
+ },
+ "processes": {
+  "P.1": "Gateway",
+  "P.2": "Agent"
+ },
+ "externals": {
+  "EXT.01": "Owner",
+  "EXT.02": "Mail system"
+ }
+}

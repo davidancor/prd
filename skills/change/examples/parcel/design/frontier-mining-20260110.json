@@ -1,0 +1,66 @@
+{
+  "_schema": "module-4.frontier-mining.v1",
+  "_output_path": "frontier-mining-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 16,
+    "phase_slug": "frontier-mining",
+    "phase_name": "frontier mining",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "written by hand for the parcel example"
+  },
+  "schema_version": "frontier_mining.v1",
+  "rows": [
+    {
+      "alternative_id": "A",
+      "dominated_by": [],
+      "on_frontier": true
+    },
+    {
+      "alternative_id": "B",
+      "dominated_by": [
+        "A"
+      ],
+      "on_frontier": false,
+      "pruning_reason": "A is at least as good on every criterion and better on one."
+    },
+    {
+      "alternative_id": "C",
+      "dominated_by": [],
+      "on_frontier": true
+    },
+    {
+      "alternative_id": "D",
+      "dominated_by": [
+        "A",
+        "B"
+      ],
+      "on_frontier": false,
+      "pruning_reason": "A and B are at least as good on every criterion and better on one."
+    },
+    {
+      "alternative_id": "E",
+      "dominated_by": [
+        "A",
+        "C"
+      ],
+      "on_frontier": false,
+      "pruning_reason": "A and C are at least as good on every criterion and better on one."
+    },
+    {
+      "alternative_id": "F",
+      "dominated_by": [
+        "A",
+        "B",
+        "C",
+        "E"
+      ],
+      "on_frontier": false,
+      "pruning_reason": "A, B, C and E are at least as good on every criterion and better on one."
+    }
+  ]
+}

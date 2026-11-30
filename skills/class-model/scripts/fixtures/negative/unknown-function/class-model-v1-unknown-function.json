@@ -1,0 +1,779 @@
+{
+ "_schema": "prd.class-model.v1",
+ "produced_by": "skills/class-model/scripts/class_model.py build",
+ "produced_at": "20261117T000000Z",
+ "requested_by": "The shop owner: a class model of the booking, repair and invoice records.",
+ "spec_sha256": "b4099f40a3a2fc6a4b4c613c398e687d56725fbe4904be938d026252cb6d52e8",
+ "upstream": {
+  "data-flows": "322b2c60c48100442f9d3762d4c780732fdba40af5ca5f4e6b34b5a6f157effa",
+  "decomposition": "bedf24d740835352bcc8386891a23c702be85de02a889cc40d85c88061b287e9",
+  "ffbd": "eadb2e8fcc00f69b10eeb3eee5afd9adec345ad2098db870d3fdd885da26a24c",
+  "use-cases": "83ab97e9883bd616c4fef78ecc398b8ea1bc859bdb802b3938ef9a53b1db4225",
+  "use-case-behavior": "cb05581eb8e72973137a848371f4174400fda8cd28a9c0d2dede78ff8b4fbb7e"
+ },
+ "built_inventory": {
+  "sha256": "d9a51c6ece5cd21a4d3fb82754ddf01d0b839485a96def46e8eac2a14efbb00f",
+  "head": "0000000"
+ },
+ "domain_types": [
+  "Identifier",
+  "Text",
+  "Email",
+  "Integer",
+  "Number",
+  "Money",
+  "Currency",
+  "Date",
+  "Timestamp",
+  "Boolean",
+  "Url"
+ ],
+ "ref_classes": {},
+ "classes": [
+  {
+   "id": "CL.01",
+   "name": "Customer",
+   "name_source": "record customers",
+   "definition": "A person who brings a bike to the shop.",
+   "kind": "entity",
+   "identity": "One per email address.",
+   "lifecycle": "Created by the first booking.",
+   "status": "built",
+   "built_tables": [
+    "customers"
+   ],
+   "records": [
+    "customers"
+   ],
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": {
+    "writes": [
+     "DE.02"
+    ],
+    "reads": [
+     "DE.08"
+    ]
+   },
+   "functions": [
+    "C1.1"
+   ],
+   "attributes": [
+    {
+     "id": "AT.01.01",
+     "name": "name",
+     "domain_type": "Text",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.02"
+     ],
+     "pii_class": "direct",
+     "built_column": "customers.name",
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.01.02",
+     "name": "email",
+     "domain_type": "Email",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.02"
+     ],
+     "pii_class": "direct",
+     "built_column": "customers.email",
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [],
+   "operations": [],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.02",
+   "name": "Booking",
+   "name_source": "record bookings",
+   "definition": "A request to repair one bike on a wanted day.",
+   "kind": "entity",
+   "identity": "One per booking request.",
+   "lifecycle": "Taken, then repaired.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "bookings"
+   ],
+   "use_cases": [
+    "UC01",
+    "UC02"
+   ],
+   "flows": {
+    "writes": [
+     "DE.01"
+    ],
+    "reads": [
+     "DE.03"
+    ]
+   },
+   "functions": [
+    "C1.1"
+   ],
+   "attributes": [
+    {
+     "id": "AT.02.01",
+     "name": "bike_model",
+     "domain_type": "Text",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.01"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.02.02",
+     "name": "wanted_on",
+     "domain_type": "Date",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.01"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.02.03",
+     "name": "problem",
+     "domain_type": "Text",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.01"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [],
+   "operations": [
+    {
+     "id": "OP.02.01",
+     "name": "Book the repair",
+     "function": "C1.1",
+     "function_name": "Take the booking",
+     "writes": [
+      "DE.01"
+     ],
+     "other_classes": [
+      {
+       "class": "CL.01",
+       "writes": [
+        "DE.02"
+       ]
+      },
+      {
+       "class": "CL.05",
+       "writes": [
+        "DE.12"
+       ]
+      }
+     ],
+     "reads": [],
+     "use_cases": [
+      "UC01"
+     ],
+     "precondition": "The shop has a free repair slot.",
+     "postcondition": "The customer has a booking for one bike.",
+     "behavior": "b-uc01",
+     "estimate": []
+    }
+   ],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.03",
+   "name": "Repair",
+   "name_source": "record repairs",
+   "definition": "The work a mechanic did on the bike of one booking.",
+   "kind": "event",
+   "identity": "One per booking.",
+   "lifecycle": "Recorded once when the work ends.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "repairs"
+   ],
+   "use_cases": [
+    "UC02"
+   ],
+   "flows": {
+    "writes": [
+     "DE.04"
+    ],
+    "reads": [
+     "DE.05"
+    ]
+   },
+   "functions": [
+    "C1.3"
+   ],
+   "attributes": [
+    {
+     "id": "AT.03.01",
+     "name": "work_done",
+     "domain_type": "Text",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.04"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.03.02",
+     "name": "labour_minutes",
+     "domain_type": "Integer",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.04"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [],
+   "operations": [
+    {
+     "id": "OP.03.01",
+     "name": "Record the repair work",
+     "function": "C1.9",
+     "function_name": "Record the repair",
+     "writes": [
+      "DE.04"
+     ],
+     "other_classes": [],
+     "reads": [
+      "DE.05"
+     ],
+     "use_cases": [
+      "UC02"
+     ],
+     "precondition": "The bike of a booking is in the shop.",
+     "postcondition": "The repair work is recorded and the customer is told.",
+     "behavior": "b-uc02",
+     "estimate": []
+    }
+   ],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.04",
+   "name": "Invoice",
+   "name_source": "record invoices",
+   "definition": "The amount a customer owes for one repair.",
+   "kind": "entity",
+   "identity": "One per repair.",
+   "lifecycle": "Issued open, then paid.",
+   "status": "partly built",
+   "built_tables": [
+    "invoices"
+   ],
+   "records": [
+    "invoices"
+   ],
+   "use_cases": [
+    "UC03"
+   ],
+   "flows": {
+    "writes": [
+     "DE.06"
+    ],
+    "reads": [
+     "DE.07"
+    ]
+   },
+   "functions": [
+    "C1.4"
+   ],
+   "attributes": [
+    {
+     "id": "AT.04.01",
+     "name": "amount",
+     "domain_type": "Money",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.06"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.04.02",
+     "name": "currency",
+     "domain_type": "Currency",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.06"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.04.03",
+     "name": "issued_at",
+     "domain_type": "Timestamp",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.06"
+     ],
+     "pii_class": "none",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.04.04",
+     "name": "state",
+     "domain_type": "Enum:EN.invoice_state",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [],
+     "pii_class": null,
+     "built_column": "invoices.state",
+     "rule": null,
+     "source": null,
+     "estimate": [
+      "pii_class"
+     ]
+    }
+   ],
+   "content_kinds": [],
+   "operations": [
+    {
+     "id": "OP.04.01",
+     "name": "Issue the invoice",
+     "function": "C1.4",
+     "function_name": "Issue the invoice",
+     "writes": [
+      "DE.06"
+     ],
+     "other_classes": [],
+     "reads": [
+      "DE.07"
+     ],
+     "use_cases": [
+      "UC03"
+     ],
+     "precondition": "The repair is done.",
+     "postcondition": "The invoice is paid or a reminder is sent.",
+     "behavior": "b-uc03",
+     "estimate": []
+    }
+   ],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.05",
+   "name": "Customer message",
+   "name_source": "record messages",
+   "definition": "A notice the shop sends to a customer about a bike or a bill.",
+   "kind": "event",
+   "identity": "One per sent message.",
+   "lifecycle": "Written once when sent.",
+   "status": "built",
+   "built_tables": [
+    "messages"
+   ],
+   "records": [
+    "messages"
+   ],
+   "use_cases": [
+    "UC01",
+    "UC02",
+    "UC03"
+   ],
+   "flows": {
+    "writes": [
+     "DE.09",
+     "DE.10",
+     "DE.12"
+    ],
+    "reads": [
+     "DE.11"
+    ]
+   },
+   "functions": [
+    "C1.1",
+    "C1.5"
+   ],
+   "attributes": [
+    {
+     "id": "AT.05.01",
+     "name": "kind",
+     "domain_type": "Enum:EN.message_kind",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [],
+     "pii_class": "none",
+     "built_column": "messages.kind",
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.05.02",
+     "name": "sent_at",
+     "domain_type": "Timestamp",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [],
+     "pii_class": "none",
+     "built_column": "messages.sent_at",
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [
+    {
+     "kind": "pickup_notice",
+     "from_flow": "DE.09",
+     "value_object": "PickupNotice",
+     "fields": [
+      {
+       "name": "customer_ref",
+       "type": "ref<customers>",
+       "optional": false
+      },
+      {
+       "name": "ready_on",
+       "type": "date",
+       "optional": false
+      }
+     ]
+    },
+    {
+     "kind": "payment_reminder",
+     "from_flow": "DE.10",
+     "value_object": "PaymentReminder",
+     "fields": [
+      {
+       "name": "customer_ref",
+       "type": "ref<customers>",
+       "optional": false
+      },
+      {
+       "name": "due_on",
+       "type": "date",
+       "optional": false
+      },
+      {
+       "name": "amount",
+       "type": "number",
+       "optional": false
+      }
+     ]
+    },
+    {
+     "kind": "booking_confirmation",
+     "from_flow": "DE.12",
+     "value_object": "BookingConfirmation",
+     "fields": [
+      {
+       "name": "customer_ref",
+       "type": "ref<customers>",
+       "optional": false
+      },
+      {
+       "name": "booking_ref",
+       "type": "ref<bookings>",
+       "optional": false
+      },
+      {
+       "name": "wanted_on",
+       "type": "date",
+       "optional": false
+      }
+     ]
+    }
+   ],
+   "operations": [
+    {
+     "id": "OP.05.01",
+     "name": "Send a customer message",
+     "function": "C1.5",
+     "function_name": "Send customer messages",
+     "writes": [
+      "DE.09",
+      "DE.10"
+     ],
+     "other_classes": [],
+     "reads": [
+      "DE.11"
+     ],
+     "use_cases": [
+      "UC02",
+      "UC03"
+     ],
+     "precondition": "The bike of a booking is in the shop.",
+     "postcondition": "The repair work is recorded and the customer is told.",
+     "behavior": "b-uc02",
+     "estimate": []
+    }
+   ],
+   "open_writer_flows": [],
+   "design_gap": null
+  }
+ ],
+ "associations": [
+  {
+   "id": "AS.01",
+   "from": "CL.02",
+   "to": "CL.01",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "customer"
+   ],
+   "flows": [
+    "DE.01#customer_ref"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "UC01"
+   ],
+   "source": null,
+   "distinct_reason": null
+  },
+  {
+   "id": "AS.02",
+   "from": "CL.03",
+   "to": "CL.02",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "booking"
+   ],
+   "flows": [
+    "DE.04#booking_ref"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "UC02"
+   ],
+   "source": null,
+   "distinct_reason": null
+  },
+  {
+   "id": "AS.03",
+   "from": "CL.04",
+   "to": "CL.03",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "repair"
+   ],
+   "flows": [
+    "DE.06#repair_ref"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "UC03"
+   ],
+   "source": null,
+   "distinct_reason": null
+  },
+  {
+   "id": "AS.04",
+   "from": "CL.05",
+   "to": "CL.01",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "customer"
+   ],
+   "flows": [
+    "DE.09#customer_ref",
+    "DE.10#customer_ref",
+    "DE.12#customer_ref"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "UC01",
+    "UC02",
+    "UC03"
+   ],
+   "source": null,
+   "distinct_reason": null
+  },
+  {
+   "id": "AS.05",
+   "from": "CL.05",
+   "to": "CL.02",
+   "from_mult": "*",
+   "to_mult": "0..1",
+   "kind": "association",
+   "roles": [
+    "booking"
+   ],
+   "flows": [
+    "DE.12#booking_ref"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "UC01"
+   ],
+   "source": null,
+   "distinct_reason": null
+  }
+ ],
+ "enums": [
+  {
+   "id": "EN.invoice_state",
+   "owner": "CL.04",
+   "values": [
+    "open",
+    "paid"
+   ],
+   "flows": [],
+   "built_column": "invoices.state",
+   "source": "built check of invoices.state"
+  },
+  {
+   "id": "EN.message_kind",
+   "owner": "CL.05",
+   "values": [
+    "booking_confirmation",
+    "payment_reminder",
+    "pickup_notice"
+   ],
+   "flows": [
+    "DE.09",
+    "DE.10",
+    "DE.12"
+   ],
+   "built_column": "messages.kind",
+   "source": "the content kinds of Customer message"
+  }
+ ],
+ "value_objects": [
+  {
+   "id": "VO.01",
+   "name": "pickup_notice content",
+   "owner": "CL.05",
+   "fields": [
+    "customer_ref",
+    "ready_on"
+   ],
+   "flows": [
+    "DE.09"
+   ],
+   "built_column": null,
+   "open": null,
+   "rule": null
+  },
+  {
+   "id": "VO.02",
+   "name": "payment_reminder content",
+   "owner": "CL.05",
+   "fields": [
+    "customer_ref",
+    "due_on",
+    "amount"
+   ],
+   "flows": [
+    "DE.10"
+   ],
+   "built_column": null,
+   "open": null,
+   "rule": null
+  },
+  {
+   "id": "VO.03",
+   "name": "booking_confirmation content",
+   "owner": "CL.05",
+   "fields": [
+    "customer_ref",
+    "booking_ref",
+    "wanted_on"
+   ],
+   "flows": [
+    "DE.12"
+   ],
+   "built_column": null,
+   "open": null,
+   "rule": null
+  }
+ ],
+ "naming_rules": [{"id": "NR.01", "rule": "A money attribute sits beside a currency attribute in the same class.", "flows": ["DE.06"], "use_cases": [], "built_columns": [], "source": null, "estimate": []}, {"id": "NR.02", "rule": "An association role names the other end. It never ends in _ref or _id.", "flows": [], "use_cases": [], "built_columns": [], "source": null, "estimate": ["cite"]}],
+ "vocabulary": [
+  {
+   "id": "WD.01",
+   "word": "Slot",
+   "meaning": "A time the shop can take one bike.",
+   "rejected_meanings": [
+    "Appointment"
+   ],
+   "basis": "The precondition of the booking use case.",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": []
+  }
+ ]
+}

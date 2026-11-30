@@ -1,0 +1,31 @@
+{
+ "_schema": "prd.change-request.v1",
+ "id": "CR-1",
+ "title": "Pickup point: a recipient who is not home collects the parcel at a pickup point",
+ "date": "2026-01-12",
+ "words": [
+  {"quote": "Let a recipient collect the parcel at a pickup point when nobody is home.", "date": "2026-01-12", "source": "Pilot owner, design review with the parcel team"}
+ ],
+ "design_calls": [
+  {"id": "CR-1.a", "call": "The context diagram gains the external PICKUP POINT with two interactions: a parcel for pickup and a collection record.", "basis": "The owner words name the pickup point. CTX.R08 wants kebab-case IDs and CTX.R21 wants upper-case names."},
+  {"id": "CR-1.b", "call": "UC04 extends UC02, and the Pickup point is its secondary actor. Its priority is should.", "basis": "UC.R44 needs every external to act in a use case. UC.R46 needs a priority with a rationale."},
+  {"id": "CR-1.c", "call": "Use case records keep the IDs uc-01 to uc-04, and the behavior record keeps UC04.", "basis": "UC.R19 wants uc-NN record IDs. The behaviors merge target and UCB.R10 want UCNN."},
+  {"id": "CR-1.d", "call": "Data flow ends are the processes P.1 to P.4, not the leaf functions. DE.20 runs from P.3 to EXT.03 and DE.21 from EXT.03 to P.3.", "basis": "DF.D2 forbids a process ID of the form F.N. The decomposition owns each flow by a leaf function."},
+  {"id": "CR-1.e", "call": "DE.20 reads no parcels record.", "basis": "n2.py numbers interfaces by group pair, so a new cell would renumber every later interface and move the fmea targets."},
+  {"id": "CR-1.f", "call": "C3.2 and F.3.2 are revised to take DE.21, the collection record, as an input.", "basis": "The spine sends DE.21 to F.3.2, Record proof of delivery."},
+  {"id": "CR-1.g", "call": "The decomposition plane, the n2 chart, the n2 spec and the fmea spec are regenerated from the merged copies and registered with delta.py --regenerated.", "basis": "These files hold upstream hashes and derived measures, and no record can change those fields. See change-format.md, Regenerated artifact."},
+  {"id": "CR-1.h", "call": "The n2 stage answers with the effect record EFF.n2.CR-1 and the regenerated chart, which adds the boundary rows EXT-05 and EXT-06.", "basis": "The chart pins the hashes of its upstream files, so n2.py writes it again from the merged copies. The effect record cites every record the chart reads, so the new rows trace to CR-1."},
+  {"id": "CR-1.i", "call": "FMEA adds FM.18 for EXT-05 and FM.19 for EXT-06 beside FM.17, and the review REV.02.", "basis": "FMEA.K3 and FMEA.R087 need a rated row for each new boundary row. REV.02 keeps FMEA.K11 from rising."},
+  {"id": "CR-1.j", "call": "Requirements add NFR-010 for DE.20 and NFR-011 for DE.21, with the constants PAR-012 and PAR-013.", "basis": "REQ.R114 needs an NFR for each flow that carries personal data. REQ.R152 keeps numbers out of requirement texts."},
+  {"id": "CR-1.k", "call": "F.3.3 maps to the courier handheld app FR.04 and to the parcel database FR.06, which stores the chosen pickup point.", "basis": "FF.R032, FF.R051 and FF.R057 need the function in the inventory, on a form and in a scored cell."},
+  {"id": "CR-1.l", "call": "DN.05 Pickup point network compares partner shops with own lockers. EDGE-4 says it informs DN.03, the routing decision. No alternative is chosen.", "basis": "Own lockers score 0.72 and partner shops 0.64. No owner ruling chose one, and pickup points are stops on the daily route."},
+  {"id": "CR-1.m", "call": "DNRA.CR-1 adds F.3.3 to the functions of NFR-004, not to a new row for FR-0008.", "basis": "The set_field merge target only patches an element that exists."},
+  {"id": "CR-1.n", "call": "TRI.DEC-005 places DN.05 in quadrant q4 with decide order 5.", "basis": "The two options differ by 0.08 in utility, and the pilot sends few parcels to a pickup point."},
+  {"id": "CR-1.o", "call": "PC.05 enters the House of Quality with weight 0.20. PC.01 to PC.04 are rebalanced to 0.30, 0.20, 0.20 and 0.10.", "basis": "The weights must sum to 1. The new weights are the team's judgment, not a survey."},
+  {"id": "CR-1.p", "call": "The handoff records take the IDs ASG.<id>, kind slice_assignment, and all go to slice S2.", "basis": "T6 refuses an ID that appears twice in a change, so the handoff cannot reuse FR-0008 or FM.17."},
+  {"id": "CR-1.q", "call": "The slice 2 addendum is a new file, change/slice-2-addendum-CR-1.md. Slice 2 itself is not edited.", "basis": "change-format.md, Stages with no owning skill yet."},
+  {"id": "CR-1.r", "call": "The handoff record ASG.HOQ.CR-1 assigns TRI.DEC-005 and the 18 House of Quality records to slice S2.", "basis": "T3 needs each record to reach a slice plan. No other downstream record cites them."}
+ ],
+ "entry_stages": ["context-diagram", "use-cases"],
+ "status": "open"
+}

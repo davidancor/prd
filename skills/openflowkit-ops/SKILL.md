@@ -1,0 +1,105 @@
+---
+name: openflowkit-ops
+description: Choose and operate the diagram viewer for stage JSON. OpenFlowKit is the default. The other choices are Mermaid, PlantUML, Draw.io, Excalidraw, a custom command or none. Preserve record IDs, source hashes and canvas ownership.
+license: MIT
+compatibility: A diagram viewer is optional. Only OpenFlowKit uses Node and npx, or its MCP server for live editing.
+metadata:
+  author: David Ancor
+  version: "0.14.0"
+---
+
+# Diagram viewers
+
+OpenFlowKit is the default diagram viewer.
+Before creating a drawing, read `plans/system-design/prd-settings.json`. If it is missing, ask the user which viewer they use, or tell them to run `scripts/onboard.py`.
+Design JSON, record checks and traceability do not require a diagram viewer.
+The Parcel runner accepts `--no-draw` to skip its rendering commands.
+
+## The seven viewers
+
+| `viewer` value | File the user opens | Needs |
+|---|---|---|
+| `openflowkit` | The `.openflow.json` scene | Python. Node and `npx` for the OpenFlowKit CLI path. An MCP server for live editing. |
+| `mermaid` | `.mmd` beside the scene | Python |
+| `plantuml` | `.puml` beside the scene | Python |
+| `drawio` | `.drawio` beside the scene | Python |
+| `excalidraw` | `.excalidraw` beside the scene | Python |
+| `custom` | `.out` beside the scene | The command in `custom_command` |
+| `none` | No viewer file | Python |
+
+With `none`, the user skips `draw`. If `draw` runs anyway, it builds the scene and writes no viewer file, so the gate still passes.
+
+## Set the choice
+
+The first one that is set is used.
+
+1. The `draw` flag `--viewer <name>`.
+2. The environment variable `PRD_VIEWER`.
+3. `plans/system-design/prd-settings.json`, found in the current folder or the nearest parent folder that holds it. `scripts/onboard.py` writes it.
+4. `openflowkit`.
+
+The file looks like this:
+
+```json
+{"version": 1, "viewer": "openflowkit", "mode": "new", "custom_command": null}
+```
+
+`viewer` is one of the seven values above. `mode` is `new` or `existing`, the answer to the second onboarding question.
+
+## Custom command
+
+`custom_command` is read only when `viewer` is `custom`. The command reads the neutral graph JSON on stdin and writes the file named by its first argument. The file name ends in `.out`.
+
+## Contract drawings
+
+Read `../change/references/stage-contract.md` before registering a drawing with a change.
+Keep canonical stage JSON as the data source and preserve its record IDs.
+Never infer a design change from an edited visual without recording that change in the stage data.
+
+Every stage `draw` writes a `.openflow.json` scene with `source_sha256` at the top level.
+The gate finds `<stage>-*.openflow.json` with a matching `source_sha256`. It never reads the viewer file.
+With viewer `openflowkit` and `npx` found, `scene_from_ofk` runs the OpenFlowKit CLI. Otherwise `diagram_adapters.py` builds the scene in Python.
+Any other viewer works with no Node. `draw` writes its native file beside the scene, and the user opens that file.
+An SVG or other view that is not the `.openflow.json` scene is not a registered gate drawing.
+Use `stage_contract.copy_sha256` for the source hash, never a renderer-specific serialization.
+
+## Other viewers in a stage
+
+The stage skills keep their OpenFlowKit steps (`whoami`, `create_diagram`, `openflow_save`) as the OpenFlowKit path.
+With another viewer, run the stage script `draw` with `--viewer <name>`. For stages 1 and 2, run `scripts/model-to-ofk.py --viewer <name> --out-dir <dir>`. Then open the written file.
+
+## OpenFlowKit file mode
+
+Use file mode when no live editor is needed.
+With viewer `openflowkit` and `npx` found, the built-in `draw` commands run `npx -y openflowkit validate` and `convert` without a paired browser.
+With MCP, call `openflow_create` or `openflow_open` and pass its `documentId` on each drawing call.
+Save with `openflow_save` under a new timestamped name.
+A call without `documentId` can target the paired live canvas, so always specify the intended document.
+
+## OpenFlowKit live mode
+
+Configure the MCP server using the selected client's supported configuration.
+The server reads `OPENFLOWKIT_BRIDGE_PORT` and `OPENFLOWKIT_BRIDGE_TOKEN` at startup.
+The browser and server must use the same port and token.
+Keep real tokens in local secret configuration, never in diagrams, reports or shared commands.
+
+| `whoami` state | Next step |
+|---|---|
+| `live-editor` with the expected editor | Confirm the document identity, then draw |
+| `shared` with `editorPaired: true` | Confirm shared canvas ownership before changing it |
+| `listening` without an editor | Pair an editor or use file mode |
+| `port-in-use` with a token refusal | Correct the local token configuration, then restart the server |
+| `port-in-use` without an expected server | Select a free port using the operating system's port inspection tool |
+
+One browser profile holds one paired canvas.
+For a second live canvas, use another browser profile and port.
+Do not select "Use this tab" in a profile that holds another worker's canvas.
+After pairing, draw one test shape and verify that the other canvas did not change.
+
+## Imports and verification
+
+Use the viewer's native file import for large diagrams.
+Browser automation upload limits belong to the selected client and are separate from the stage artifact format.
+Inspect the rendered labels, relationships and frame bounds before reporting a drawing complete.
+Save edits under a new timestamped name and verify source hashes before folding a change.
+An edited drawing must not silently replace an earlier artifact.

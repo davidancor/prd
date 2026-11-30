@@ -1,0 +1,9 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app. An interface names its ID under interface_id, an external interface under id.",
+  "interfaces": [
+    {"interface_id": "IF-1", "producer": "price import", "consumer": "stock service", "payload_name": "parsed prices", "protocol": "function call"}
+  ],
+  "external_interfaces": [
+    {"id": "EXT-1", "flow": "price list", "adapter_call": false}
+  ]
+}

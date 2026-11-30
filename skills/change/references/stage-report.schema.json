@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prd.stage-report.v1",
+  "title": "Stage check report",
+  "description": "Written by `<stage-script> check --copy <merged copy> --report <file>`. One entry per rule. Read by change/fold.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema", "stage", "script", "check_id", "copy", "change_records", "sources", "rules", "counts", "verdict"],
+  "properties": {
+    "_schema": {"const": "prd.stage-report.v1"},
+    "stage": {"type": "string", "minLength": 1, "description": "Stage id from change/stages.json."},
+    "script": {"type": "string", "minLength": 1, "description": "The owning script that wrote the report."},
+    "check_id": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64}|not-built)$",
+      "description": "sha256 of the owning script file, or `not-built`. fold.py compares counts only between reports with one check_id."
+    },
+    "copy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^([0-9a-f]{64})?$", "description": "sha256 of the RFC 8785 canonical JSON of the copy. Empty for a stage that is not built."}
+      }
+    },
+    "change_records": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Record IDs of the open change in this copy, from merge-provenance.json. Record rules judge only these."
+    },
+    "sources": {
+      "type": "array",
+      "description": "Files of the standard this check read, with the commit and hash they were pinned at.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "commit", "sha256"],
+        "properties": {"path": {"type": "string"}, "commit": {"type": "string"}, "sha256": {"type": "string"}}
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule_id", "guide_row", "class", "status", "evidence"],
+        "properties": {
+          "rule_id": {"type": "string", "minLength": 1, "description": "Stable ID, such as FMEA.R12."},
+          "guide_row": {"type": "string", "minLength": 1, "description": "The rule ID, the same text as rule_id. The c1v source line of a rule stays in private files."},
+          "class": {"enum": ["record", "stage"]},
+          "status": {"enum": ["pass", "fail"]},
+          "evidence": {"type": "array", "items": {"type": "string"}, "description": "Record IDs or JSON pointers that prove the status."},
+          "not_run": {"const": true, "description": "Present on a failing stage rule that could not be judged: another rule blocks it, or a project input is missing. The evidence is the reason. fold.py leaves such a rule out of the count comparison."}
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["record_failures", "stage_failures"],
+      "properties": {
+        "record_failures": {"type": "integer", "minimum": 0},
+        "stage_failures": {"type": "integer", "minimum": 0}
+      }
+    },
+    "verdict": {"enum": ["pass", "fail"]}
+  }
+}

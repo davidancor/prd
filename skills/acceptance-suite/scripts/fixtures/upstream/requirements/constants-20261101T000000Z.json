@@ -1,0 +1,10 @@
+{
+  "_about": "Hand-made fixture. A value is a number, a JSON string of an object, or unresolved.",
+  "parameters": [
+    {"id": "PAR-1", "name": "MAX_COGNITIVE_COMPLEXITY", "unit": "score", "value": 12, "requirement_ids": ["NFR-2"]},
+    {"id": "PAR-2", "name": "STOCK_REQUEST_TIMEOUT_MS", "unit": "ms", "value": "{\"read_ms\":800,\"write_ms\":2000}", "requirement_ids": ["NFR-4"]},
+    {"id": "PAR-3", "name": "COVERAGE_MIN_PERCENT", "unit": "percent", "value": "unresolved", "requirement_ids": []},
+    {"id": "PAR-4", "name": "PRE_COMMIT_CHECK_SECONDS", "unit": "s", "value": 5, "requirement_ids": ["NFR-2"]},
+    {"id": "PAR-5", "name": "MERGE_CHECK_MINUTES", "unit": "min", "value": 10, "requirement_ids": ["NFR-2"]}
+  ]
+}

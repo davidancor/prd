@@ -1,0 +1,100 @@
+[
+ {
+  "artifact": "use-case-behaviors-*.json",
+  "pointer": "/records",
+  "ids": "^(p|cr)\\d+-",
+  "_new": false,
+  "_record_id": "p<n>-<key> for a baseline source occurrence, cr<n>-uc<m> for a behavior a change adds. The element keeps the record ID in id. The body is the c1v UCBD item, which holds uc_id.",
+  "_example": {
+   "id": "cr51-uc04",
+   "action": "add",
+   "kind": "behavior",
+   "up": [
+    "CR-51",
+    "uc04"
+   ],
+   "body": {
+    "uc_id": "UC04",
+    "uc_name": "Edit a draft",
+    "actor": "Business Owner",
+    "trigger": "The owner opens a draft and chooses to edit it.",
+    "priority": "should",
+    "actor_goal": "The edit is saved as a new version of the draft.",
+    "preconditions": [
+     {
+      "clause": "The depot system exists."
+     }
+    ],
+    "postconditions": [
+     {
+      "clause": "The draft has a new saved version."
+     }
+    ],
+    "steps": [
+     {
+      "step_number": 1,
+      "actor": "actor",
+      "action": "Opens the draft and changes its text."
+     },
+     {
+      "step_number": 2,
+      "actor": "system",
+      "action": "The system shall save the change as a new version of the draft."
+     }
+    ],
+    "notes": [
+     "Scope: one owner, one client."
+    ]
+   }
+  }
+ },
+ {
+  "artifact": "use-case-behaviors-*.json",
+  "pointer": "/ucbds",
+  "id_key": "uc_id",
+  "ids": "^(UC\\d{2}|CC)$",
+  "_new": true,
+  "_record_id": "UC<nn> or CC, the uc_id of the behavior, in capitals. UC04 is the behavior of use case uc04. The element lands at /ucbds with uc_id filled from the record ID, so the body leaves uc_id out. No other stage has a target that matches these IDs.",
+  "_example": {
+   "id": "UC04",
+   "action": "add",
+   "kind": "behavior",
+   "up": [
+    "CR-51",
+    "uc04"
+   ],
+   "body": {
+    "uc_name": "Edit a draft",
+    "actor": "Business Owner",
+    "trigger": "The owner opens a draft and chooses to edit it.",
+    "priority": "should",
+    "actor_goal": "The edit is saved as a new version of the draft.",
+    "preconditions": [
+     {
+      "clause": "The depot system exists."
+     }
+    ],
+    "postconditions": [
+     {
+      "clause": "The draft has a new saved version."
+     }
+    ],
+    "steps": [
+     {
+      "step_number": 1,
+      "actor": "actor",
+      "action": "Opens the draft and changes its text."
+     },
+     {
+      "step_number": 2,
+      "actor": "system",
+      "action": "The system shall save the change as a new version of the draft."
+     }
+    ],
+    "notes": [
+     "Scope: one owner, one client."
+    ]
+   }
+  }
+ }
+]

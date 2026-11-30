@@ -1,0 +1,36 @@
+{
+ "_schema": "prd.n2-chart.v1",
+ "_about": "Hand-made fixture. Three function groups of the made-up plant nursery.",
+ "subsystems": [
+  {"id": "F.1", "name": "Take orders", "implements": ["C1.1", "C1.2", "C1.3"]},
+  {"id": "F.2", "name": "Keep stock", "implements": ["C2.1", "C2.2"]},
+  {"id": "F.3", "name": "Take payment", "implements": ["C3.1"]}
+ ],
+ "interfaces": [
+  {"id": "IF-01", "from": "F.2", "to": "F.1", "name": "stock count", "protocol": "Transport not specified.", "source_flow_ids": ["DE.04"]},
+  {"id": "IF-02", "from": "F.1", "to": "F.2", "name": "stock view", "protocol": "Transport not specified.", "source_flow_ids": ["DE.05"]},
+  {"id": "IF-03", "from": "F.3", "to": "F.1", "name": "order paid", "protocol": "Functional exchange. Transport not specified.", "source_flow_ids": []}
+ ],
+ "external_interfaces": [
+  {"id": "EXT-01", "subsystem": "F.1", "external_actor": "Customer", "direction": "inbound", "name": "Order request", "flow": "DE.01"},
+  {"id": "EXT-02", "subsystem": "F.1", "external_actor": "Customer", "direction": "inbound", "name": "Customer details", "flow": "DE.02"},
+  {"id": "EXT-03", "subsystem": "F.1", "external_actor": "Staff", "direction": "outbound", "name": "Order list", "flow": "DE.03"},
+  {"id": "EXT-04", "subsystem": "F.3", "external_actor": "Payment provider", "direction": "outbound", "name": "Payment request", "flow": "DE.06"},
+  {"id": "EXT-05", "subsystem": "F.3", "external_actor": "Payment provider", "direction": "inbound", "name": "Payment result", "flow": "DE.07"},
+  {"id": "EXT-06", "subsystem": "F.1", "external_actor": "Customer", "direction": "outbound", "name": "Plant list", "flow": "DE.08"},
+  {"id": "EXT-07", "subsystem": "F.2", "external_actor": "Staff", "direction": "inbound", "name": "Plant price change", "flow": "DE.09"},
+  {"id": "EXT-08", "subsystem": "F.2", "external_actor": "Staff", "direction": "outbound", "name": "Restock alert", "flow": "DE.10"}
+ ],
+ "flow_ledger": [
+  {"id": "DE.01", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-01"]},
+  {"id": "DE.02", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-02"]},
+  {"id": "DE.03", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-03"]},
+  {"id": "DE.04", "direct_cells": ["IF-01"], "candidate_cells": [], "boundary_rows": []},
+  {"id": "DE.05", "direct_cells": ["IF-02"], "candidate_cells": [], "boundary_rows": []},
+  {"id": "DE.06", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-04"]},
+  {"id": "DE.07", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-05"]},
+  {"id": "DE.08", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-06"]},
+  {"id": "DE.09", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-07"]},
+  {"id": "DE.10", "direct_cells": [], "candidate_cells": [], "boundary_rows": ["EXT-08"]}
+ ]
+}

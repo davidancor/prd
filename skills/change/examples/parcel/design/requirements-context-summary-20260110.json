@@ -1,0 +1,49 @@
+{
+  "_schema": "system_context_summary.v1",
+  "system_name": "Parcel service",
+  "system_description": "A parcel delivery pilot for one city. One depot accepts, sorts, delivers and bills parcels.",
+  "boundary": {
+    "the_system": "Parcel service",
+    "external_actors": [
+      {
+        "name": "Sender",
+        "type": "human"
+      },
+      {
+        "name": "Recipient",
+        "type": "human"
+      }
+    ]
+  },
+  "use_cases": [
+    {
+      "id": "UC01",
+      "name": "Send a parcel",
+      "source": "scope"
+    },
+    {
+      "id": "UC02",
+      "name": "Receive a parcel",
+      "source": "scope"
+    },
+    {
+      "id": "UC03",
+      "name": "Pay for deliveries",
+      "source": "scope"
+    }
+  ],
+  "scope_tree_functions": [
+    "print_label",
+    "check_address",
+    "assign_route",
+    "hold_damaged_parcel",
+    "send_delivery_notice",
+    "record_proof_of_delivery",
+    "invoice_sender"
+  ],
+  "hard_constraints": [
+    "One depot serves the pilot, ruling D-1.",
+    "The pilot covers one city.",
+    "Each delivery address is checked against the city address register."
+  ]
+}

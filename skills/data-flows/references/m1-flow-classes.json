@@ -1,0 +1,175 @@
+{
+  "version": "2.0.0",
+  "classes": {
+    "auth-pii": {
+      "inputs": [
+        { "name": "user_type", "source": "module-0/intake-discriminators" },
+        { "name": "data_sensitivity", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "auth_pii_path",
+            "if": {
+              "user_type_in": ["consumer_app", "enterprise_app"],
+              "data_sensitivity_in": ["pii", "phi", "pci"]
+            },
+            "value": "DF.AUTH.SENSITIVE",
+            "base_confidence": 0.95
+          },
+          {
+            "rule_id": "auth_internal",
+            "if": { "user_type": "internal_tool" },
+            "value": "DF.AUTH.INTERNAL",
+            "base_confidence": 0.92
+          },
+          {
+            "default": {
+              "rule_id": "auth_standard",
+              "value": "DF.AUTH.STANDARD",
+              "base_confidence": 0.9
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "regulatory_override", "delta": 0.05, "cap": 0.99 }, { "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9,
+      "fallback": {
+        "action": "surface_to_user",
+        "question_id": "Q.M1.DF.AUTH"
+      }
+    },
+    "content": {
+      "inputs": [
+        { "name": "data_sensitivity", "source": "module-0/intake-discriminators" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "content_sensitive",
+            "if": { "data_sensitivity_in": ["pii", "phi", "pci"] },
+            "value": "DF.CONTENT.SENSITIVE",
+            "base_confidence": 0.95
+          },
+          {
+            "rule_id": "content_high_scale",
+            "if": { "scale_tier_in": ["high", "extreme"] },
+            "value": "DF.CONTENT.DISTRIBUTED",
+            "base_confidence": 0.92
+          },
+          {
+            "default": {
+              "rule_id": "content_standard",
+              "value": "DF.CONTENT.STANDARD",
+              "base_confidence": 0.9
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9
+    },
+    "telemetry": {
+      "inputs": [
+        { "name": "deployment_target", "source": "module-0/intake-discriminators" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "telemetry_high_scale",
+            "if": { "scale_tier_in": ["high", "extreme"] },
+            "value": "DF.TELEMETRY.SAMPLED",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "telemetry_serverless",
+            "if": { "deployment_target": "serverless" },
+            "value": "DF.TELEMETRY.OTEL",
+            "base_confidence": 0.9
+          },
+          {
+            "default": {
+              "rule_id": "telemetry_default",
+              "value": "DF.TELEMETRY.OTEL",
+              "base_confidence": 0.9
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "upstream_explicit", "delta": 0.05, "cap": 0.99 }, { "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9
+    },
+    "payment": {
+      "inputs": [
+        { "name": "monetization", "source": "module-0/intake-discriminators" },
+        { "name": "regulatory_refs", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "payment_pci",
+            "if": {
+              "monetization_in": ["subscription", "transactional"],
+              "regulatory_refs_contains": "PCI-DSS"
+            },
+            "value": "DF.PAY.PCI_SCOPE",
+            "base_confidence": 0.97
+          },
+          {
+            "rule_id": "payment_delegated",
+            "if": { "monetization_in": ["subscription", "transactional"] },
+            "value": "DF.PAY.PROVIDER_DELEGATED",
+            "base_confidence": 0.92
+          },
+          {
+            "default": {
+              "rule_id": "payment_external_provider",
+              "value": "DF.PAY.EXTERNAL_PROVIDER",
+              "base_confidence": 0.9
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "user_explicit", "delta": 0.05, "cap": 0.99 }, { "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9
+    },
+    "standard": {
+      "inputs": [
+        { "name": "data_sensitivity", "source": "module-0/intake-discriminators" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "standard_sensitive",
+            "if": { "data_sensitivity_in": ["pii", "phi", "pci"] },
+            "value": "DF.STANDARD.SENSITIVE",
+            "base_confidence": 0.95
+          },
+          {
+            "rule_id": "standard_high_scale",
+            "if": { "scale_tier_in": ["high", "extreme"] },
+            "value": "DF.STANDARD.DISTRIBUTED",
+            "base_confidence": 0.92
+          },
+          {
+            "default": {
+              "rule_id": "standard_default",
+              "value": "DF.STANDARD.GENERAL",
+              "base_confidence": 0.9
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [{ "when": "rule_default_branch", "delta": -0.1 }],
+      "auto_fill_threshold": 0.9
+    }
+  }
+}

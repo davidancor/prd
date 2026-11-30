@@ -1,0 +1,93 @@
+// Hand-made negative: the DBML of the good shop schema with one setting list left open on customers.email.
+// Data schema. Built by data_schema.py from the data schema JSON. Never edited by hand.
+// SQL comes from the JSON, never from this file. A partial index and a check constraint are notes here.
+// A link between two databases is not a Ref. Each one is listed below the TableGroups and in cross_store_links.
+
+Table "customers" {
+  "id" "serial" [pk, not null, note: 'CO.01.01; built']
+  "name" "text" [not null, note: 'CO.01.02; pii direct; built']
+  "email" "text" [unique, not null [ note: 'CO.01.03; pii direct; built']
+  "created_at" "timestamptz" [not null, default: `now()`, note: 'CO.01.04; built']
+  "updated_at" "timestamptz" [not null, default: `now()`, note: 'CO.01.05; addition']
+  Note: 'TB.01. shop database, built.'
+}
+
+Table "bookings" {
+  "id" "bigint" [pk, increment, not null, note: 'CO.02.01; proposed']
+  "bike_model" "text" [not null, note: 'CO.02.02; proposed']
+  "wanted_on" "date" [not null, note: 'CO.02.03; proposed']
+  "problem" "text" [not null, note: 'CO.02.04; proposed']
+  "created_at" "timestamptz" [not null, default: `now()`, note: 'CO.02.05; proposed']
+  "updated_at" "timestamptz" [not null, default: `now()`, note: 'CO.02.06; proposed']
+  "request_id" "text" [not null, note: 'CO.02.07; proposed']
+  "customer_id" "integer" [not null, note: 'CO.02.08; proposed']
+  indexes {
+    "request_id" [unique, name: 'bookings_request_id_key']
+    "wanted_on" [name: 'bookings_by_wanted_on']
+    "customer_id" [name: 'bookings_by_customer_id']
+  }
+  Note: 'TB.02. shop database, proposed.'
+}
+
+Table "repairs" {
+  "id" "bigint" [pk, increment, not null, note: 'CO.03.01; proposed']
+  "work_done" "text" [not null, note: 'CO.03.02; proposed']
+  "labour_minutes" "integer" [not null, note: 'CO.03.03; proposed']
+  "created_at" "timestamptz" [not null, default: `now()`, note: 'CO.03.04; proposed']
+  "request_id" "text" [not null, note: 'CO.03.05; proposed']
+  "booking_id" "bigint" [not null, note: 'CO.03.06; proposed']
+  indexes {
+    "request_id" [unique, name: 'repairs_request_id_key']
+    "booking_id" [name: 'repairs_by_booking_id']
+  }
+  Note: 'TB.03. shop database, proposed.'
+}
+
+Table "invoices" {
+  "id" "serial" [pk, not null, note: 'CO.04.01; built']
+  "number" "text" [unique, not null, note: 'CO.04.02; built']
+  "amount_minor" "bigint" [not null, note: 'CO.04.03; built']
+  "state" "text" [not null, default: `'open'`, note: 'CO.04.04; in (open, paid); built']
+  "work_order_id" "bigint" [note: 'CO.04.05; built']
+  "created_at" "timestamptz" [not null, default: `now()`, note: 'CO.04.06; built']
+  "currency" "text" [note: 'CO.04.07; addition, nullable until the rows are backfilled']
+  "issued_at" "timestamptz" [note: 'CO.04.08; addition, nullable until the rows are backfilled']
+  "updated_at" "timestamptz" [not null, default: `now()`, note: 'CO.04.09; addition']
+  indexes {
+    "state" [name: 'invoices_by_state']
+    "work_order_id" [name: 'invoices_by_work_order_id']
+  }
+  Note: 'TB.04. shop database, built. Checks: CK.04.01 amount_minor >= 0; CK.04.02 length(number) between 1 and 20.'
+}
+
+Table "messages" {
+  "id" "serial" [pk, not null, note: 'CO.05.01; built']
+  "kind" "text" [not null, note: 'CO.05.02; in (pickup_notice, payment_reminder, booking_confirmation); built']
+  "sent_at" "timestamptz" [not null, note: 'CO.05.03; built']
+  "provider_ref" "text" [not null, note: 'CO.05.04; built']
+  "created_at" "timestamptz" [not null, default: `now()`, note: 'CO.05.05; built']
+  "customer_id" "integer" [note: 'CO.05.06; addition, nullable until the rows are backfilled']
+  "booking_id" "bigint" [note: 'CO.05.07; addition']
+  indexes {
+    "provider_ref" [unique, name: 'messages_provider_ref']
+  }
+  Note: 'TB.05. notify database, built.'
+}
+
+TableGroup "shop" [note: 'The shop database: customers, bookings, repairs and invoices.'] {
+  "customers"
+  "bookings"
+  "repairs"
+  "invoices"
+}
+
+TableGroup "notify" [note: 'The database of the message sender. It holds no name and no email.'] {
+  "messages"
+}
+
+// Cross-store link XL.01: messages (customer_id) to customers (id), notify to shop
+// Cross-store link XL.02: messages (booking_id) to bookings (id), notify to shop
+
+Ref: "bookings"."customer_id" > "customers"."id" [delete: restrict]
+Ref: "repairs"."booking_id" > "bookings"."id" [delete: restrict]
+Ref: "invoices"."work_order_id" > "repairs"."id" [delete: restrict]

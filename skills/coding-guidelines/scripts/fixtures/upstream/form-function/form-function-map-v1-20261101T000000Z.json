@@ -1,0 +1,9 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "phase_1_form_inventory": {
+    "forms": [
+      {"id": "FR.1", "name": "price import", "folder": "src/price-import"},
+      {"id": "FR.2", "name": "stock service", "folder": "src/stock"}
+    ]
+  }
+}

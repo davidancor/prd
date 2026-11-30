@@ -1,0 +1,66 @@
+[
+  {
+    "id": "pickup-point",
+    "action": "add",
+    "kind": "system",
+    "up": [
+      "CR-1"
+    ],
+    "body": {
+      "name": "PICKUP POINT",
+      "category": "service",
+      "interactions": [
+        {
+          "label": "sends a parcel for pickup",
+          "direction": "outbound"
+        },
+        {
+          "label": "sends a collection record",
+          "direction": "inbound"
+        }
+      ]
+    },
+    "canvas": {
+      "path": "change/parcel-change-CR-1-2026-01-12.openflow.json",
+      "page": "parcel-change-cr-1:page-1",
+      "frame": "dsl-yy0ekm",
+      "node": "pickup-point"
+    }
+  },
+  {
+    "id": "IFX.pickup-point.1",
+    "action": "add",
+    "kind": "interface",
+    "up": [
+      "CR-1"
+    ],
+    "body": {
+      "label": "sends a parcel for pickup",
+      "direction": "outbound"
+    },
+    "canvas": {
+      "path": "change/parcel-change-CR-1-2026-01-12.openflow.json",
+      "page": "parcel-change-cr-1:page-1",
+      "frame": "dsl-yy0ekm",
+      "edge": "edge:core->pickup-point:1"
+    }
+  },
+  {
+    "id": "IFX.pickup-point.2",
+    "action": "add",
+    "kind": "interface",
+    "up": [
+      "CR-1"
+    ],
+    "body": {
+      "label": "sends a collection record",
+      "direction": "inbound"
+    },
+    "canvas": {
+      "path": "change/parcel-change-CR-1-2026-01-12.openflow.json",
+      "page": "parcel-change-cr-1:page-1",
+      "frame": "dsl-yy0ekm",
+      "edge": "edge:pickup-point->core:1"
+    }
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "rule": "IM.R12",
+  "record": "SS.2 Lending",
+  "about": "The tab SS.2 Lending of the workbook loses its last row. The JSON still holds that row.",
+  "workbook": {"delete_last_row_of_tab": "SS.2 Lending"}
+}

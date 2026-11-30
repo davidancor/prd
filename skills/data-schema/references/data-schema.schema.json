@@ -1,0 +1,260 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "prd.data-schema.v1",
+ "$comment": "The prd stage schema of the data schema. Unknown keys are allowed, as the stage contract reads every schema through zod_view. The root keys standard_rules, money_minor_suffix and fk_alias are read by other stages: keep their shape.",
+ "type": "object",
+ "required": ["_schema", "produced_by", "produced_at", "spec_sha256", "upstream", "built_inventory", "tooling", "databases",
+              "standard_rules", "money_minor_suffix", "fk_alias", "key_aliases", "enums", "tables", "cross_store_links",
+              "derived_links", "not_stored"],
+ "properties": {
+  "_schema": {"const": "prd.data-schema.v1"},
+  "produced_by": {"type": "string"},
+  "produced_at": {"type": "string", "pattern": "^\\d{8}T\\d{6}Z$"},
+  "requested_by": {"$ref": "#/definitions/text"},
+  "spec_sha256": {"$ref": "#/definitions/sha"},
+  "upstream": {
+   "type": "object",
+   "required": ["class-model", "requirements", "fmea", "decision-network", "form-function"],
+   "additionalProperties": {"$ref": "#/definitions/sha"}
+  },
+  "built_inventory": {
+   "oneOf": [
+    {"type": "null"},
+    {"type": "object", "required": ["sha256"], "properties": {"sha256": {"$ref": "#/definitions/sha"}, "head": {"type": ["string", "null"]}}}
+   ]
+  },
+  "tooling": {"type": "object", "required": ["sha256"], "properties": {"sha256": {"$ref": "#/definitions/sha"}}},
+  "databases": {"type": "array", "items": {"$ref": "#/definitions/database"}},
+  "standard_rules": {"type": "array", "items": {"$ref": "#/definitions/standard_rule"}},
+  "money_minor_suffix": {"type": ["string", "null"]},
+  "fk_alias": {
+   "type": "object",
+   "patternProperties": {
+    "^_": {"type": "string"},
+    "^[^_]": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}}
+   }
+  },
+  "key_aliases": {"type": "array", "items": {"$ref": "#/definitions/key_alias"}},
+  "enums": {"type": "array", "items": {"$ref": "#/definitions/enum"}},
+  "tables": {"type": "array", "items": {"$ref": "#/definitions/table"}},
+  "cross_store_links": {"type": "array", "items": {"$ref": "#/definitions/cross_store_link"}},
+  "derived_links": {"type": "array", "items": {"$ref": "#/definitions/derived_link"}},
+  "not_stored": {"type": "array", "items": {"$ref": "#/definitions/not_stored"}}
+ },
+ "definitions": {
+  "sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "text": {"type": ["string", "null"]},
+  "strings": {"type": "array", "items": {"type": "string"}},
+  "names": {"type": "array", "items": {"type": "string", "minLength": 1}},
+  "status": {"enum": ["built", "addition", "proposed"]},
+  "database": {
+   "type": "object",
+   "required": ["id", "name", "engine", "personal_data", "note", "tooling", "decisions", "forms", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^DB\\.[a-z][a-z0-9_]*$"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "engine": {"type": ["string", "null"]},
+    "personal_data": {"type": "boolean"},
+    "note": {"$ref": "#/definitions/text"},
+    "tooling": {"$ref": "#/definitions/strings"},
+    "decisions": {"$ref": "#/definitions/strings"},
+    "forms": {"$ref": "#/definitions/strings"},
+    "estimate": {"type": "array", "items": {"enum": ["engine"]}}
+   }
+  },
+  "standard_rule": {
+   "type": "object",
+   "required": ["id", "name", "rule", "role", "requirements", "decisions", "forms", "failure_modes", "built", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^SR\\.[A-Za-z0-9]+$"},
+    "name": {"type": "string", "minLength": 1},
+    "rule": {"type": "string", "minLength": 1},
+    "role": {"enum": [null, "key_column", "fk_alias", "money_unit", "on_delete", "fk_index", "built_column", "enum_check",
+                      "value_object", "discriminator"]},
+    "on_delete": {"enum": ["restrict", "cascade", "set null", "no action"]},
+    "stems": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+    "column": {"type": "object", "required": ["name", "sql_type", "nullable", "applies"]},
+    "index": {"type": "object", "required": ["columns", "unique", "applies"]},
+    "requirements": {"$ref": "#/definitions/strings"},
+    "decisions": {"$ref": "#/definitions/strings"},
+    "forms": {"$ref": "#/definitions/strings"},
+    "failure_modes": {"$ref": "#/definitions/strings"},
+    "built": {"$ref": "#/definitions/strings"},
+    "estimate": {"type": "array", "items": {"enum": ["cite"]}}
+   }
+  },
+  "key_alias": {
+   "type": "object",
+   "required": ["id", "table", "role", "column", "association_ref", "reason", "standard_rule"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^KA\\.\\d+$"},
+    "table": {"type": "string", "minLength": 1},
+    "role": {"type": "string", "minLength": 1},
+    "column": {"type": "string", "minLength": 1},
+    "association_ref": {"type": "string", "pattern": "^AS\\.\\d+$"},
+    "reason": {"type": "string", "minLength": 1},
+    "standard_rule": {"type": "string", "pattern": "^SR\\.[A-Za-z0-9]+$"}
+   }
+  },
+  "enum": {
+   "type": "object",
+   "required": ["id", "enum_ref", "values", "standard_rule"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^EV\\.[a-z][a-z0-9_]*$"},
+    "enum_ref": {"type": "string", "pattern": "^EN\\.[a-z][a-z0-9_]*$"},
+    "values": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "standard_rule": {"type": "string", "pattern": "^SR\\.[A-Za-z0-9]+$"}
+   }
+  },
+  "mark": {
+   "type": "object",
+   "required": ["requirements", "failure_modes"],
+   "properties": {"requirements": {"$ref": "#/definitions/strings"}, "failure_modes": {"$ref": "#/definitions/strings"}}
+  },
+  "table": {
+   "type": "object",
+   "required": ["id", "name", "db", "class_refs", "junction_of", "serves", "status", "at", "scoped", "primary_key", "discriminator",
+                "write_once", "columns", "checks", "foreign_keys", "indexes", "retention", "personal_data", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^TB\\.\\d+$"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "db": {"type": "string", "minLength": 1},
+    "class_refs": {"type": "array", "items": {"type": "string", "pattern": "^CL\\.\\d+$"}},
+    "junction_of": {"type": "array", "items": {"type": "string", "pattern": "^AS\\.\\d+$"}},
+    "serves": {"type": "array", "items": {"type": "string", "pattern": "^CL\\.\\d+$"}},
+    "status": {"enum": ["built", "proposed"]},
+    "at": {"$ref": "#/definitions/text"},
+    "scoped": {"type": "boolean"},
+    "primary_key": {"$ref": "#/definitions/names"},
+    "discriminator": {"$ref": "#/definitions/text"},
+    "write_once": {"type": "boolean"},
+    "columns": {"type": "array", "items": {"$ref": "#/definitions/column"}},
+    "checks": {"type": "array", "items": {"$ref": "#/definitions/check"}},
+    "foreign_keys": {"type": "array", "items": {"$ref": "#/definitions/foreign_key"}},
+    "indexes": {"type": "array", "items": {"$ref": "#/definitions/index"}},
+    "retention": {
+     "allOf": [{"$ref": "#/definitions/mark"}, {"type": "object", "required": ["rule"], "properties": {"rule": {"$ref": "#/definitions/text"}}}]
+    },
+    "personal_data": {
+     "oneOf": [
+      {"type": "null"},
+      {"allOf": [{"$ref": "#/definitions/mark"},
+                 {"type": "object", "required": ["handling"], "properties": {"handling": {"$ref": "#/definitions/text"}}}]}
+     ]
+    },
+    "estimate": {"type": "array", "items": {"enum": ["retention", "personal_data"]}}
+   }
+  },
+  "column": {
+   "type": "object",
+   "required": ["id", "name", "sql_type", "nullable", "default", "status", "attribute_ref", "association_ref", "standard_rule",
+                "pii_class", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^CO\\.\\d+\\.\\d+$"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "sql_type": {"type": "string", "minLength": 1},
+    "nullable": {"type": "boolean"},
+    "default": {"$ref": "#/definitions/text"},
+    "status": {"$ref": "#/definitions/status"},
+    "at": {"$ref": "#/definitions/text"},
+    "attribute_ref": {"type": ["string", "null"], "pattern": "^AT\\.\\d+\\.\\d+$"},
+    "also_attribute_refs": {"type": "array", "items": {"type": "string", "pattern": "^AT\\.\\d+\\.\\d+$"}},
+    "association_ref": {"type": ["string", "null"], "pattern": "^AS\\.\\d+$"},
+    "standard_rule": {"type": ["string", "null"], "pattern": "^SR\\.[A-Za-z0-9]+$"},
+    "pii_class": {"enum": ["none", "indirect", "direct", "sensitive", null]},
+    "pii_reason": {"$ref": "#/definitions/text"},
+    "value_object_ref": {"$ref": "#/definitions/text"},
+    "unique": {"type": "boolean"},
+    "identity": {"type": "boolean"},
+    "check": {"type": "object", "required": ["values"], "properties": {"values": {"$ref": "#/definitions/strings"},
+              "enum": {"type": ["string", "null"]}, "at": {"$ref": "#/definitions/text"}}},
+    "check_expr": {"$ref": "#/definitions/text"},
+    "backfill": {"$ref": "#/definitions/text"},
+    "optional_because": {"$ref": "#/definitions/text"},
+    "rule": {"$ref": "#/definitions/text"},
+    "estimate": {"type": "array", "items": {"enum": ["pii_class"]}}
+   }
+  },
+  "foreign_key": {
+   "type": "object",
+   "required": ["id", "association_ref", "columns", "references", "on_delete", "on_delete_reason", "one_to_one", "status"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^FK\\.\\d+\\.\\d+$"},
+    "association_ref": {"type": "string", "pattern": "^AS\\.\\d+$"},
+    "columns": {"$ref": "#/definitions/names"},
+    "references": {"type": "object", "required": ["table", "columns"],
+                   "properties": {"table": {"type": "string", "minLength": 1}, "columns": {"$ref": "#/definitions/names"}}},
+    "on_delete": {"enum": ["restrict", "cascade", "set null", "no action"]},
+    "on_delete_reason": {"type": "string", "pattern": "^SR\\.[A-Za-z0-9]+$"},
+    "one_to_one": {"type": "boolean"},
+    "status": {"$ref": "#/definitions/status"},
+    "needs_backfill": {"$ref": "#/definitions/text"}
+   }
+  },
+  "index": {
+   "type": "object",
+   "required": ["id", "name", "columns", "unique", "where", "serves", "status"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^IX\\.\\d+\\.\\d+$"},
+    "name": {"type": "string", "minLength": 1},
+    "columns": {"$ref": "#/definitions/names"},
+    "expressions": {"$ref": "#/definitions/strings"},
+    "order": {"type": "object", "additionalProperties": {"enum": ["asc", "desc"]}},
+    "unique": {"type": "boolean"},
+    "where": {"$ref": "#/definitions/text"},
+    "serves": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "status": {"$ref": "#/definitions/status"},
+    "at": {"$ref": "#/definitions/text"},
+    "inline": {"type": "boolean"},
+    "standard_rule": {"type": ["string", "null"]},
+    "why": {"$ref": "#/definitions/text"}
+   }
+  },
+  "check": {
+   "type": "object",
+   "required": ["id", "expr", "status", "at", "standard_rule", "attribute_refs", "requirements"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^CK\\.\\d+\\.\\d+$"},
+    "expr": {"type": "string", "minLength": 1},
+    "status": {"$ref": "#/definitions/status"},
+    "at": {"$ref": "#/definitions/text"},
+    "standard_rule": {"type": ["string", "null"]},
+    "attribute_refs": {"$ref": "#/definitions/strings"},
+    "requirements": {"$ref": "#/definitions/strings"}
+   }
+  },
+  "cross_store_link": {
+   "type": "object",
+   "required": ["id", "association_ref", "table", "database", "columns", "references", "replaced_by", "estimate"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^XL\\.\\d+$"},
+    "association_ref": {"type": "string", "pattern": "^AS\\.\\d+$"},
+    "table": {"type": "string"},
+    "database": {"type": "string"},
+    "columns": {"$ref": "#/definitions/names"},
+    "references": {"type": "object", "required": ["table", "database", "columns"]},
+    "replaced_by": {"$ref": "#/definitions/text"},
+    "estimate": {"type": "array", "items": {"enum": ["replaced_by"]}}
+   }
+  },
+  "derived_link": {
+   "type": "object",
+   "required": ["id", "association_ref", "table", "why"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^DL\\.\\d+$"},
+    "association_ref": {"type": "string", "pattern": "^AS\\.\\d+$"},
+    "table": {"type": "string"},
+    "why": {"type": "string", "minLength": 1}
+   }
+  },
+  "not_stored": {
+   "type": "object",
+   "required": ["id", "class_ref", "why"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^NS\\.\\d+$"},
+    "class_ref": {"type": "string", "pattern": "^CL\\.\\d+$"},
+    "why": {"type": "string", "minLength": 1}
+   }
+  }
+ }
+}

@@ -1,0 +1,10 @@
+{
+  "_schema": "prd.stage-files.v1",
+  "_about": "Hand-made fixture for the made-up Larder app. A canvas stage lists its records here. No canvas is read by this stage.",
+  "stage": "use-cases",
+  "artifacts": [],
+  "records": [
+    {"id": "UC01", "action": "add", "kind": "use_case", "up": ["CR-1"], "body": {"label": "counts the stock at closing", "actor": "Baker"}},
+    {"id": "UC02", "action": "add", "kind": "use_case", "up": ["CR-1"], "body": {"label": "imports a supplier price list", "actor": "Owner"}}
+  ]
+}

@@ -1,0 +1,236 @@
+{
+ "_schema": "prd.api-design-spec.v1",
+ "_about": "Hand-made spec of the made-up plant nursery. The build derives every operation from the data flows that enter or leave P.1.",
+ "requested_by": "The nursery owner: one API for the order, stock, payment and price records.",
+ "service": {
+  "name": "nursery-api",
+  "process": "P.1",
+  "base_path": "/v1",
+  "version": "v1",
+  "definition": "The one service that opens the nursery database. The shop pages, the staff screen and the stock agent read and write through it.",
+  "transport": {
+   "value": "HTTPS, JSON bodies",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.01"
+    },
+    {
+     "input": "tooling",
+     "id": "TL-1"
+    }
+   ]
+  }
+ },
+ "scope": "A flow into P.1 is a request. A flow from P.1 to a process or a person is a read. A flow from P.1 to an outside system is an adapter call. A flow that does not touch P.1 does not pass the API.",
+ "people": [
+  "EXT.01",
+  "EXT.02"
+ ],
+ "auth_schemes": [
+  {
+   "id": "AUTH.01",
+   "name": "session",
+   "type": "http",
+   "scheme": "bearer",
+   "header": "Authorization: Bearer <session>",
+   "who": "A signed-in customer or staff member.",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.02"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-01"
+    }
+   ]
+  },
+  {
+   "id": "AUTH.02",
+   "name": "run token",
+   "type": "http",
+   "scheme": "bearer",
+   "header": "Authorization: Bearer <run token>",
+   "who": "One run of the stock agent.",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.02"
+    }
+   ]
+  },
+  {
+   "id": "AUTH.03",
+   "name": "signed body",
+   "type": "apiKey",
+   "header": "X-Signature",
+   "who": "The payment provider, which signs each result it posts.",
+   "sources": [
+    {
+     "stage": "decision-network",
+     "id": "DN.02"
+    }
+   ]
+  }
+ ],
+ "auth_by_source": {
+  "EXT.01": "AUTH.01",
+  "EXT.02": "AUTH.01",
+  "P.*": "AUTH.02",
+  "EXT.03": "AUTH.03"
+ },
+ "errors": [
+  {
+   "id": "ERR.01",
+   "http_status": 400,
+   "code": "invalid_request",
+   "meaning": "The body or a parameter breaks the schema.",
+   "fm_words": [
+    "without its"
+   ],
+   "when": {
+    "methods": [
+     "POST",
+     "PUT",
+     "PATCH"
+    ]
+   }
+  },
+  {
+   "id": "ERR.02",
+   "http_status": 401,
+   "code": "unauthenticated",
+   "meaning": "No caller, or a session, token or signature that is expired or wrong.",
+   "fm_words": [
+    "expired"
+   ],
+   "when": {
+    "auth": true
+   }
+  },
+  {
+   "id": "ERR.03",
+   "http_status": 403,
+   "code": "forbidden",
+   "meaning": "The caller has no right to this record.",
+   "fm_words": [
+    "permission"
+   ],
+   "when": {
+    "auth": true
+   }
+  },
+  {
+   "id": "ERR.04",
+   "http_status": 409,
+   "code": "conflict",
+   "meaning": "A request repeats with another body.",
+   "fm_words": [
+    "twice"
+   ],
+   "when": {
+    "methods": [
+     "POST",
+     "PUT",
+     "PATCH"
+    ]
+   }
+  }
+ ],
+ "error_schema": {
+  "name": "Error",
+  "description": "The body of every error answer.",
+  "fields": [
+   {
+    "name": "code",
+    "required": true,
+    "reason": "The error code of the errors list."
+   },
+   {
+    "name": "message",
+    "required": true,
+    "reason": "A line a person can read."
+   },
+   {
+    "name": "request_id",
+    "required": false,
+    "reason": "The request the error answers, when the caller gave one."
+   }
+  ]
+ },
+ "row_id": {
+  "name": "id",
+  "reason": "The row ID the nursery API gives each record."
+ },
+ "paths": {
+  "rule": "A request or read goes to /v1/<resource>. An outside system posts to /v1/hooks/<source>/<payload>.",
+  "hook_prefix": "/v1/hooks"
+ },
+ "resource_names": {
+  "CL.01": "customers",
+  "CL.02": "orders",
+  "CL.03": "stock-levels",
+  "CL.04": "payments",
+  "CL.05": "plants"
+ },
+ "pagination": {
+  "rule": "A list takes limit, 1 to 100, and after, a cursor, and returns next_cursor.",
+  "params": [
+   {
+    "name": "limit",
+    "type": "integer"
+   },
+   {
+    "name": "after",
+    "type": "string"
+   }
+  ],
+  "next": "next_cursor"
+ },
+ "idempotency": {
+  "kind": "key",
+  "fields": [
+   "request_id"
+  ],
+  "reason": "A POST carries request_id. A repeat with the same body returns the first answer."
+ },
+ "idempotency_by_flow": {
+  "DE.09": {
+   "kind": "natural_key",
+   "fields": [
+    "name"
+   ],
+   "reason": "A price change names the plant. A repeat sets the same price."
+  }
+ },
+ "max_static_depth": 3,
+ "update_words": [
+  "change"
+ ],
+ "path_overrides": {},
+ "no_interface_reasons": {},
+ "built_routes": {
+  "orders.create": "CL.02"
+ },
+ "built_match": {
+  "orders.create": "DE.01"
+ },
+ "non_api_interfaces": [
+  {
+   "interface": "IF-03",
+   "transport": "None. An order rule between two function groups.",
+   "reason": "Take payment releases the order to Take orders inside the nursery API. No caller crosses the API."
+  },
+  {
+   "interface": "EXT-04",
+   "transport": "The API of the payment provider, called by the nursery API.",
+   "reason": "The nursery API calls an outside system. An adapter call is not an operation of this API."
+  },
+  {
+   "interface": "EXT-08",
+   "transport": "The staff chat, written by the stock agent.",
+   "reason": "The stock agent sends the alert. It does not pass the nursery API."
+  }
+ ]
+}

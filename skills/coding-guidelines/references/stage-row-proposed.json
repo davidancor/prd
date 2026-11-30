@@ -1,0 +1,36 @@
+{
+  "_about": "The stage row, edges and merge targets that this skill proposes for skills/change/stages.json. Lane P is the only writer of that file. The test FoldPath lays this file into a temp copy of stages.json and runs delta, merge and check through it.",
+  "position": "Before architecture-handoff. The n of architecture-handoff becomes 15 and the n of slice-plans becomes 16.",
+  "stage": {
+    "n": 14,
+    "id": "coding-guidelines",
+    "skill": "prd:coding-guidelines",
+    "artifact": "coding-guidelines-v1-*.json, lint-config-*.json",
+    "script": "skills/coding-guidelines/scripts/coding_guidelines.py",
+    "check_command": ["{python}", "{script}", "check", "--copy", "{copy}", "--report", "{report}"],
+    "drawing": false,
+    "inputs": ["tooling", "rule-catalog"]
+  },
+  "inputs_note": "tooling is a project input that stands in for a tech stack stage. prd has no tech stack stage yet, so the tooling block of the file cites rows of this input. rule-catalog lists the rule names of the linter, and rule CG.R3 reads it.",
+  "edges": [
+    {"from": "requirements", "to": "coding-guidelines", "class": "pinned"},
+    {"from": "fmea", "to": "coding-guidelines", "class": "pinned"},
+    {"from": "decision-network", "to": "coding-guidelines", "class": "pinned"},
+    {"from": "data-flows", "to": "coding-guidelines", "class": "pinned"},
+    {"from": "form-function", "to": "coding-guidelines", "class": "path"},
+    {"from": "n2", "to": "coding-guidelines", "class": "pinned"},
+    {"from": "coding-guidelines", "to": "architecture-handoff", "class": "pinned"}
+  ],
+  "edges_when_built": [
+    {"from": "class-model", "to": "coding-guidelines", "class": "pinned"},
+    {"from": "data-schema", "to": "coding-guidelines", "class": "pinned"},
+    {"from": "api-design", "to": "coding-guidelines", "class": "pinned"}
+  ],
+  "edges_when_built_note": "These three stages are not in stages.json yet. Add each edge with its stage. Until then the check reports CG.R1.<stage> and CG.R12.<stage> as not run.",
+  "merge_targets": [
+    {"artifact": "coding-guidelines-v1-[0-9]*.json", "pointer": "/rules", "ids": "^CG-\\d+$"},
+    {"artifact": "coding-guidelines-v1-[0-9]*.json", "pointer": "/dispositions", "ids": "^CGD-\\d+$"},
+    {"artifact": "coding-guidelines-v1-[0-9]*.json", "pointer": "/tooling", "ids": "^TOOL\\.(linter|formatter|test_framework)$"},
+    {"ids": "^EFF\\.coding-guidelines\\.", "effects": true}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+ "_note": "Proposed for skills/change/stages.json, which this skill never edits. The stage reads five stages, so it sits after use-case-behavior. The maintainer of stages.json sets n.",
+ "_pin_note": "The model pins each upstream stage at /upstream/<stage> with stage_contract.copy_sha256 of its copy, not with the file bytes of one artifact. A pin evidence of kind sha256 in baseline.py compares file bytes, so it would not match. No check rule compares the pins with the live copies.",
+ "row": {
+  "n": null,
+  "id": "class-model",
+  "skill": "prd:class-model",
+  "artifact": "class-model-v1-*.json",
+  "script": "skills/class-model/scripts/class_model.py",
+  "check_command": ["{python}", "{script}", "check", "--copy", "{copy}", "--report", "{report}"],
+  "drawing": true,
+  "inputs": ["built-inventory", "markdown", "drawing"]
+ },
+ "edges": [
+  {"from": "data-flows", "to": "class-model", "class": "pinned"},
+  {"from": "decomposition", "to": "class-model", "class": "pinned"},
+  {"from": "ffbd", "to": "class-model", "class": "pinned"},
+  {"from": "use-cases", "to": "class-model", "class": "pinned"},
+  {"from": "use-case-behavior", "to": "class-model", "class": "pinned"}
+ ],
+ "merge_targets": [
+  {"artifact": "class-model-v1-*.json", "pointer": "/classes", "ids": "^CL\\.\\d+$"},
+  {"artifact": "class-model-v1-*.json", "pointer": "/associations", "ids": "^AS\\.\\d+$"},
+  {"artifact": "class-model-v1-*.json", "pointer": "/enums", "ids": "^EN\\.[a-z][a-z0-9_]*$"},
+  {"artifact": "class-model-v1-*.json", "pointer": "/value_objects", "ids": "^VO\\.\\d+$"},
+  {"artifact": "class-model-v1-*.json", "pointer": "/vocabulary", "ids": "^WD\\.\\d+$"},
+  {"artifact": "class-model-v1-*.json", "pointer": "/naming_rules", "ids": "^NR\\.\\d+$"}
+ ]
+}

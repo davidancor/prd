@@ -1,0 +1,31 @@
+{
+ "_about": "Hand-made fixture: the three tables the made-up bike repair shop has built. The class model fixture cites the same tables and columns.",
+ "head": "0000000",
+ "tables": {
+  "customers": {"db": "shop", "file": "db/0001_customers.sql", "line": 1,
+   "columns": [{"name": "id", "sql_type": "serial", "rest": "primary key", "line": 2},
+               {"name": "name", "sql_type": "text", "rest": "not null", "line": 3},
+               {"name": "email", "sql_type": "text", "rest": "not null unique", "line": 4},
+               {"name": "created_at", "sql_type": "timestamptz", "rest": "not null default now()", "line": 5}],
+   "constraints": [], "alters": [], "indexes": []},
+  "invoices": {"db": "shop", "file": "db/0002_invoices.sql", "line": 1,
+   "columns": [{"name": "id", "sql_type": "serial", "rest": "primary key", "line": 2},
+               {"name": "number", "sql_type": "text", "rest": "not null unique", "line": 3},
+               {"name": "amount_minor", "sql_type": "bigint", "rest": "not null", "line": 4},
+               {"name": "state", "sql_type": "text", "rest": "not null default 'open' check (state in ('open', 'paid'))", "line": 5},
+               {"name": "work_order_id", "sql_type": "bigint", "rest": "", "line": 6},
+               {"name": "created_at", "sql_type": "timestamptz", "rest": "not null default now()", "line": 7}],
+   "constraints": [{"text": "check (amount_minor >= 0)", "line": 8}],
+   "alters": [{"text": "alter table invoices add constraint invoices_number_check check (length(number) between 1 and 20)", "at": "db/0003_invoice_number.sql:1"}],
+   "indexes": [{"name": "invoices_by_state", "unique": false, "def": "(state)", "at": "db/0002_invoices.sql:10"}]},
+  "messages": {"db": "notify", "file": "db/notify/0001_messages.sql", "line": 1,
+   "columns": [{"name": "id", "sql_type": "serial", "rest": "primary key", "line": 2},
+               {"name": "kind", "sql_type": "text", "rest": "not null", "line": 3},
+               {"name": "sent_at", "sql_type": "timestamptz", "rest": "not null", "line": 4},
+               {"name": "provider_ref", "sql_type": "text", "rest": "not null", "line": 5},
+               {"name": "created_at", "sql_type": "timestamptz", "rest": "not null default now()", "line": 6}],
+   "constraints": [{"text": "check (kind in ('pickup_notice', 'payment_reminder', 'booking_confirmation'))", "line": 7}],
+   "alters": [],
+   "indexes": [{"name": "messages_provider_ref", "unique": true, "def": "(provider_ref)", "at": "db/notify/0001_messages.sql:9"}]}
+ }
+}

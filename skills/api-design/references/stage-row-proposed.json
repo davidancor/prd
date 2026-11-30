@@ -1,0 +1,37 @@
+{
+ "_note": "Proposed for skills/change/stages.json, which this skill never edits. Lane P sets n. The stage reads nine stages, so it sits after interface-matrix and class-model, and before coding-guidelines and architecture-handoff. Plan 3 has it read prd:tech-stack, which does not exist. Framework facts come from the project input tooling, as coding-guidelines does. Two upstream stages, interface-matrix and class-model, are proposed rows too: add them first.",
+ "_pin_note": "The design pins each upstream stage at /upstream/<stage> with stage_contract.copy_sha256 of its copy, not with the file bytes of one artifact. A pin evidence of kind sha256 in baseline.py compares file bytes, so it would not match. No check rule compares the pins with the live copies.",
+ "stage": {
+  "n": null,
+  "id": "api-design",
+  "skill": "prd:api-design",
+  "artifact": "api-design-v1-*.json",
+  "script": "skills/api-design/scripts/api_design.py",
+  "check_command": ["{python}", "{script}", "check", "--copy", "{copy}", "--report", "{report}"],
+  "drawing": false,
+  "inputs": ["openapi", "markdown", "built-handlers", "tooling"]
+ },
+ "edges": [
+  {"from": "interface-matrix", "to": "api-design", "class": "pinned"},
+  {"from": "class-model", "to": "api-design", "class": "pinned"},
+  {"from": "use-cases", "to": "api-design", "class": "pinned"},
+  {"from": "data-flows", "to": "api-design", "class": "pinned"},
+  {"from": "decomposition", "to": "api-design", "class": "pinned"},
+  {"from": "n2", "to": "api-design", "class": "pinned"},
+  {"from": "fmea", "to": "api-design", "class": "pinned"},
+  {"from": "requirements", "to": "api-design", "class": "pinned"},
+  {"from": "decision-network", "to": "api-design", "class": "pinned"}
+ ],
+ "merge_targets": [
+  {"artifact": "api-design-v1-*.json", "pointer": "/operations", "ids": "^API\\.\\d+$"},
+  {"artifact": "api-design-v1-*.json", "pointer": "/schemas", "ids": "^SC\\.\\d+$"},
+  {"artifact": "api-design-v1-*.json", "pointer": "/errors", "ids": "^ERR\\.\\d+$"},
+  {"artifact": "api-design-v1-*.json", "pointer": "/auth_schemes", "ids": "^AUTH\\.\\d+$"},
+  {"artifact": "api-design-v1-*.json", "pointer": "/adapter_calls", "ids": "^AC\\.\\d+$"},
+  {"artifact": "api-design-v1-*.json", "pointer": "/exclusions", "ids": "^EX\\.\\d+$"},
+  {"artifact": "api-design-v1-*.json", "pointer": "/non_api_interfaces", "ids": "^NA\\.\\d+$"},
+  {"artifact": "api-design-v1-*.json", "pointer": "/resource_names", "ids": "^RN\\.CL\\.\\d+$", "strip_prefix": "RN.", "value_key": "word"},
+  {"ids": "^EFF\\.api-design\\.", "effects": true}
+ ],
+ "downstream_note": "coding-guidelines reads /paths, /resource_names and /errors[].code of this stage in CG.R12, so those keys stay. The openapi and markdown inputs are the exports of the copy. After a change, run export on the merged copy and set both inputs again with fold.py --stage-input. The built-handlers and tooling inputs carry over from the manifest."
+}

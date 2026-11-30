@@ -1,0 +1,383 @@
+{
+  "document": "architecture-handoff",
+  "project": "parcel",
+  "system_name": "Parcel service",
+  "produced_at": "20260110T090000Z",
+  "produced_by": "parcel team",
+  "upstream": {
+    "decision_network": {
+      "path": "decision-network-20260110.json",
+      "sha256": "00f3beb66c883666d2603538be7cf8a839bc9833466f9c0132d0a44edfc35cd5"
+    },
+    "house_of_quality": {
+      "path": "house-of-quality-20260110.json",
+      "sha256": "fe2f4ae9e00ace9b48e6dbf62a65491016cea32ab64a389d0dbe7030ea73782a"
+    },
+    "decision_triage": {
+      "path": "decision-triage-20260110.json",
+      "sha256": "6b8238cb803a46ad278f38f50915a6db9141f01c95bba30b660479914822adb5"
+    }
+  },
+  "selected_architecture": {
+    "summary": "One depot runs the pilot. The depot checks each address against the city address register, plans routes each day, takes proof of delivery as a signature on the courier handheld and invoices each delivered parcel.",
+    "decisions": [
+      {
+        "decision": "DN.01",
+        "name": "Address check",
+        "selected": "City address register lookup",
+        "status": "proposed",
+        "basis": "Utility 0.86 against 0.5 for own rule set. Confidence 0.9."
+      },
+      {
+        "decision": "DN.02",
+        "name": "Proof of delivery capture",
+        "selected": "Signature on the handheld",
+        "status": "proposed",
+        "basis": "Utility 0.68 against 0.64 for photo of the parcel at the door. Confidence 0.85."
+      },
+      {
+        "decision": "DN.03",
+        "name": "Routing",
+        "selected": "Daily route plan",
+        "status": "proposed",
+        "basis": "Utility 0.77 against 0.6 for fixed zones. Confidence 0.8."
+      },
+      {
+        "decision": "DN.04",
+        "name": "Invoicing",
+        "selected": "Per parcel",
+        "status": "proposed",
+        "basis": "Utility 0.7 against 0.6 for one invoice a month. Confidence 0.8."
+      }
+    ],
+    "forms": [
+      {
+        "form": "FR.01",
+        "name": "Label printer station"
+      },
+      {
+        "form": "FR.02",
+        "name": "Address checking service"
+      },
+      {
+        "form": "FR.03",
+        "name": "Sort belt with scanner"
+      },
+      {
+        "form": "FR.04",
+        "name": "Courier handheld app"
+      },
+      {
+        "form": "FR.05",
+        "name": "Billing service"
+      },
+      {
+        "form": "FR.06",
+        "name": "Parcel database"
+      }
+    ]
+  },
+  "requirements": [
+    {
+      "id": "FR-0001",
+      "slice": "S1",
+      "form": "FR.01",
+      "statement": "The system shall print a label for each accepted parcel."
+    },
+    {
+      "id": "FR-0002",
+      "slice": "S1",
+      "form": "FR.02",
+      "statement": "The system shall check each delivery address against the city address register."
+    },
+    {
+      "id": "FR-0003",
+      "slice": "S2",
+      "form": "FR.03",
+      "statement": "The system shall assign each labelled parcel to a delivery route."
+    },
+    {
+      "id": "FR-0004",
+      "slice": "S2",
+      "form": "FR.03",
+      "statement": "The system shall hold each parcel that a depot worker marks as damaged."
+    },
+    {
+      "id": "FR-0005",
+      "slice": "S2",
+      "form": "FR.04",
+      "statement": "The system shall send the recipient a delivery notice with a time window."
+    },
+    {
+      "id": "FR-0006",
+      "slice": "S2",
+      "form": "FR.04",
+      "statement": "The system shall record the signature, time and place of each delivery."
+    },
+    {
+      "id": "FR-0007",
+      "slice": "S3",
+      "form": "FR.05",
+      "statement": "The system shall invoice the sender for each delivered parcel."
+    },
+    {
+      "id": "NFR-001",
+      "slice": "S2",
+      "form": "FR.04",
+      "statement": "The system shall send the delivery notice within NOTICE_LEAD_MINUTES of route assignment."
+    },
+    {
+      "id": "NFR-002",
+      "slice": "S2",
+      "form": "FR.04",
+      "statement": "The system shall store proof of delivery within PROOF_STORE_SECONDS of the signature."
+    },
+    {
+      "id": "NFR-003",
+      "slice": "S1",
+      "form": null,
+      "statement": "The system shall be available AVAILABILITY_TARGET_PERCENT percent of depot hours."
+    },
+    {
+      "id": "NFR-004",
+      "slice": "S1",
+      "form": null,
+      "statement": "The system shall handle PARCELS_PER_DAY parcels each day from BUSINESS_SENDERS business senders, with DEPOT_COUNT depot in service."
+    },
+    {
+      "id": "NFR-005",
+      "slice": "S2",
+      "form": "FR.06",
+      "statement": "The system shall delete each stored signature SIGNATURE_RETENTION_DAYS days after delivery."
+    },
+    {
+      "id": "NFR-006",
+      "slice": "S3",
+      "form": "FR.05",
+      "statement": "The system shall keep the invoice lines in error below INVOICE_ERROR_PERCENT percent of all invoice lines."
+    },
+    {
+      "id": "NFR-007",
+      "slice": "S2",
+      "form": "FR.03",
+      "statement": "The system shall make each labelled parcel visible to the sort belt within SORT_VISIBLE_SECONDS of its label print."
+    },
+    {
+      "id": "NFR-008",
+      "slice": "S2",
+      "form": "FR.04",
+      "statement": "The system shall list each routed parcel on its courier's handheld within ROUTE_LIST_MINUTES of route assignment."
+    },
+    {
+      "id": "NFR-009",
+      "slice": "S2",
+      "form": null,
+      "statement": "The system shall tell the sender about a returned parcel within RETURN_NOTICE_HOURS hours of the return."
+    }
+  ],
+  "controls": [
+    {
+      "id": "FM.01",
+      "slice": "S1",
+      "form": "FR.01",
+      "failure_mode": "The label is printed with another parcel's tracking code.",
+      "control": "Give each intake station its own print queue.",
+      "test": "Print two labels in a row and check that each carries the tracking code of its own parcel."
+    },
+    {
+      "id": "FM.02",
+      "slice": "S1",
+      "form": "FR.02",
+      "failure_mode": "The address check accepts an address with no street number.",
+      "control": "Check the street number as well as the postcode.",
+      "test": "Submit an address with no street number and check that the service rejects it."
+    },
+    {
+      "id": "FM.03",
+      "slice": "S2",
+      "form": "FR.03",
+      "failure_mode": "A parcel is routed to the wrong depot zone.",
+      "control": "Load the zone table from the city register each morning.",
+      "test": "Plan a day with parcels for two zones and check that each parcel lands on the route the plan gives its address."
+    },
+    {
+      "id": "FM.04",
+      "slice": "S2",
+      "form": "FR.03",
+      "failure_mode": "A damaged parcel is released for delivery.",
+      "control": "Keep the hold flag when a parcel is rescanned.",
+      "test": "Mark a parcel damaged and check that the belt moves it to the hold shelf and no route lists it."
+    },
+    {
+      "id": "FM.05",
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "The driver marks a parcel delivered at the wrong address.",
+      "control": "Refuse a delivery scan more than 50 metres from the address.",
+      "test": "Mark a parcel delivered more than 100 metres from its address and check that the app asks for a reason."
+    },
+    {
+      "id": "FM.06",
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "Proof of delivery is saved against the wrong parcel.",
+      "control": "Clear the selected parcel after each saved signature.",
+      "test": "Take two signatures in a row and check that each proof of delivery carries the parcel it was taken for."
+    },
+    {
+      "id": "FM.07",
+      "slice": "S3",
+      "form": "FR.05",
+      "failure_mode": "The sender is invoiced twice for one parcel.",
+      "control": "Give each invoice line a key made from the parcel code.",
+      "test": "Run the invoice job twice and check that each delivered parcel appears on one invoice line."
+    },
+    {
+      "id": "FM.08",
+      "slice": "S2",
+      "form": "FR.03",
+      "failure_mode": "Sort receives a labelled parcel whose address check has not finished.",
+      "control": "Release the parcel to Sort only after the address check returns.",
+      "test": "Scan a parcel whose address check is open and check that the belt holds it."
+    },
+    {
+      "id": "FM.09",
+      "slice": "S1",
+      "form": "FR.02",
+      "failure_mode": "A rejected address never returns to intake.",
+      "control": "Raise an intake task for every rejection that Sort logs.",
+      "test": "Reject an address and check that the parcel shows on the intake list with the reason."
+    },
+    {
+      "id": "FM.10",
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "Deliver receives a route for a parcel that is not on the van.",
+      "control": "Assign the route at the loading scan.",
+      "test": "Build a route with a parcel that was not scanned onto the van and check that the app flags it."
+    },
+    {
+      "id": "FM.11",
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "A failed delivery is re-routed to the same closed address.",
+      "control": "Send the failure reason with the re-route request.",
+      "test": "Record a failed delivery and check that the next route does not repeat the address for the same day."
+    },
+    {
+      "id": "FM.12",
+      "slice": "S3",
+      "form": "FR.05",
+      "failure_mode": "Billing receives proof of delivery for a parcel that was returned.",
+      "control": "Send a proof only for the outcome delivered.",
+      "test": "Return a parcel and check that no invoice line is built for it."
+    },
+    {
+      "id": "FM.13",
+      "slice": "S1",
+      "form": "FR.06",
+      "failure_mode": "The sender's address is stored against another sender's account.",
+      "control": "Match the sender by account id.",
+      "test": "Create two senders with the same street and check that each parcel keeps its own sender account."
+    },
+    {
+      "id": "FM.14",
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "The delivery notice goes to a previous recipient's phone number.",
+      "control": "Take the number from the sender's order for each parcel and never reuse an old number.",
+      "test": "Change the phone number of an address and check that the notice goes to the new number."
+    },
+    {
+      "id": "FM.15",
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "A signature is accepted from someone who is not the recipient.",
+      "control": "Require a printed name next to each signature.",
+      "test": "Take a signature and check that the app also records the name of the person who signed."
+    },
+    {
+      "id": "FM.16",
+      "slice": "S3",
+      "form": "FR.05",
+      "failure_mode": "The invoice is sent before the parcel is delivered.",
+      "control": "Start invoicing from the proof of delivery.",
+      "test": "Run the invoice job with an undelivered parcel and check that it is left out."
+    }
+  ],
+  "slices": [
+    {
+      "id": "S1",
+      "name": "Accept and label",
+      "functions": [
+        "F.1",
+        "F.1.1",
+        "F.1.2"
+      ],
+      "forms": [
+        "FR.01",
+        "FR.02",
+        "FR.06"
+      ],
+      "plan": "slice-1.md"
+    },
+    {
+      "id": "S2",
+      "name": "Sort and deliver",
+      "functions": [
+        "F.2",
+        "F.2.1",
+        "F.2.2",
+        "F.3",
+        "F.3.1",
+        "F.3.2"
+      ],
+      "forms": [
+        "FR.03",
+        "FR.04",
+        "FR.06"
+      ],
+      "plan": "slice-2.md"
+    },
+    {
+      "id": "S3",
+      "name": "Bill",
+      "functions": [
+        "F.4",
+        "F.4.1"
+      ],
+      "forms": [
+        "FR.05",
+        "FR.06"
+      ],
+      "plan": "slice-3.md"
+    }
+  ],
+  "open_decisions": [
+    {
+      "decision": "DEC-101",
+      "about": "NOTICE_LEAD_MINUTES",
+      "owner": "Depot manager"
+    },
+    {
+      "decision": "DEC-102",
+      "about": "PROOF_STORE_SECONDS",
+      "owner": "Depot manager"
+    },
+    {
+      "decision": "DEC-103",
+      "about": "AVAILABILITY_TARGET_PERCENT",
+      "owner": "Depot manager"
+    },
+    {
+      "decision": "DEC-104",
+      "about": "SIGNATURE_RETENTION_DAYS",
+      "owner": "Depot manager"
+    },
+    {
+      "decision": "DEC-105",
+      "about": "INVOICE_ERROR_PERCENT",
+      "owner": "Depot manager"
+    }
+  ]
+}

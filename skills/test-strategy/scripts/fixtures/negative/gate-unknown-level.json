@@ -1,0 +1,14 @@
+{
+ "_about": "A gate that lists a level the file does not hold.",
+ "fails": "TS.R3",
+ "evidence": [
+  "TG-2"
+ ],
+ "edits": [
+  {
+   "op": "append",
+   "pointer": "/gates/1/levels",
+   "value": "TL-9"
+  }
+ ]
+}

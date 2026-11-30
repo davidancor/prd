@@ -1,0 +1,35 @@
+flowchart down
+title: Activity diagram of one use case
+appearance: paper
+icons: off
+
+uc = "Use case: UC name" [rect, gray, pin: 0,30, width: 360, height: 36]
+pre = "Preconditions: what is true when the use case starts" [rect, gray, pin: 0,80, width: 540, height: 40]
+
+hOp = "Primary actor" [rect, gray, pin: 0,135, width: 180, height: 36]
+hSys = "The System" [rect, gray, pin: 180,135, width: 180, height: 36]
+hAe = "Other actor" [rect, gray, pin: 360,135, width: 180, height: 36]
+lOp = " " [rect, outline, thick, pin: 0,171, width: 180, height: 510]
+lSys = " " [rect, outline, thick, pin: 180,171, width: 180, height: 510]
+lAe = " " [rect, outline, thick, pin: 360,171, width: 180, height: 510]
+
+start = " " [circle, gray, pin: 74,182, width: 30, height: 30]
+op1 = "Actor step" [rounded, gray, pin: 10,228, width: 160, height: 52]
+sys1 = "System step" [rounded, gray, pin: 190,298, width: 160, height: 52]
+sys2 = "System step" [rounded, gray, pin: 190,362, width: 160, height: 52]
+ae1 = "Other actor step" [rounded, gray, pin: 370,432, width: 160, height: 52]
+op2 = "Actor step" [rounded, gray, pin: 10,502, width: 160, height: 52]
+sys3 = "System step" [rounded, gray, pin: 190,572, width: 160, height: 52]
+ring = " " [circle, gray, thick, pin: 252,634, width: 36, height: 36]
+done = " " [circle, gray, pin: 259,641, width: 22, height: 22]
+
+post = "Postconditions: what is true when the use case ends" [rect, gray, pin: 0,695, width: 540, height: 40]
+notes = "Notes: one numbered line per note" [rect, gray, pin: 0,750, width: 540, height: 64]
+
+start -> op1
+op1 -> sys1 [from: bottom, to: top]
+sys1 -> sys2
+sys2 -> ae1 [from: bottom, to: top]
+ae1 -> op2 [from: bottom, to: top]
+op2 -> sys3 [from: bottom, to: top]
+sys3 -> ring

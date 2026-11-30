@@ -1,0 +1,11 @@
+{
+  "_about": "A rule whose number differs from its constant. The text, the value and the linter option say 15, and constant PAR-1 is 12. The config is built again from the rule, so only the number rule fails.",
+  "fails": "CG.R5",
+  "evidence": ["CG-3"],
+  "edits": [
+    {"file": "coding-guidelines", "op": "set", "pointer": "/rules/2/text", "value": "A function shall keep its cognitive complexity at or under 15."},
+    {"file": "coding-guidelines", "op": "set", "pointer": "/rules/2/values/max_complexity/value", "value": 15},
+    {"file": "coding-guidelines", "op": "set", "pointer": "/rules/2/enforcement/options/maxAllowedComplexity", "value": 15},
+    {"file": "lint-config", "op": "set", "pointer": "/config/overrides/0/linter/rules/complexity/noExcessiveCognitiveComplexity/options/maxAllowedComplexity", "value": 15}
+  ]
+}

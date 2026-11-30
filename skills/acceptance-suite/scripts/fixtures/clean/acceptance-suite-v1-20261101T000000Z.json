@@ -1,0 +1,22 @@
+{
+  "_schema": "prd.acceptance-suite.v1",
+  "_about": "Hand-made fixture. The acceptance suite of the made-up Larder app: one test row per requirement, NFR and interface, or a disposition. It passes every rule of the check.",
+  "project": "Larder",
+  "test_rows": [
+    {"id": "TR-1", "cites": [{"stage": "requirements", "id": "FR-1"}], "level": "TL-3",
+     "pass_condition": {"text": "A saved count reads back with the same item, amount and person.", "values": {}}},
+    {"id": "TR-2", "cites": [{"stage": "requirements", "id": "NFR-1"}], "level": "TL-3",
+     "pass_condition": {"text": "A read of the stock of another bakery answers status 403.", "values": {"status": {"stage": "api-design", "pointer": "/errors/0/http_status", "value": 403}}}},
+    {"id": "TR-3", "cites": [{"stage": "requirements", "id": "NFR-3"}], "level": "TL-4",
+     "pass_condition": {"text": "The till saves counts for 30 minutes with the network down.", "values": {"offline_minutes": {"stage": "requirements", "id": "NFR-3", "key": "numeric_target/value", "value": 30}}}},
+    {"id": "TR-4", "cites": [{"stage": "requirements", "id": "NFR-4"}], "level": "TL-3",
+     "pass_condition": {"text": "The p95 time of a stock count read is at or under 800 ms.", "values": {"read_ms": {"stage": "requirements", "id": "PAR-2", "key": "read_ms", "value": 800}}}},
+    {"id": "TR-5", "cites": [{"stage": "interface-matrix", "id": "IF-1"}], "level": "TL-2",
+     "pass_condition": {"text": "A parsed price list reaches the stock service with every line.", "values": {}}}
+  ],
+  "dispositions": [
+    {"id": "TD-2", "cites": [{"stage": "requirements", "id": "FR-2"}], "reason": "Flow TF-2 of the test strategy proves the refusal end to end. A row would repeat the flow."},
+    {"id": "TD-3", "cites": [{"stage": "requirements", "id": "NFR-2"}], "reason": "Gates TG-1 and TG-2 of the test strategy run the lint rules of the coding guidelines that hold it."},
+    {"id": "TD-4", "cites": [{"stage": "interface-matrix", "id": "EXT-1"}], "reason": "The supplier sends the list from outside the system. Flow TF-2 of the test strategy reads the file it sends."}
+  ]
+}

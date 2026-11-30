@@ -1,0 +1,12 @@
+{
+ "_schema": "prd.decomposition-functions.v1",
+ "system_name": "Bike repair shop",
+ "groups": [{"id": "C1", "name": "Run the shop"}],
+ "functions": [
+  {"id": "C1.1", "name": "Take the booking", "group": "C1", "use_cases": ["1"], "flows": ["DE.01", "DE.02", "DE.08", "DE.12"]},
+  {"id": "C1.2", "name": "List the bookings", "group": "C1", "use_cases": ["2"], "flows": ["DE.03"]},
+  {"id": "C1.3", "name": "Record the repair", "group": "C1", "use_cases": ["2"], "flows": ["DE.04", "DE.05"]},
+  {"id": "C1.4", "name": "Issue the invoice", "group": "C1", "use_cases": ["3"], "flows": ["DE.06", "DE.07"]},
+  {"id": "C1.5", "name": "Send customer messages", "group": "C1", "use_cases": ["2", "3"], "flows": ["DE.09", "DE.10", "DE.11"]}
+ ]
+}

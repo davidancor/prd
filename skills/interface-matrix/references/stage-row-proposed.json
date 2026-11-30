@@ -1,0 +1,29 @@
+{
+  "_note": "Proposed by the interface-matrix worker for skills/change/stages.json. Lane P is the only writer of that file. The stage sits after n2, form-function, data-flows, requirements and decision-network. It reads no api-design file. Lane P sets n.",
+  "stage": {
+    "n": null,
+    "id": "interface-matrix",
+    "skill": "prd:interface-matrix",
+    "artifact": "interface-specs-v1-*.json",
+    "script": "skills/interface-matrix/scripts/interface_matrix.py",
+    "check_command": ["{python}", "{script}", "check", "--copy", "{copy}", "--report", "{report}"],
+    "drawing": false,
+    "inputs": ["subsystem-map", "workbook", "markdown"]
+  },
+  "edges": [
+    {"from": "n2", "to": "interface-matrix", "class": "pinned"},
+    {"from": "form-function", "to": "interface-matrix", "class": "pinned"},
+    {"from": "data-flows", "to": "interface-matrix", "class": "pinned"},
+    {"from": "requirements", "to": "interface-matrix", "class": "pinned"},
+    {"from": "decision-network", "to": "interface-matrix", "class": "pinned"}
+  ],
+  "merge_targets": [
+    {"artifact": "interface-specs-v1-*.json", "pointer": "/interfaces", "id_key": "interface_id", "ids": "^IM\\.IF-\\d+$", "strip_prefix": "IM."},
+    {"artifact": "interface-specs-v1-*.json", "pointer": "/external_interfaces", "ids": "^IM\\.EXT-\\d+$", "strip_prefix": "IM."},
+    {"artifact": "interface-specs-v1-*.json", "pointer": "/chain_budgets", "id_key": "chain_id", "ids": "^IM\\.(SF|CL)-\\d+$", "strip_prefix": "IM."},
+    {"artifact": "interface-specs-v1-*.json", "pointer": "/budget_allocation", "ids": "^BA\\.\\d+$"},
+    {"ids": "^EFF\\.interface-matrix\\.", "effects": true}
+  ],
+  "prefix_note": "The record ID of an interface, an external interface or a chain carries the prefix IM., as in IM.IF-43, IM.EXT-5, IM.SF-1 and IM.CL-3. The element in the file keeps IF-43, EXT-5, SF-1 and CL-3. n2 holds the same IDs, and check.py T6 allows a record ID once in a change. A budget allocation record keeps BA.<n>.",
+  "downstream_note": "Plan 3 has api-design read this stage. When api-design exists, add the edge interface-matrix to api-design. The workbook and markdown inputs are the exports of the copy. After a change, run export on the merged copy and set both inputs again with fold.py --stage-input."
+}

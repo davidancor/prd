@@ -1,0 +1,151 @@
+[
+  {
+    "id": "FM.17",
+    "action": "add",
+    "kind": "failure_mode",
+    "up": [
+      "F.3.3",
+      "C3.3",
+      "EFF.n2.CR-1"
+    ],
+    "body": {
+      "target": {
+        "kind": "function",
+        "ref": "F.3.3"
+      },
+      "failure_mode": "The parcel is diverted to the wrong pickup point.",
+      "potential_cause": "The handheld lists pickup points by name, and two points in one street have close names.",
+      "cause_source": "Man",
+      "local_effect": "The wrong pickup point holds the parcel.",
+      "potential_effect": "The recipient goes to the point they chose and finds no parcel.",
+      "detection_method": "Compare the point of each diversion with the point the recipient chose in the delivery notice.",
+      "candidate_mitigation": [
+        {
+          "summary": "Show the street and the number of the point beside its name on the handheld."
+        }
+      ],
+      "severity": 2,
+      "likelihood": 2,
+      "detectability": 3,
+      "severity_basis": "S2: the parcel is late by days and the recipient must be told twice, which the scale puts in band 2.",
+      "likelihood_basis": "L2: about 1 parcel in 100 goes to a pickup point and a name clash is rare, so a wrong diversion happens about once a month.",
+      "detectability_basis": "D3: the daily comparison of diversion and chosen point shows the mismatch the next morning.",
+      "adjusted_severity": 2,
+      "adjusted_likelihood": 1,
+      "adjusted_basis": "A street and number beside the name remove the name clash, so the courier picks the right point.",
+      "corrective_action_effort": "1 day",
+      "troubleshooting": "Read the point the recipient chose and the point of the diversion in the parcel record.",
+      "failure_effects": [
+        "The wrong pickup point holds the parcel.",
+        "The recipient goes to the point they chose and finds no parcel."
+      ],
+      "mmmme": "Man"
+    }
+  },
+  {
+    "id": "FM.18",
+    "action": "add",
+    "kind": "failure_mode",
+    "up": [
+      "DE.20",
+      "F.3.3"
+    ],
+    "body": {
+      "target": {
+        "kind": "external",
+        "ref": "EXT-05"
+      },
+      "failure_mode": "The hold request tells the pickup point the wrong collect-by date.",
+      "potential_cause": "The collect-by date is copied from the delivery window and not from the rule of the point.",
+      "cause_source": "Method",
+      "local_effect": "The pickup point returns the parcel before the recipient arrives.",
+      "potential_effect": "The recipient finds no parcel and the parcel goes back to the depot.",
+      "detection_method": "Compare the collect-by date of each request with the holding rule of the point in the daily report.",
+      "candidate_mitigation": [
+        {
+          "summary": "Take the collect-by date from the holding rule of the chosen point."
+        }
+      ],
+      "severity": 2,
+      "likelihood": 3,
+      "detectability": 3,
+      "severity_basis": "S2: the parcel goes back to the depot and the recipient is late, which the scale puts in band 2.",
+      "likelihood_basis": "L3: a point that holds parcels for 3 days gets a date set for 5 on a few diversions a week.",
+      "detectability_basis": "D3: the daily report lists requests whose date is later than the holding rule of the point.",
+      "adjusted_severity": 2,
+      "adjusted_likelihood": 1,
+      "adjusted_basis": "A date taken from the rule of the point removes the copy from the delivery window, so the dates agree.",
+      "corrective_action_effort": "6 hrs",
+      "troubleshooting": "Read the collect-by date of the request and the holding rule of the pickup point.",
+      "failure_effects": [
+        "The pickup point returns the parcel before the recipient arrives.",
+        "The recipient finds no parcel and the parcel goes back to the depot."
+      ],
+      "mmmme": "Method"
+    }
+  },
+  {
+    "id": "FM.19",
+    "action": "add",
+    "kind": "failure_mode",
+    "up": [
+      "DE.21",
+      "F.3.2"
+    ],
+    "body": {
+      "target": {
+        "kind": "external",
+        "ref": "EXT-06"
+      },
+      "failure_mode": "A parcel is released at the pickup point to someone who is not the recipient.",
+      "potential_cause": "The point does not check the collection code and takes a forwarded message as proof.",
+      "cause_source": "Environment",
+      "local_effect": "The collection record names the wrong person.",
+      "potential_effect": "The parcel is lost and the sender disputes it.",
+      "detection_method": "Compare the name on each collection record with the name on the label in a weekly audit.",
+      "candidate_mitigation": [
+        {
+          "summary": "Require the collection code at the pickup point and record who collected."
+        }
+      ],
+      "severity": 4,
+      "likelihood": 1,
+      "detectability": 4,
+      "severity_basis": "S4: the parcel is lost, which the scale puts in band 4.",
+      "likelihood_basis": "L1: a point would have to skip the code check, which is less than once a quarter across the pilot.",
+      "detectability_basis": "D4: the record looks complete, so only a targeted audit or a call from the sender finds it.",
+      "adjusted_severity": 4,
+      "adjusted_likelihood": 1,
+      "adjusted_basis": "A required code removes the forwarded message, so only the recipient can collect.",
+      "corrective_action_effort": "3 days",
+      "troubleshooting": "Read the collection record and compare the name with the name on the label.",
+      "failure_effects": [
+        "The collection record names the wrong person.",
+        "The parcel is lost and the sender disputes it."
+      ],
+      "mmmme": "Environment"
+    }
+  },
+  {
+    "id": "REV.02",
+    "action": "add",
+    "kind": "review",
+    "up": [
+      "F.3.3",
+      "DE.20",
+      "DE.21"
+    ],
+    "body": {
+      "kind": "independent",
+      "reviewer": "fresh reader",
+      "date": "2026-01-20",
+      "row_ids": [
+        "FM.17",
+        "FM.18",
+        "FM.19"
+      ],
+      "changed": [],
+      "summary": "Read the three new rows against the new function and the two pickup point flows. No row changed."
+    }
+  }
+]

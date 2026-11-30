@@ -1,0 +1,27 @@
+{
+  "_note": "Made-up fixture for the interface-matrix tests. EXT-02 has no external exchange, so it has no form pair.",
+  "forms": [
+    {"id": "FR.01", "name": "Member desk app"},
+    {"id": "FR.02", "name": "Loan service"},
+    {"id": "FR.03", "name": "Shelf scanner"},
+    {"id": "FR.04", "name": "Repair log"}
+  ],
+  "internal_interfaces": [
+    {"id": "IF-01", "from": "F.1", "to": "F.2", "form_pairs": [["FR.01", "FR.02"]]},
+    {"id": "IF-02", "from": "F.2", "to": "F.3", "form_pairs": [["FR.02", "FR.03"], ["FR.02", "FR.04"]]},
+    {"id": "IF-03", "from": "F.3", "to": "F.2", "form_pairs": [["FR.03", "FR.02"]]},
+    {"id": "IF-04", "from": "F.2", "to": "F.1", "form_pairs": [["FR.02", "FR.01"], ["FR.02", "FR.02"]]}
+  ],
+  "external_exchanges": [
+    {"id": "EXT-01", "flow": "DE.01", "form_pairs": [["FR.01", "FR.02"]]},
+    {"id": "EXT-03", "flow": "DE.08", "form_pairs": [["FR.04", "FR.03"]]}
+  ],
+  "controls": [
+    {"id": "FM.01", "target": {"kind": "interface", "ref": "IF-02"}, "test": "A loan record that names no tool is refused."},
+    {"id": "FM.02", "target": {"kind": "external", "ref": "EXT-01"}, "test": "A sign-up with no postcode is refused."},
+    {"id": "FM.03", "target": {"kind": "function", "ref": "F.2.1"}, "test": "A tool on loan cannot be lent again."}
+  ],
+  "requirements": [
+    {"id": "FR-0001", "interface_ids": ["IF-02"]}
+  ]
+}

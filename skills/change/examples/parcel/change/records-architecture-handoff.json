@@ -1,0 +1,166 @@
+[
+  {
+    "id": "ASG.FR-0008",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "FR-0008",
+      "INV.F.3.3",
+      "MAP.F.3.3.FR.04",
+      "SCORE.F.3.3.FR.04",
+      "MAP.F.3.3.FR.06",
+      "SCORE.F.3.3.FR.06",
+      "FR.06",
+      "OP.F.3.3.Parcel.divert",
+      "FR.04",
+      "ALC.FR-0008",
+      "PAR-012",
+      "PAR-013"
+    ],
+    "body": {
+      "slice": "S2",
+      "form": "FR.04",
+      "statement": "The system shall divert a parcel to the pickup point the recipient chose after one failed delivery attempt."
+    }
+  },
+  {
+    "id": "ASG.NFR-010",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "NFR-010",
+      "ALC.NFR-010"
+    ],
+    "body": {
+      "slice": "S2",
+      "form": "FR.04",
+      "statement": "The system shall send the pickup point the hold request for a diverted parcel within PICKUP_HOLD_MINUTES of the failed delivery attempt."
+    }
+  },
+  {
+    "id": "ASG.NFR-011",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "NFR-011",
+      "ALC.NFR-011"
+    ],
+    "body": {
+      "slice": "S2",
+      "form": "FR.06",
+      "statement": "The system shall store each collection record within COLLECTION_STORE_MINUTES of the report from the pickup point."
+    }
+  },
+  {
+    "id": "ASG.FM.17",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "FM.17",
+      "REV.02"
+    ],
+    "body": {
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "The parcel is diverted to the wrong pickup point.",
+      "control": "Show the street and the number of the point beside its name on the handheld.",
+      "test": "Enter two pickup points for two recipients and check that each diverted parcel goes to the point its recipient chose."
+    }
+  },
+  {
+    "id": "ASG.FM.18",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "FM.18"
+    ],
+    "body": {
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "The hold request tells the pickup point the wrong collect-by date.",
+      "control": "Take the collect-by date from the holding rule of the chosen point.",
+      "test": "Give one pickup point a holding rule and check that the hold request carries the collect-by date that rule gives."
+    }
+  },
+  {
+    "id": "ASG.FM.19",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "FM.19"
+    ],
+    "body": {
+      "slice": "S2",
+      "form": "FR.04",
+      "failure_mode": "A parcel is released at the pickup point to someone who is not the recipient.",
+      "control": "Require the collection code at the pickup point and record who collected.",
+      "test": "Collect a parcel with a wrong code and check that it is refused. Collect it with the right code and check that the record names who collected."
+    }
+  },
+  {
+    "id": "ASG.HOQ.CR-1",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "TRI.DEC-005",
+      "PC.05",
+      "BP.PC.05",
+      "REL.PC.05.EC.1",
+      "REL.PC.05.EC.3",
+      "PC.01",
+      "PC.02",
+      "PC.03",
+      "PC.04",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "ORDER.PC.05",
+      "ROW.PC.05",
+      "MSTAT.total_cells",
+      "MSTAT.nonzero_cells",
+      "MSTAT.sparsity_pct"
+    ],
+    "body": {
+      "slice": "S2",
+      "about": "The pickup point row of the decision triage and the revised house of quality: customer requirement PC.05 and the five engineering characteristics.",
+      "check": "Review the five engineering characteristic targets after the first pickup collection."
+    }
+  },
+  {
+    "id": "ASG.DESIGN.CR-1",
+    "action": "add",
+    "kind": "slice_assignment",
+    "up": [
+      "CL.04",
+      "CL.05",
+      "AS.02",
+      "IM.IF-01",
+      "IM.IF-02",
+      "IM.IF-03",
+      "IM.IF-04",
+      "IM.IF-05",
+      "IM.EXT-05",
+      "IM.EXT-06",
+      "TB.05",
+      "EX.07",
+      "EX.08",
+      "NA.08",
+      "NA.09",
+      "CGD-5",
+      "CGD-6",
+      "TF-4",
+      "TR-17",
+      "TR-18",
+      "TR-19",
+      "ACC.TD-11",
+      "ACC.TD-12"
+    ],
+    "body": {
+      "slice": "S2",
+      "about": "The answers of the seven design stages below the house of quality to CR-1: the class model, the interface matrix, the data schema, the API design, the coding guidelines, the test strategy and the acceptance suite.",
+      "check": "Read the slice 2 tests against the pickup point flows DE.20 and DE.21 before the first pickup collection."
+    }
+  }
+]

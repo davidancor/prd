@@ -1,0 +1,990 @@
+{
+ "_schema": "prd.data-schema.v1",
+ "produced_by": "skills/data-schema/scripts/data_schema.py build",
+ "produced_at": "20260110T090000Z",
+ "requested_by": "The parcel pilot team: the tables of the parcel, delivery, route and invoice records.",
+ "spec_sha256": "3995e6a1bd4562b2c107d2b21fd6b3417ecadc0185d8be9a5f513c45170d6ae2",
+ "upstream": {
+  "class-model": "d7a71945e1388314b1b8af588abf57dd1de1d2acf3e8200c32ddd5bc02d4fc5a",
+  "requirements": "fc3aa77fea1a73b3081f4b6a27850c7ea6cefa5b1b0080cb68bcef62b2f3bfcb",
+  "fmea": "f07373572e8f91a2f4e723836323ae63cba0e2eaae19fe5ac2976d9d09ab778f",
+  "decision-network": "6f879062feaf309b7f9ae7d84e8fb1f074746c0f96dd3997c4ce0f137a3ef975",
+  "form-function": "78c82354118f2fb9989fb2d951398b100ee23e7adbc6587556183de5bbeaf5b5"
+ },
+ "built_inventory": null,
+ "tooling": {
+  "sha256": "8207180e0ed9e7445f493b3917a243a2012b8b83f82f2a702a41b93c2082929a"
+ },
+ "databases": [
+  {
+   "id": "DB.parcel",
+   "name": "parcel",
+   "engine": "postgres",
+   "personal_data": true,
+   "note": "The parcel register. Every record of the pilot lives here, as the store field of every data flow says.",
+   "tooling": [
+    "TOOL-1"
+   ],
+   "decisions": [
+    "DN.01"
+   ],
+   "forms": [
+    "FR.06"
+   ],
+   "estimate": []
+  }
+ ],
+ "standard_rules": [
+  {
+   "id": "SR.01",
+   "name": "row id",
+   "rule": "A table with no natural key takes id bigint, made by the database. The primary key is (id).",
+   "role": null,
+   "requirements": [],
+   "decisions": [
+    "DN.01"
+   ],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": [],
+   "column": {
+    "name": "id",
+    "sql_type": "bigint",
+    "nullable": false,
+    "identity": true,
+    "applies": "key"
+   }
+  },
+  {
+   "id": "SR.02",
+   "name": "created time",
+   "rule": "Every table of a class carries created_at timestamptz not null default now().",
+   "role": null,
+   "requirements": [
+    "NFR-002"
+   ],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": [],
+   "column": {
+    "name": "created_at",
+    "sql_type": "timestamptz",
+    "nullable": false,
+    "default": "now()",
+    "applies": "all"
+   }
+  },
+  {
+   "id": "SR.03",
+   "name": "key column",
+   "rule": "A key column is the target table in the singular plus _id. The association role names it only when two keys of one table reach one target.",
+   "role": "key_column",
+   "requirements": [],
+   "decisions": [
+    "DN.01"
+   ],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": []
+  },
+  {
+   "id": "SR.04",
+   "name": "one request, one row",
+   "rule": "A table that a command writes carries request_id text, unique. A repeated request writes no second row.",
+   "role": null,
+   "requirements": [
+    "FR-0003"
+   ],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [
+    "FM.06"
+   ],
+   "built": [],
+   "estimate": [],
+   "column": {
+    "name": "request_id",
+    "sql_type": "text",
+    "nullable": false,
+    "applies": "command"
+   },
+   "index": {
+    "columns": [
+     "request_id"
+    ],
+    "unique": true,
+    "applies": "command"
+   }
+  },
+  {
+   "id": "SR.05",
+   "name": "keep restrict",
+   "rule": "Foreign keys use on delete restrict, so a parent delete never removes a parcel, delivery or invoice.",
+   "role": "on_delete",
+   "requirements": [
+    "FR-0007"
+   ],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": [],
+   "on_delete": "restrict"
+  },
+  {
+   "id": "SR.06",
+   "name": "key index",
+   "rule": "Every foreign key column set leads an index.",
+   "role": "fk_index",
+   "requirements": [
+    "NFR-007"
+   ],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": []
+  }
+ ],
+ "money_minor_suffix": "_minor",
+ "fk_alias": {},
+ "key_aliases": [],
+ "enums": [],
+ "tables": [
+  {
+   "id": "TB.01",
+   "name": "senders",
+   "db": "parcel",
+   "class_refs": [
+    "CL.01"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.01.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.01.02",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [],
+   "indexes": [],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": null,
+   "estimate": [
+    "retention"
+   ]
+  },
+  {
+   "id": "TB.02",
+   "name": "parcels",
+   "db": "parcel",
+   "class_refs": [
+    "CL.02"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.02.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.02.02",
+     "name": "address",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.02.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": []
+    },
+    {
+     "id": "CO.02.03",
+     "name": "weight_kg",
+     "sql_type": "numeric",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.02.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": []
+    },
+    {
+     "id": "CO.02.04",
+     "name": "label_requested",
+     "sql_type": "text",
+     "nullable": true,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.02.03",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": []
+    },
+    {
+     "id": "CO.02.05",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.02.06",
+     "name": "request_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.04",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.02.07",
+     "name": "sender_id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": "AS.01",
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [
+    {
+     "id": "FK.02.01",
+     "association_ref": "AS.01",
+     "columns": [
+      "sender_id"
+     ],
+     "references": {
+      "table": "senders",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.05",
+     "one_to_one": false,
+     "status": "proposed"
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.02.01",
+     "name": "parcels_request_id_key",
+     "columns": [
+      "request_id"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "FR-0003"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.04"
+    },
+    {
+     "id": "IX.02.02",
+     "name": "parcels_by_sender_id",
+     "columns": [
+      "sender_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.04",
+      "DE.07",
+      "DE.08"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.06"
+    }
+   ],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": {
+    "handling": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "estimate": [
+    "personal_data",
+    "retention"
+   ]
+  },
+  {
+   "id": "TB.03",
+   "name": "city_addresses",
+   "db": "parcel",
+   "class_refs": [
+    "CL.03"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.03.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.03.02",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [],
+   "indexes": [],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": null,
+   "estimate": [
+    "retention"
+   ]
+  },
+  {
+   "id": "TB.04",
+   "name": "deliveries",
+   "db": "parcel",
+   "class_refs": [
+    "CL.04"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.04.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.04.02",
+     "name": "signature",
+     "sql_type": "bytea",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.04.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": []
+    },
+    {
+     "id": "CO.04.03",
+     "name": "signed_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.04.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": []
+    },
+    {
+     "id": "CO.04.04",
+     "name": "place",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.04.03",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": []
+    },
+    {
+     "id": "CO.04.05",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.04.06",
+     "name": "request_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.04",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.04.07",
+     "name": "parcel_id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": "AS.02",
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [
+    {
+     "id": "FK.04.01",
+     "association_ref": "AS.02",
+     "columns": [
+      "parcel_id"
+     ],
+     "references": {
+      "table": "parcels",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.05",
+     "one_to_one": false,
+     "status": "proposed"
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.04.01",
+     "name": "deliveries_request_id_key",
+     "columns": [
+      "request_id"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "FR-0003"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.04"
+    },
+    {
+     "id": "IX.04.02",
+     "name": "deliveries_by_parcel_id",
+     "columns": [
+      "parcel_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.06"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.06"
+    }
+   ],
+   "retention": {
+    "rule": "Delete the stored signature 90 days after delivery.",
+    "requirements": [
+     "NFR-005"
+    ],
+    "failure_modes": [
+     "FM.15"
+    ]
+   },
+   "personal_data": {
+    "handling": "The signature is direct personal data. Delete it when the retention time ends.",
+    "requirements": [
+     "NFR-005"
+    ],
+    "failure_modes": [
+     "FM.15"
+    ]
+   },
+   "estimate": []
+  },
+  {
+   "id": "TB.05",
+   "name": "routes",
+   "db": "parcel",
+   "class_refs": [
+    "CL.05"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.05.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.05.02",
+     "name": "route_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.05.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "indirect",
+     "estimate": []
+    },
+    {
+     "id": "CO.05.03",
+     "name": "stop_order",
+     "sql_type": "numeric",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.05.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "indirect",
+     "estimate": []
+    },
+    {
+     "id": "CO.05.04",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.05.05",
+     "name": "request_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.04",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.05.06",
+     "name": "parcel_id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": "AS.03",
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [
+    {
+     "id": "FK.05.01",
+     "association_ref": "AS.03",
+     "columns": [
+      "parcel_id"
+     ],
+     "references": {
+      "table": "parcels",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.05",
+     "one_to_one": false,
+     "status": "proposed"
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.05.01",
+     "name": "routes_request_id_key",
+     "columns": [
+      "request_id"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "FR-0003"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.04"
+    },
+    {
+     "id": "IX.05.02",
+     "name": "routes_by_route_id",
+     "columns": [
+      "route_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "NFR-008"
+     ],
+     "status": "proposed",
+     "standard_rule": null,
+     "why": "The courier handheld lists the parcels of one route."
+    },
+    {
+     "id": "IX.05.03",
+     "name": "routes_by_parcel_id",
+     "columns": [
+      "parcel_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.02"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.06"
+    }
+   ],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": {
+    "handling": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "estimate": [
+    "personal_data",
+    "retention"
+   ]
+  },
+  {
+   "id": "TB.06",
+   "name": "invoices",
+   "db": "parcel",
+   "class_refs": [
+    "CL.06"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.06.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.06.02",
+     "name": "delivered_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.06.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "indirect",
+     "estimate": []
+    },
+    {
+     "id": "CO.06.03",
+     "name": "place",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.06.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "indirect",
+     "estimate": []
+    },
+    {
+     "id": "CO.06.04",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.06.05",
+     "name": "request_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.04",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.06.06",
+     "name": "parcel_id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": "AS.04",
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [
+    {
+     "id": "FK.06.01",
+     "association_ref": "AS.04",
+     "columns": [
+      "parcel_id"
+     ],
+     "references": {
+      "table": "parcels",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.05",
+     "one_to_one": false,
+     "status": "proposed"
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.06.01",
+     "name": "invoices_request_id_key",
+     "columns": [
+      "request_id"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "FR-0003"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.04"
+    },
+    {
+     "id": "IX.06.02",
+     "name": "invoices_by_parcel_id",
+     "columns": [
+      "parcel_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.05"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.06"
+    }
+   ],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": {
+    "handling": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "estimate": [
+    "personal_data",
+    "retention"
+   ]
+  }
+ ],
+ "cross_store_links": [],
+ "derived_links": [],
+ "not_stored": []
+}

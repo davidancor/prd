@@ -1,0 +1,146 @@
+[
+ {
+  "artifact": "decomposition-functions-v1-*.json",
+  "pointer": "/functions",
+  "ids": "^C\\d+\\.\\d+$",
+  "_new": false,
+  "_record_id": "C<n>.<m>, such as C1.3. The body is the whole function element without its id: name, group, use_cases, flows, and any performers or reasons.",
+  "_example": {
+   "id": "C1.3",
+   "action": "add",
+   "kind": "function",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Audit the stock check",
+    "group": "C1",
+    "use_cases": [
+     "1"
+    ],
+    "flows": [
+     "DE.09"
+    ]
+   }
+  }
+ },
+ {
+  "artifact": "decomposition-functions-v1-*.json",
+  "pointer": "/groups",
+  "ids": "^GROUP\\.C\\d+$",
+  "strip_prefix": "GROUP.",
+  "_new": true,
+  "_record_id": "GROUP.C<n>, the companion of a cluster that is added, retired or renamed. Without it a new cluster fails DEC.P4, because the groups of the functions file differ from the clusters of the plane file.",
+  "_example": {
+   "id": "GROUP.C6",
+   "action": "add",
+   "kind": "group",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Audit the sales"
+   }
+  }
+ },
+ {
+  "artifact": "decomposition-plane-v1-*.json",
+  "pointer": "/level_1_clusters",
+  "id_key": "cluster_id",
+  "ids": "^C\\d+$",
+  "_new": false,
+  "_record_id": "C<n>, the whole cluster element. A revise holds every key of the element it replaces.",
+  "_example": {
+   "id": "C1",
+   "action": "revise",
+   "kind": "cluster",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "cluster_id": "C1",
+    "name": "Take the order",
+    "entities": [
+     "C1.1 Receive an order",
+     "C1.2 Check the stock",
+     "C1.3 Audit the stock check"
+    ],
+    "internal_coupling_score": 0.667,
+    "external_coupling_score": 0.6,
+    "level_2_detail_populated": true,
+    "level_2_relationship_evidence": "3 functions, 4 flows, 2 of 3 function pairs share a record or a direct flow. Flow ids per function are in decomposition-functions-v1.json.",
+    "needs_subdivision": false,
+    "consider_merging_level": true
+   }
+  }
+ },
+ {
+  "artifact": "decomposition-functions-v1-*.json",
+  "pointer": "/direct_flows",
+  "id_key": "flow",
+  "ids": "^DIRECT\\.DE\\.\\d+$",
+  "strip_prefix": "DIRECT.",
+  "_new": true,
+  "_record_id": "DIRECT.DE.<nn>, one direct flow between two functions. Without it the interfaces and coupling scores recomputed from the copy leave the flow out.",
+  "_example": {
+   "id": "DIRECT.DE.09",
+   "action": "add",
+   "kind": "direct_flow",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "from": "C1.3",
+    "to": "C2.1"
+   }
+  }
+ },
+ {
+  "artifact": "decomposition-plane-v1-*.json",
+  "pointer": "",
+  "ids": "^PLANE\\.(_phase_status|decomposition_plane|plane_alignment_score|plane_rationale|complexity_measures|complexity_derivations|essential_complexity|delta_above_essential|gratuitous_complexity_flag|conway_law_alignment|method_refs)$",
+  "strip_prefix": "PLANE.",
+  "value_key": "value",
+  "_new": true,
+  "_record_id": "PLANE.<field of the plane file root>. One record replaces one field with body.value, so a function change that moves N1 sends PLANE.complexity_measures, PLANE.complexity_derivations and PLANE.delta_above_essential. This is where DEC.R28 and DEC.P9 read the measures.",
+  "_example": {
+   "id": "PLANE.complexity_measures",
+   "action": "revise",
+   "kind": "plane_field",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "value": {
+     "N1": 8,
+     "N2": 2,
+     "N3": 5,
+     "N4": 6,
+     "C_sum": 21,
+     "C_boothroyd_dewhurst": 4.31,
+     "complexity_source": "sum"
+    }
+   }
+  }
+ },
+ {
+  "ids": "^CR\\d+-plane-measures$",
+  "effects": true,
+  "_new": false,
+  "_record_id": "CR<n>-plane-measures, the written account of the recomputed numbers. It lands in stage-effects.json and no rule reads it. The numbers the rules read go in PLANE.<field> records.",
+  "_example": {
+   "id": "CR1-plane-measures",
+   "action": "add",
+   "kind": "plane_measures",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "note": "Recomputed on a scratch copy of the baseline plus this delta.",
+    "N1": 8,
+    "N3": 5,
+    "C_sum": 21
+   }
+  }
+ }
+]

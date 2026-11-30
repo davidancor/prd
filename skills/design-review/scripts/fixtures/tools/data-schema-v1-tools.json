@@ -1,0 +1,172 @@
+{
+  "_schema": "prd.data-schema.v1",
+  "produced_by": "hand-made fixture of the design review",
+  "produced_at": "20261117T000000Z",
+  "requested_by": "The tool library owner: the tables of the member, loan and tool records.",
+  "databases": [
+    {
+      "id": "DB.01",
+      "name": "library",
+      "engine": "postgres"
+    }
+  ],
+  "tables": [
+    {
+      "id": "TB.01",
+      "name": "members",
+      "db": "DB.01",
+      "class_refs": [
+        "CL.01"
+      ],
+      "status": "built",
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "id": "CO.01.01",
+          "name": "id",
+          "sql_type": "bigint",
+          "nullable": false,
+          "default": null,
+          "status": "built"
+        },
+        {
+          "id": "CO.01.02",
+          "name": "email",
+          "sql_type": "text",
+          "nullable": false,
+          "default": null,
+          "status": "built",
+          "attribute_ref": "AT.01.01"
+        },
+        {
+          "id": "CO.01.03",
+          "name": "member_since",
+          "sql_type": "date",
+          "nullable": false,
+          "default": null,
+          "status": "built",
+          "attribute_ref": "AT.01.02"
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "id": "IX.01.01",
+          "name": "members_email",
+          "columns": [
+            "email"
+          ],
+          "unique": true
+        }
+      ]
+    },
+    {
+      "id": "TB.02",
+      "name": "loans",
+      "db": "DB.01",
+      "class_refs": [
+        "CL.02"
+      ],
+      "status": "proposed",
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "id": "CO.02.01",
+          "name": "id",
+          "sql_type": "bigint",
+          "nullable": false,
+          "default": null,
+          "status": "proposed"
+        },
+        {
+          "id": "CO.02.02",
+          "name": "member_id",
+          "sql_type": "bigint",
+          "nullable": false,
+          "default": null,
+          "status": "proposed",
+          "association_ref": "AS.01"
+        },
+        {
+          "id": "CO.02.03",
+          "name": "remind_at",
+          "sql_type": "date",
+          "nullable": true,
+          "default": null,
+          "status": "proposed",
+          "attribute_ref": "AT.02.02"
+        },
+        {
+          "id": "CO.02.04",
+          "name": "user",
+          "sql_type": "text",
+          "nullable": true,
+          "default": null,
+          "status": "proposed"
+        },
+        {
+          "id": "CO.02.05",
+          "name": "items",
+          "sql_type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "status": "proposed"
+        }
+      ],
+      "foreign_keys": [
+        {
+          "id": "FK.02.01",
+          "association_ref": "AS.01",
+          "columns": [
+            "member_id"
+          ],
+          "references": {
+            "table": "members",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "restrict"
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "id": "TB.03",
+      "name": "tool_repairs",
+      "db": "DB.01",
+      "class_refs": [
+        "CL.03"
+      ],
+      "status": "proposed",
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "id": "CO.03.01",
+          "name": "id",
+          "sql_type": "bigint",
+          "nullable": false,
+          "default": null,
+          "status": "proposed"
+        },
+        {
+          "id": "CO.03.02",
+          "name": "fault",
+          "sql_type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "status": "proposed",
+          "attribute_ref": "AT.03.01"
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": []
+    }
+  ]
+}

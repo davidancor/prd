@@ -1,0 +1,3072 @@
+{
+  "_schema": "module-4.decision-network-foundations.v1",
+  "_output_path": "decision-network-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 4,
+    "phase_slug": "decision-network-foundations",
+    "phase_name": "decision network foundations",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "written by hand for the parcel example"
+  },
+  "produced_at": "2026-01-10",
+  "produced_by": "parcel team",
+  "system_name": "Parcel service",
+  "_upstream_refs": {
+    "ffbd": "ffbd-v1-2026-01-10.json",
+    "n2_matrix": "n2-chart-2026-01-10.json",
+    "fmea_early": "fmea-spec-2026-01-10.json",
+    "nfrs": "requirements-20260110.json",
+    "constants": "constants-20260110.json",
+    "kb_8_atlas": "atlas/ (no atlas in this example)",
+    "data_flows": "data-flows-v1-2026-01-10.json",
+    "form_function": "form-function-map-v1-20260110.json"
+  },
+  "sources": [
+    {
+      "stage": "requirements",
+      "path": "requirements-20260110.json",
+      "sha256": "9eceb37f7b8eb0bf91b826b52a65e318e21deb39735e733db48f4d08828ec780"
+    },
+    {
+      "stage": "requirements",
+      "path": "constants-20260110.json",
+      "sha256": "3df6a70bc9515577016eb47fb5c3ed5eb0f4bcefa03c92821c9eb618e4b6a9c1"
+    },
+    {
+      "stage": "requirements",
+      "path": "budgets-20260110.json",
+      "sha256": "8922c262968ab99c52748f38345ea002ce2ff423be3535db83ab677e5134f4db"
+    },
+    {
+      "stage": "requirements",
+      "path": "decisions-20260110.json",
+      "sha256": "3935d93fe3e61313f7be728df5bbf7e8508d59a5661482f235717c98ea98d5a2"
+    },
+    {
+      "stage": "form-function",
+      "path": "form-function-map-v1-20260110.json",
+      "sha256": "568a2b15c8bf1e158aa2bb553ff4cdb6a47987aaa34bfbdb83bc793182c9d9ca"
+    },
+    {
+      "stage": "form-function",
+      "path": "requirement-allocation-20260110.json",
+      "sha256": "46f3309872b7a7bd039d52cab5b9367eecf95d4015dd7e232468ce7fd99aa08d"
+    },
+    {
+      "stage": "n2",
+      "path": "n2-chart-2026-01-10.json",
+      "sha256": "dea6fe1a2fb9afe661082934b51a8fa53a7784c6e0bae1968d239f532293fd82"
+    },
+    {
+      "stage": "ffbd",
+      "path": "ffbd-v1-2026-01-10.json",
+      "sha256": "53df6e4ca40d6bab8eb8be79a8e091fa62b9143182335fc8fe103af2af635486"
+    },
+    {
+      "stage": "data-flows",
+      "path": "data-flows-v1-2026-01-10.json",
+      "sha256": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51"
+    },
+    {
+      "stage": "fmea",
+      "path": "fmea-spec-2026-01-10.json",
+      "sha256": "42d67fb7b4ffb9d1bdb6cf119b7d08925b79e44102564696c17f98157c0cdd9a"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DN.01",
+      "decision_id": "DN.01",
+      "short_id": "D01",
+      "name": "Address check",
+      "title": "Address check",
+      "question": "Which address check does the system use at intake?",
+      "target_field": "decision_network[D-01].chosen_alternative",
+      "variable_type": "categorical",
+      "simon_phase": "choice",
+      "programmed": false,
+      "alternatives": [
+        {
+          "id": "A",
+          "alternative_id": "A",
+          "name": "Own rule set",
+          "label": "Own rule set",
+          "description": "The depot keeps its own street and postcode rules and checks each address against them."
+        },
+        {
+          "id": "B",
+          "alternative_id": "B",
+          "name": "City address register lookup",
+          "label": "City address register lookup",
+          "description": "Each address is looked up in the city address register at intake."
+        }
+      ],
+      "criteria": [
+        {
+          "criterion_id": "PC-01",
+          "weight": 0.6,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "weight": 0.4,
+          "direction": "maximize"
+        }
+      ],
+      "scores": [
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-01",
+          "raw_value": 5,
+          "normalized_value": 0.5,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "Own rules miss streets that the city renamed."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 5
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-02",
+          "raw_value": 5,
+          "normalized_value": 0.5,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A wrong address sends the delivery notice to the wrong door."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 5
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-01",
+          "raw_value": 9,
+          "normalized_value": 0.9,
+          "empirical_priors": {
+            "source": "fmea",
+            "ref": "FM.02",
+            "provisional": true
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 9
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-02",
+          "raw_value": 8,
+          "normalized_value": 0.8,
+          "empirical_priors": {
+            "source": "nfr",
+            "ref": "NFR-001",
+            "provisional": true
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 8
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        }
+      ],
+      "dependency_edges": [
+        "DN.03"
+      ],
+      "utility_vector": {
+        "formula": "U(a) = Σ w_c · score(a,c)",
+        "values": [
+          {
+            "alternative_id": "A",
+            "utility": 0.5
+          },
+          {
+            "alternative_id": "B",
+            "utility": 0.86
+          }
+        ],
+        "math_derivation": {
+          "formula": "U(a) = sum over criteria of weight times normalized score",
+          "inputs": {
+            "weight_PC-01": 0.6,
+            "weight_PC-02": 0.4
+          },
+          "kb_source": "inline",
+          "result_shape": "scalar"
+        }
+      },
+      "inputs": [
+        {
+          "name": "address_register_access",
+          "source": "FR-0002"
+        },
+        {
+          "name": "parcels_per_day",
+          "source": "PAR-001"
+        }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_addr_register",
+            "if": {
+              "address_register_access": "yes"
+            },
+            "value": "B",
+            "base_confidence": 0.9
+          },
+          {
+            "default": {
+              "rule_id": "dn_addr_default",
+              "value": "A",
+              "base_confidence": 0.6
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        {
+          "when": "rule_default_branch",
+          "delta": -0.1
+        },
+        {
+          "when": "any_input_is_estimate",
+          "delta": -0.05
+        }
+      ],
+      "auto_fill_threshold": 0.9,
+      "measurable_properties": [
+        {
+          "name": "address check accuracy",
+          "unit": "percent"
+        }
+      ]
+    },
+    {
+      "id": "DN.02",
+      "decision_id": "DN.02",
+      "short_id": "D02",
+      "name": "Proof of delivery capture",
+      "title": "Proof of delivery capture",
+      "question": "How does the courier capture proof of delivery?",
+      "target_field": "decision_network[D-02].chosen_alternative",
+      "variable_type": "categorical",
+      "simon_phase": "choice",
+      "programmed": false,
+      "alternatives": [
+        {
+          "id": "A",
+          "alternative_id": "A",
+          "name": "Signature on the handheld",
+          "label": "Signature on the handheld",
+          "description": "The recipient signs on the courier handheld and the app stores the signature."
+        },
+        {
+          "id": "B",
+          "alternative_id": "B",
+          "name": "Photo of the parcel at the door",
+          "label": "Photo of the parcel at the door",
+          "description": "The courier photographs the parcel at the delivery point and the app stores the photo."
+        }
+      ],
+      "criteria": [
+        {
+          "criterion_id": "PC-03",
+          "weight": 0.6,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-01",
+          "weight": 0.4,
+          "direction": "maximize"
+        }
+      ],
+      "scores": [
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-03",
+          "raw_value": 8,
+          "normalized_value": 0.8,
+          "empirical_priors": {
+            "source": "nfr",
+            "ref": "NFR-002",
+            "provisional": true
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 8
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-01",
+          "raw_value": 5,
+          "normalized_value": 0.5,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A signature adds a few seconds at each door."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 5
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-03",
+          "raw_value": 6,
+          "normalized_value": 0.6,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A photo shows the parcel at the door but not who took it."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 6
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-01",
+          "raw_value": 7,
+          "normalized_value": 0.7,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A photo takes one tap, so the courier keeps to the window."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 7
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        }
+      ],
+      "dependency_edges": [
+        "DN.04"
+      ],
+      "utility_vector": {
+        "formula": "U(a) = Σ w_c · score(a,c)",
+        "values": [
+          {
+            "alternative_id": "A",
+            "utility": 0.68
+          },
+          {
+            "alternative_id": "B",
+            "utility": 0.64
+          }
+        ],
+        "math_derivation": {
+          "formula": "U(a) = sum over criteria of weight times normalized score",
+          "inputs": {
+            "weight_PC-03": 0.6,
+            "weight_PC-01": 0.4
+          },
+          "kb_source": "inline",
+          "result_shape": "scalar"
+        }
+      },
+      "inputs": [
+        {
+          "name": "courier_device",
+          "source": "FR-0006"
+        }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_proof_signature",
+            "if": {
+              "courier_device": "handheld"
+            },
+            "value": "A",
+            "base_confidence": 0.85
+          },
+          {
+            "default": {
+              "rule_id": "dn_proof_default",
+              "value": "A",
+              "base_confidence": 0.7
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        {
+          "when": "rule_default_branch",
+          "delta": -0.1
+        },
+        {
+          "when": "any_input_is_estimate",
+          "delta": -0.05
+        }
+      ],
+      "auto_fill_threshold": 0.9,
+      "measurable_properties": [
+        {
+          "name": "proof capture time",
+          "unit": "seconds"
+        }
+      ]
+    },
+    {
+      "id": "DN.03",
+      "decision_id": "DN.03",
+      "short_id": "D03",
+      "name": "Routing",
+      "title": "Routing",
+      "question": "How does the depot assign parcels to delivery routes?",
+      "target_field": "decision_network[D-03].chosen_alternative",
+      "variable_type": "categorical",
+      "simon_phase": "choice",
+      "programmed": false,
+      "alternatives": [
+        {
+          "id": "A",
+          "alternative_id": "A",
+          "name": "Fixed zones",
+          "label": "Fixed zones",
+          "description": "Each city zone has one standing route, whatever the parcels of the day."
+        },
+        {
+          "id": "B",
+          "alternative_id": "B",
+          "name": "Daily route plan",
+          "label": "Daily route plan",
+          "description": "The depot builds the routes each morning from the parcels of the day."
+        }
+      ],
+      "criteria": [
+        {
+          "criterion_id": "PC-01",
+          "weight": 0.7,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "weight": 0.3,
+          "direction": "maximize"
+        }
+      ],
+      "scores": [
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-01",
+          "raw_value": 6,
+          "normalized_value": 0.6,
+          "empirical_priors": {
+            "source": "fmea",
+            "ref": "FM.03",
+            "provisional": true
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 6
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-02",
+          "raw_value": 6,
+          "normalized_value": 0.6,
+          "empirical_priors": {
+            "source": "nfr",
+            "ref": "NFR-001",
+            "provisional": true
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 6
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-01",
+          "raw_value": 8,
+          "normalized_value": 0.8,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A plan fits the route to the parcels, so fewer stops fall outside the window."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 8
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-02",
+          "raw_value": 7,
+          "normalized_value": 0.7,
+          "empirical_priors": {
+            "source": "nfr",
+            "ref": "NFR-001",
+            "provisional": true
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 7
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        }
+      ],
+      "dependency_edges": [
+        "DN.02"
+      ],
+      "utility_vector": {
+        "formula": "U(a) = Σ w_c · score(a,c)",
+        "values": [
+          {
+            "alternative_id": "A",
+            "utility": 0.6
+          },
+          {
+            "alternative_id": "B",
+            "utility": 0.77
+          }
+        ],
+        "math_derivation": {
+          "formula": "U(a) = sum over criteria of weight times normalized score",
+          "inputs": {
+            "weight_PC-01": 0.7,
+            "weight_PC-02": 0.3
+          },
+          "kb_source": "inline",
+          "result_shape": "scalar"
+        }
+      },
+      "inputs": [
+        {
+          "name": "parcels_per_day",
+          "source": "PAR-001"
+        },
+        {
+          "name": "depots",
+          "source": "PAR-003"
+        }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_route_plan",
+            "if": {
+              "depots": 1,
+              "parcels_per_day_over": 250
+            },
+            "value": "B",
+            "base_confidence": 0.8
+          },
+          {
+            "default": {
+              "rule_id": "dn_route_default",
+              "value": "A",
+              "base_confidence": 0.65
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        {
+          "when": "rule_default_branch",
+          "delta": -0.1
+        },
+        {
+          "when": "any_input_is_estimate",
+          "delta": -0.05
+        }
+      ],
+      "auto_fill_threshold": 0.9,
+      "measurable_properties": [
+        {
+          "name": "on-time delivery rate",
+          "unit": "percent"
+        }
+      ]
+    },
+    {
+      "id": "DN.04",
+      "decision_id": "DN.04",
+      "short_id": "D04",
+      "name": "Invoicing",
+      "title": "Invoicing",
+      "question": "When does the system invoice a sender?",
+      "target_field": "decision_network[D-04].chosen_alternative",
+      "variable_type": "categorical",
+      "simon_phase": "choice",
+      "programmed": false,
+      "alternatives": [
+        {
+          "id": "A",
+          "alternative_id": "A",
+          "name": "Per parcel",
+          "label": "Per parcel",
+          "description": "The system sends one invoice for each delivered parcel."
+        },
+        {
+          "id": "B",
+          "alternative_id": "B",
+          "name": "One invoice a month",
+          "label": "One invoice a month",
+          "description": "The system sends each sender one invoice for the parcels of the month."
+        }
+      ],
+      "criteria": [
+        {
+          "criterion_id": "PC-03",
+          "weight": 1.0,
+          "direction": "maximize"
+        }
+      ],
+      "scores": [
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-03",
+          "raw_value": 7,
+          "normalized_value": 0.7,
+          "empirical_priors": {
+            "source": "fmea",
+            "ref": "FM.07",
+            "provisional": true
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 7
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-03",
+          "raw_value": 6,
+          "normalized_value": 0.6,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A long invoice has more lines that can be wrong."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 6
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        }
+      ],
+      "dependency_edges": [],
+      "utility_vector": {
+        "formula": "U(a) = Σ w_c · score(a,c)",
+        "values": [
+          {
+            "alternative_id": "A",
+            "utility": 0.7
+          },
+          {
+            "alternative_id": "B",
+            "utility": 0.6
+          }
+        ],
+        "math_derivation": {
+          "formula": "U(a) = sum over criteria of weight times normalized score",
+          "inputs": {
+            "weight_PC-03": 1.0
+          },
+          "kb_source": "inline",
+          "result_shape": "scalar"
+        }
+      },
+      "inputs": [
+        {
+          "name": "business_senders",
+          "source": "PAR-002"
+        }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_invoice_per_parcel",
+            "if": {
+              "business_senders_under": 100
+            },
+            "value": "A",
+            "base_confidence": 0.8
+          },
+          {
+            "default": {
+              "rule_id": "dn_invoice_default",
+              "value": "A",
+              "base_confidence": 0.65
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        {
+          "when": "rule_default_branch",
+          "delta": -0.1
+        },
+        {
+          "when": "any_input_is_estimate",
+          "delta": -0.05
+        }
+      ],
+      "auto_fill_threshold": 0.9,
+      "measurable_properties": [
+        {
+          "name": "invoice error rate",
+          "unit": "percent"
+        }
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "id": "EDGE-1",
+      "from": "DN.01",
+      "to": "DN.03",
+      "relation": "precedes",
+      "relation_kind": "precedes",
+      "weight": 0.8,
+      "rationale": "The route needs a checked address, and the zone code comes from the register."
+    },
+    {
+      "id": "EDGE-2",
+      "from": "DN.03",
+      "to": "DN.02",
+      "relation": "informs",
+      "relation_kind": "informs",
+      "weight": 0.5,
+      "rationale": "The courier handheld shows the route and the stop where proof is captured."
+    },
+    {
+      "id": "EDGE-3",
+      "from": "DN.02",
+      "to": "DN.04",
+      "relation": "precedes",
+      "relation_kind": "precedes",
+      "weight": 0.9,
+      "rationale": "An invoice for a parcel needs the proof of delivery of that parcel."
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C01",
+      "constraint_id": "C01",
+      "kind": "logical",
+      "scope": [
+        "DN.01",
+        "DN.03"
+      ],
+      "forbidden_combination": [
+        "DN.01=A",
+        "DN.03=A"
+      ],
+      "rationale": "Fixed zones need the zone code of each address, and only the city register returns it."
+    },
+    {
+      "id": "C02",
+      "constraint_id": "C02",
+      "kind": "reasonableness",
+      "scope": [
+        "DN.04"
+      ],
+      "penalty": 0.1,
+      "rationale": "A monthly invoice holds the depot's income back for up to a month. It works, but it is a poor fit."
+    },
+    {
+      "id": "C03",
+      "constraint_id": "C03",
+      "kind": "metric_coupling",
+      "scope": [
+        "DN.01",
+        "DN.02",
+        "DN.03"
+      ],
+      "coupled_metric": "M1",
+      "equation_ref": "M1.equation_ref"
+    }
+  ],
+  "metrics": [
+    {
+      "metric_id": "M1",
+      "name": "On-time deliveries",
+      "unit": "percent",
+      "computation_kind": "equation",
+      "higher_is_better": true,
+      "basis": "engineering estimate of the parcel team, not a measurement",
+      "equation_ref": {
+        "formula": "M1 = 80 + gain of the address check + gain of the proof capture + gain of the routing",
+        "inputs": {
+          "base": 80,
+          "address_register": 6,
+          "proof_photo": -1,
+          "route_plan": 8
+        },
+        "kb_source": "inline",
+        "result_shape": "scalar"
+      }
+    },
+    {
+      "metric_id": "M2",
+      "name": "Cost per parcel",
+      "unit": "cost units",
+      "computation_kind": "additive",
+      "higher_is_better": false,
+      "basis": "engineering estimate of the parcel team, not a measurement"
+    },
+    {
+      "metric_id": "M3",
+      "name": "Days from delivery to invoice",
+      "unit": "days",
+      "computation_kind": "additive",
+      "higher_is_better": false,
+      "basis": "set by the invoicing rule of each option"
+    }
+  ],
+  "decision_dsm": {
+    "rows": [
+      "DN.01",
+      "DN.02",
+      "DN.03",
+      "DN.04"
+    ],
+    "cells": {
+      "DN.01": {
+        "DN.01": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        },
+        "DN.02": {
+          "connection_kind": "metric_coupling",
+          "constraint_ids": [
+            "C03"
+          ]
+        },
+        "DN.03": {
+          "connection_kind": "logical",
+          "constraint_ids": [
+            "C01"
+          ]
+        },
+        "DN.04": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        }
+      },
+      "DN.02": {
+        "DN.01": {
+          "connection_kind": "metric_coupling",
+          "constraint_ids": [
+            "C03"
+          ]
+        },
+        "DN.02": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        },
+        "DN.03": {
+          "connection_kind": "metric_coupling",
+          "constraint_ids": [
+            "C03"
+          ]
+        },
+        "DN.04": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        }
+      },
+      "DN.03": {
+        "DN.01": {
+          "connection_kind": "logical",
+          "constraint_ids": [
+            "C01"
+          ]
+        },
+        "DN.02": {
+          "connection_kind": "metric_coupling",
+          "constraint_ids": [
+            "C03"
+          ]
+        },
+        "DN.03": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        },
+        "DN.04": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        }
+      },
+      "DN.04": {
+        "DN.01": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        },
+        "DN.02": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        },
+        "DN.03": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        },
+        "DN.04": {
+          "connection_kind": "none",
+          "constraint_ids": []
+        }
+      }
+    },
+    "partitioned_blocks": [
+      {
+        "block_id": "B1",
+        "decisions": [
+          "DN.01",
+          "DN.03"
+        ],
+        "decide_simultaneously": true
+      }
+    ]
+  },
+  "decision_network": {
+    "nodes": [
+      {
+        "node_id": "N1",
+        "node_kind": "decision",
+        "decision_id": "DN.01",
+        "label": "Address check"
+      },
+      {
+        "node_id": "N2",
+        "node_kind": "decision",
+        "decision_id": "DN.03",
+        "label": "Routing"
+      },
+      {
+        "node_id": "N3",
+        "node_kind": "decision",
+        "decision_id": "DN.02",
+        "label": "Proof of delivery capture"
+      },
+      {
+        "node_id": "N4",
+        "node_kind": "decision",
+        "decision_id": "DN.04",
+        "label": "Invoicing"
+      },
+      {
+        "node_id": "N5",
+        "node_kind": "leaf",
+        "label": "Chosen architecture"
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "NE1",
+        "from_node": "N1",
+        "to_node": "N2",
+        "condition": "always"
+      },
+      {
+        "edge_id": "NE2",
+        "from_node": "N2",
+        "to_node": "N3",
+        "condition": "always"
+      },
+      {
+        "edge_id": "NE3",
+        "from_node": "N3",
+        "to_node": "N4",
+        "condition": "always"
+      },
+      {
+        "edge_id": "NE4",
+        "from_node": "N4",
+        "to_node": "N5",
+        "condition": "always"
+      }
+    ],
+    "topology_kind": "dag"
+  },
+  "dss_task_coverage": {
+    "representing": {
+      "covered": true,
+      "artifact_refs": [
+        "decision-network-20260110.json#/decisions"
+      ]
+    },
+    "structuring": {
+      "covered": true,
+      "artifact_refs": [
+        "decision-network-20260110.json#/decision_dsm"
+      ]
+    },
+    "simulating": {
+      "covered": true,
+      "artifact_refs": [
+        "decision-network-20260110.json#/phases/phase_16_pareto_frontier"
+      ]
+    },
+    "viewing": {
+      "covered": true,
+      "artifact_refs": [
+        "decision-network-20260110.json#/decision_network"
+      ]
+    }
+  },
+  "decision_audit": [
+    {
+      "row_id": "DN.01.0",
+      "decision_node_id": "DN.01",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "GENESIS",
+      "provisional": true,
+      "hash_self": "ae9e6117d462a77260d92515cc397e5b56dd49911d6b920afc51db12ff57291b"
+    },
+    {
+      "row_id": "DN.01.1",
+      "decision_node_id": "DN.01",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "ae9e6117d462a77260d92515cc397e5b56dd49911d6b920afc51db12ff57291b",
+      "provisional": true,
+      "hash_self": "0463e2a6f8bebbcb6af5f1675de8c707f304d0c89e273e83d2662249ab47f841"
+    },
+    {
+      "row_id": "DN.01.2",
+      "decision_node_id": "DN.01",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "0463e2a6f8bebbcb6af5f1675de8c707f304d0c89e273e83d2662249ab47f841",
+      "provisional": true,
+      "hash_self": "ae844753b32ef7247690f32c0561aa9e0c586e31cc66fa8659fdb445d67792f0"
+    },
+    {
+      "row_id": "DN.01.3",
+      "decision_node_id": "DN.01",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "ae844753b32ef7247690f32c0561aa9e0c586e31cc66fa8659fdb445d67792f0",
+      "provisional": true,
+      "hash_self": "18a5fe919f393a00afc55381e7c45064f4f1332d4333413dfb5cdd1532405d7e"
+    },
+    {
+      "row_id": "DN.02.0",
+      "decision_node_id": "DN.02",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "18a5fe919f393a00afc55381e7c45064f4f1332d4333413dfb5cdd1532405d7e",
+      "provisional": true,
+      "hash_self": "df1ac27590d34c74dd6530c521e350be6a5ff717e97361a2fccd192ff438d0ac"
+    },
+    {
+      "row_id": "DN.02.1",
+      "decision_node_id": "DN.02",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "df1ac27590d34c74dd6530c521e350be6a5ff717e97361a2fccd192ff438d0ac",
+      "provisional": true,
+      "hash_self": "b0ecc06d1f5916e1a6443bbcef148b3d0455be5cd18d0fee339d6cab8f08e53d"
+    },
+    {
+      "row_id": "DN.02.2",
+      "decision_node_id": "DN.02",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "b0ecc06d1f5916e1a6443bbcef148b3d0455be5cd18d0fee339d6cab8f08e53d",
+      "provisional": true,
+      "hash_self": "67cef229662fae07c55bcd4ecc3f3800e4d2254625d56a6fe02c7119f65802e3"
+    },
+    {
+      "row_id": "DN.02.3",
+      "decision_node_id": "DN.02",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "67cef229662fae07c55bcd4ecc3f3800e4d2254625d56a6fe02c7119f65802e3",
+      "provisional": true,
+      "hash_self": "acc9c45d12f08ccb54abd4eadcd6282e356260a246681a279f3f1998b48fb50a"
+    },
+    {
+      "row_id": "DN.03.0",
+      "decision_node_id": "DN.03",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "acc9c45d12f08ccb54abd4eadcd6282e356260a246681a279f3f1998b48fb50a",
+      "provisional": true,
+      "hash_self": "400b4270e5573b6a7a671adf9c042ce6939f088dc8ae9d26abf5363bd1ca536b"
+    },
+    {
+      "row_id": "DN.03.1",
+      "decision_node_id": "DN.03",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "400b4270e5573b6a7a671adf9c042ce6939f088dc8ae9d26abf5363bd1ca536b",
+      "provisional": true,
+      "hash_self": "72005004eb93829d8f7dd0ff09838d72689f1bedc4816a32992c0be22bfdb062"
+    },
+    {
+      "row_id": "DN.03.2",
+      "decision_node_id": "DN.03",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "72005004eb93829d8f7dd0ff09838d72689f1bedc4816a32992c0be22bfdb062",
+      "provisional": true,
+      "hash_self": "c1c47161015ea6611f47c2d24e0b25edba34e2fcc45a49183a3a740160b9d349"
+    },
+    {
+      "row_id": "DN.03.3",
+      "decision_node_id": "DN.03",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "c1c47161015ea6611f47c2d24e0b25edba34e2fcc45a49183a3a740160b9d349",
+      "provisional": true,
+      "hash_self": "78f4b84f7e0a19e339ea61a788c24c90011ea0d5ee78cbc78ea20171b4a29eff"
+    },
+    {
+      "row_id": "DN.04.0",
+      "decision_node_id": "DN.04",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "78f4b84f7e0a19e339ea61a788c24c90011ea0d5ee78cbc78ea20171b4a29eff",
+      "provisional": true,
+      "hash_self": "d4d036ed4c36f7c738952bc8b2110bcd7a0704c29f4b2b5b407a21e3ab88e030"
+    },
+    {
+      "row_id": "DN.04.1",
+      "decision_node_id": "DN.04",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "d4d036ed4c36f7c738952bc8b2110bcd7a0704c29f4b2b5b407a21e3ab88e030",
+      "provisional": true,
+      "hash_self": "0b6e4cf7fef4134cceb79edc49f035dd2c3f47465f15f208c372352640573ce4"
+    }
+  ],
+  "selected_architecture_id": "ARCH-1",
+  "scale_tier": "low",
+  "requirement_allocations": [
+    {
+      "id": "FR-0001",
+      "functions": [
+        "F.1.1"
+      ]
+    },
+    {
+      "id": "FR-0002",
+      "functions": [
+        "F.1.2"
+      ]
+    },
+    {
+      "id": "FR-0003",
+      "functions": [
+        "F.2.1"
+      ]
+    },
+    {
+      "id": "FR-0004",
+      "functions": [
+        "F.2.2"
+      ]
+    },
+    {
+      "id": "FR-0005",
+      "functions": [
+        "F.3.1"
+      ]
+    },
+    {
+      "id": "FR-0006",
+      "functions": [
+        "F.3.2"
+      ]
+    },
+    {
+      "id": "FR-0007",
+      "functions": [
+        "F.4.1"
+      ]
+    },
+    {
+      "id": "NFR-001",
+      "functions": [
+        "F.3.1"
+      ]
+    },
+    {
+      "id": "NFR-002",
+      "functions": [
+        "F.3.2"
+      ]
+    },
+    {
+      "id": "NFR-003",
+      "functions": [
+        "F.1",
+        "F.2",
+        "F.3",
+        "F.4"
+      ]
+    },
+    {
+      "id": "NFR-004",
+      "functions": [
+        "F.1.1",
+        "F.1.2",
+        "F.2.1"
+      ]
+    },
+    {
+      "id": "NFR-005",
+      "functions": [
+        "F.3.2"
+      ]
+    },
+    {
+      "id": "NFR-006",
+      "functions": [
+        "F.4.1"
+      ]
+    },
+    {
+      "id": "NFR-007",
+      "functions": [
+        "F.1.2",
+        "F.2.1"
+      ]
+    },
+    {
+      "id": "NFR-008",
+      "functions": [
+        "F.2.1",
+        "F.3.1"
+      ]
+    },
+    {
+      "id": "NFR-009",
+      "functions": [
+        "F.2.2"
+      ]
+    }
+  ],
+  "m6_handoff": {
+    "nfr_inputs": [
+      {
+        "id": "NFR.01",
+        "requirement_id": "NFR-001",
+        "statement": "The system shall send the delivery notice within NOTICE_LEAD_MINUTES of route assignment."
+      },
+      {
+        "id": "NFR.02",
+        "requirement_id": "NFR-002",
+        "statement": "The system shall store proof of delivery within PROOF_STORE_SECONDS of the signature."
+      },
+      {
+        "id": "NFR.03",
+        "requirement_id": "NFR-003",
+        "statement": "The system shall be available AVAILABILITY_TARGET_PERCENT percent of depot hours."
+      },
+      {
+        "id": "NFR.04",
+        "requirement_id": "NFR-004",
+        "statement": "The system shall handle PARCELS_PER_DAY parcels each day from BUSINESS_SENDERS business senders, with DEPOT_COUNT depot in service."
+      },
+      {
+        "id": "NFR.05",
+        "requirement_id": "NFR-005",
+        "statement": "The system shall delete each stored signature SIGNATURE_RETENTION_DAYS days after delivery."
+      },
+      {
+        "id": "NFR.06",
+        "requirement_id": "NFR-006",
+        "statement": "The system shall keep the invoice lines in error below INVOICE_ERROR_PERCENT percent of all invoice lines."
+      },
+      {
+        "id": "NFR.07",
+        "requirement_id": "NFR-007",
+        "statement": "The system shall make each labelled parcel visible to the sort belt within SORT_VISIBLE_SECONDS of its label print."
+      },
+      {
+        "id": "NFR.08",
+        "requirement_id": "NFR-008",
+        "statement": "The system shall list each routed parcel on its courier's handheld within ROUTE_LIST_MINUTES of route assignment."
+      },
+      {
+        "id": "NFR.09",
+        "requirement_id": "NFR-009",
+        "statement": "The system shall tell the sender about a returned parcel within RETURN_NOTICE_HOURS hours of the return."
+      }
+    ],
+    "selected_architecture_id": "ARCH-1"
+  },
+  "payload": {
+    "decision_node_assignments": {
+      "decision_network[D-01].chosen_alternative": {
+        "value": "B",
+        "confidence": 0.9,
+        "status": "proposed",
+        "matched_rule_id": "dn_addr_register",
+        "grounding": {
+          "inputs": {
+            "address_register_access": "FR-0002",
+            "parcels_per_day": "PAR-001"
+          }
+        }
+      },
+      "decision_network[D-02].chosen_alternative": {
+        "value": "A",
+        "confidence": 0.85,
+        "status": "proposed",
+        "matched_rule_id": "dn_proof_signature",
+        "grounding": {
+          "inputs": {
+            "courier_device": "FR-0006"
+          }
+        }
+      },
+      "decision_network[D-03].chosen_alternative": {
+        "value": "B",
+        "confidence": 0.8,
+        "status": "proposed",
+        "matched_rule_id": "dn_route_plan",
+        "grounding": {
+          "inputs": {
+            "parcels_per_day": "PAR-001",
+            "depots": "PAR-003"
+          }
+        }
+      },
+      "decision_network[D-04].chosen_alternative": {
+        "value": "A",
+        "confidence": 0.8,
+        "status": "proposed",
+        "matched_rule_id": "dn_invoice_per_parcel",
+        "grounding": {
+          "inputs": {
+            "business_senders": "PAR-002"
+          }
+        }
+      }
+    },
+    "scale_tier": "low",
+    "atlas_or_ladder_priors": [],
+    "methodology_citations": []
+  },
+  "phases": {
+    "phase_14_decision_nodes": {
+      "_schema": "module-4.phase-14-decision-nodes.v1",
+      "_output_path": "decision-network-20260110.json#/phases/phase_14_decision_nodes",
+      "_phase_status": "in_progress",
+      "metadata": {
+        "phase_number": 14,
+        "phase_slug": "phase-14-decision-nodes",
+        "phase_name": "phase 14 decision nodes",
+        "schema_version": "1.0.0",
+        "project_id": 1,
+        "project_name": "Parcel service",
+        "author": "parcel team",
+        "generated_at": "2026-01-10T09:00:00Z",
+        "generator": "written by hand for the parcel example"
+      },
+      "decision_nodes": [
+        {
+          "id": "DN.01",
+          "decision_id": "DN.01",
+          "short_id": "D01",
+          "name": "Address check",
+          "title": "Address check",
+          "question": "Which address check does the system use at intake?",
+          "target_field": "decision_network[D-01].chosen_alternative",
+          "variable_type": "categorical",
+          "simon_phase": "choice",
+          "programmed": false,
+          "alternatives": [
+            {
+              "id": "A",
+              "alternative_id": "A",
+              "name": "Own rule set",
+              "label": "Own rule set",
+              "description": "The depot keeps its own street and postcode rules and checks each address against them."
+            },
+            {
+              "id": "B",
+              "alternative_id": "B",
+              "name": "City address register lookup",
+              "label": "City address register lookup",
+              "description": "Each address is looked up in the city address register at intake."
+            }
+          ],
+          "criteria": [
+            {
+              "criterion_id": "PC-01",
+              "weight": 0.6,
+              "direction": "maximize"
+            },
+            {
+              "criterion_id": "PC-02",
+              "weight": 0.4,
+              "direction": "maximize"
+            }
+          ],
+          "scores": [
+            {
+              "alternative_id": "A",
+              "criterion_id": "PC-01",
+              "raw_value": 5,
+              "normalized_value": 0.5,
+              "empirical_priors": {
+                "source": "inferred",
+                "ref": "parcel team worksheet",
+                "provisional": true,
+                "rationale": "Own rules miss streets that the city renamed."
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 5
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "A",
+              "criterion_id": "PC-02",
+              "raw_value": 5,
+              "normalized_value": 0.5,
+              "empirical_priors": {
+                "source": "inferred",
+                "ref": "parcel team worksheet",
+                "provisional": true,
+                "rationale": "A wrong address sends the delivery notice to the wrong door."
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 5
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "B",
+              "criterion_id": "PC-01",
+              "raw_value": 9,
+              "normalized_value": 0.9,
+              "empirical_priors": {
+                "source": "fmea",
+                "ref": "FM.02",
+                "provisional": true
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 9
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "B",
+              "criterion_id": "PC-02",
+              "raw_value": 8,
+              "normalized_value": 0.8,
+              "empirical_priors": {
+                "source": "nfr",
+                "ref": "NFR-001",
+                "provisional": true
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 8
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            }
+          ],
+          "dependency_edges": [
+            "DN.03"
+          ],
+          "utility_vector": {
+            "formula": "U(a) = Σ w_c · score(a,c)",
+            "values": [
+              {
+                "alternative_id": "A",
+                "utility": 0.5
+              },
+              {
+                "alternative_id": "B",
+                "utility": 0.86
+              }
+            ],
+            "math_derivation": {
+              "formula": "U(a) = sum over criteria of weight times normalized score",
+              "inputs": {
+                "weight_PC-01": 0.6,
+                "weight_PC-02": 0.4
+              },
+              "kb_source": "inline",
+              "result_shape": "scalar"
+            }
+          },
+          "inputs": [
+            {
+              "name": "address_register_access",
+              "source": "FR-0002"
+            },
+            {
+              "name": "parcels_per_day",
+              "source": "PAR-001"
+            }
+          ],
+          "function": {
+            "type": "decision_tree",
+            "rules": [
+              {
+                "rule_id": "dn_addr_register",
+                "if": {
+                  "address_register_access": "yes"
+                },
+                "value": "B",
+                "base_confidence": 0.9
+              },
+              {
+                "default": {
+                  "rule_id": "dn_addr_default",
+                  "value": "A",
+                  "base_confidence": 0.6
+                }
+              }
+            ]
+          },
+          "confidence_modifiers": [
+            {
+              "when": "rule_default_branch",
+              "delta": -0.1
+            },
+            {
+              "when": "any_input_is_estimate",
+              "delta": -0.05
+            }
+          ],
+          "auto_fill_threshold": 0.9,
+          "measurable_properties": [
+            {
+              "name": "address check accuracy",
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "DN.02",
+          "decision_id": "DN.02",
+          "short_id": "D02",
+          "name": "Proof of delivery capture",
+          "title": "Proof of delivery capture",
+          "question": "How does the courier capture proof of delivery?",
+          "target_field": "decision_network[D-02].chosen_alternative",
+          "variable_type": "categorical",
+          "simon_phase": "choice",
+          "programmed": false,
+          "alternatives": [
+            {
+              "id": "A",
+              "alternative_id": "A",
+              "name": "Signature on the handheld",
+              "label": "Signature on the handheld",
+              "description": "The recipient signs on the courier handheld and the app stores the signature."
+            },
+            {
+              "id": "B",
+              "alternative_id": "B",
+              "name": "Photo of the parcel at the door",
+              "label": "Photo of the parcel at the door",
+              "description": "The courier photographs the parcel at the delivery point and the app stores the photo."
+            }
+          ],
+          "criteria": [
+            {
+              "criterion_id": "PC-03",
+              "weight": 0.6,
+              "direction": "maximize"
+            },
+            {
+              "criterion_id": "PC-01",
+              "weight": 0.4,
+              "direction": "maximize"
+            }
+          ],
+          "scores": [
+            {
+              "alternative_id": "A",
+              "criterion_id": "PC-03",
+              "raw_value": 8,
+              "normalized_value": 0.8,
+              "empirical_priors": {
+                "source": "nfr",
+                "ref": "NFR-002",
+                "provisional": true
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 8
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "A",
+              "criterion_id": "PC-01",
+              "raw_value": 5,
+              "normalized_value": 0.5,
+              "empirical_priors": {
+                "source": "inferred",
+                "ref": "parcel team worksheet",
+                "provisional": true,
+                "rationale": "A signature adds a few seconds at each door."
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 5
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "B",
+              "criterion_id": "PC-03",
+              "raw_value": 6,
+              "normalized_value": 0.6,
+              "empirical_priors": {
+                "source": "inferred",
+                "ref": "parcel team worksheet",
+                "provisional": true,
+                "rationale": "A photo shows the parcel at the door but not who took it."
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 6
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "B",
+              "criterion_id": "PC-01",
+              "raw_value": 7,
+              "normalized_value": 0.7,
+              "empirical_priors": {
+                "source": "inferred",
+                "ref": "parcel team worksheet",
+                "provisional": true,
+                "rationale": "A photo takes one tap, so the courier keeps to the window."
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 7
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            }
+          ],
+          "dependency_edges": [
+            "DN.04"
+          ],
+          "utility_vector": {
+            "formula": "U(a) = Σ w_c · score(a,c)",
+            "values": [
+              {
+                "alternative_id": "A",
+                "utility": 0.68
+              },
+              {
+                "alternative_id": "B",
+                "utility": 0.64
+              }
+            ],
+            "math_derivation": {
+              "formula": "U(a) = sum over criteria of weight times normalized score",
+              "inputs": {
+                "weight_PC-03": 0.6,
+                "weight_PC-01": 0.4
+              },
+              "kb_source": "inline",
+              "result_shape": "scalar"
+            }
+          },
+          "inputs": [
+            {
+              "name": "courier_device",
+              "source": "FR-0006"
+            }
+          ],
+          "function": {
+            "type": "decision_tree",
+            "rules": [
+              {
+                "rule_id": "dn_proof_signature",
+                "if": {
+                  "courier_device": "handheld"
+                },
+                "value": "A",
+                "base_confidence": 0.85
+              },
+              {
+                "default": {
+                  "rule_id": "dn_proof_default",
+                  "value": "A",
+                  "base_confidence": 0.7
+                }
+              }
+            ]
+          },
+          "confidence_modifiers": [
+            {
+              "when": "rule_default_branch",
+              "delta": -0.1
+            },
+            {
+              "when": "any_input_is_estimate",
+              "delta": -0.05
+            }
+          ],
+          "auto_fill_threshold": 0.9,
+          "measurable_properties": [
+            {
+              "name": "proof capture time",
+              "unit": "seconds"
+            }
+          ]
+        },
+        {
+          "id": "DN.03",
+          "decision_id": "DN.03",
+          "short_id": "D03",
+          "name": "Routing",
+          "title": "Routing",
+          "question": "How does the depot assign parcels to delivery routes?",
+          "target_field": "decision_network[D-03].chosen_alternative",
+          "variable_type": "categorical",
+          "simon_phase": "choice",
+          "programmed": false,
+          "alternatives": [
+            {
+              "id": "A",
+              "alternative_id": "A",
+              "name": "Fixed zones",
+              "label": "Fixed zones",
+              "description": "Each city zone has one standing route, whatever the parcels of the day."
+            },
+            {
+              "id": "B",
+              "alternative_id": "B",
+              "name": "Daily route plan",
+              "label": "Daily route plan",
+              "description": "The depot builds the routes each morning from the parcels of the day."
+            }
+          ],
+          "criteria": [
+            {
+              "criterion_id": "PC-01",
+              "weight": 0.7,
+              "direction": "maximize"
+            },
+            {
+              "criterion_id": "PC-02",
+              "weight": 0.3,
+              "direction": "maximize"
+            }
+          ],
+          "scores": [
+            {
+              "alternative_id": "A",
+              "criterion_id": "PC-01",
+              "raw_value": 6,
+              "normalized_value": 0.6,
+              "empirical_priors": {
+                "source": "fmea",
+                "ref": "FM.03",
+                "provisional": true
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 6
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "A",
+              "criterion_id": "PC-02",
+              "raw_value": 6,
+              "normalized_value": 0.6,
+              "empirical_priors": {
+                "source": "nfr",
+                "ref": "NFR-001",
+                "provisional": true
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 6
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "B",
+              "criterion_id": "PC-01",
+              "raw_value": 8,
+              "normalized_value": 0.8,
+              "empirical_priors": {
+                "source": "inferred",
+                "ref": "parcel team worksheet",
+                "provisional": true,
+                "rationale": "A plan fits the route to the parcels, so fewer stops fall outside the window."
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 8
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "B",
+              "criterion_id": "PC-02",
+              "raw_value": 7,
+              "normalized_value": 0.7,
+              "empirical_priors": {
+                "source": "nfr",
+                "ref": "NFR-001",
+                "provisional": true
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 7
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            }
+          ],
+          "dependency_edges": [
+            "DN.02"
+          ],
+          "utility_vector": {
+            "formula": "U(a) = Σ w_c · score(a,c)",
+            "values": [
+              {
+                "alternative_id": "A",
+                "utility": 0.6
+              },
+              {
+                "alternative_id": "B",
+                "utility": 0.77
+              }
+            ],
+            "math_derivation": {
+              "formula": "U(a) = sum over criteria of weight times normalized score",
+              "inputs": {
+                "weight_PC-01": 0.7,
+                "weight_PC-02": 0.3
+              },
+              "kb_source": "inline",
+              "result_shape": "scalar"
+            }
+          },
+          "inputs": [
+            {
+              "name": "parcels_per_day",
+              "source": "PAR-001"
+            },
+            {
+              "name": "depots",
+              "source": "PAR-003"
+            }
+          ],
+          "function": {
+            "type": "decision_tree",
+            "rules": [
+              {
+                "rule_id": "dn_route_plan",
+                "if": {
+                  "depots": 1,
+                  "parcels_per_day_over": 250
+                },
+                "value": "B",
+                "base_confidence": 0.8
+              },
+              {
+                "default": {
+                  "rule_id": "dn_route_default",
+                  "value": "A",
+                  "base_confidence": 0.65
+                }
+              }
+            ]
+          },
+          "confidence_modifiers": [
+            {
+              "when": "rule_default_branch",
+              "delta": -0.1
+            },
+            {
+              "when": "any_input_is_estimate",
+              "delta": -0.05
+            }
+          ],
+          "auto_fill_threshold": 0.9,
+          "measurable_properties": [
+            {
+              "name": "on-time delivery rate",
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "id": "DN.04",
+          "decision_id": "DN.04",
+          "short_id": "D04",
+          "name": "Invoicing",
+          "title": "Invoicing",
+          "question": "When does the system invoice a sender?",
+          "target_field": "decision_network[D-04].chosen_alternative",
+          "variable_type": "categorical",
+          "simon_phase": "choice",
+          "programmed": false,
+          "alternatives": [
+            {
+              "id": "A",
+              "alternative_id": "A",
+              "name": "Per parcel",
+              "label": "Per parcel",
+              "description": "The system sends one invoice for each delivered parcel."
+            },
+            {
+              "id": "B",
+              "alternative_id": "B",
+              "name": "One invoice a month",
+              "label": "One invoice a month",
+              "description": "The system sends each sender one invoice for the parcels of the month."
+            }
+          ],
+          "criteria": [
+            {
+              "criterion_id": "PC-03",
+              "weight": 1.0,
+              "direction": "maximize"
+            }
+          ],
+          "scores": [
+            {
+              "alternative_id": "A",
+              "criterion_id": "PC-03",
+              "raw_value": 7,
+              "normalized_value": 0.7,
+              "empirical_priors": {
+                "source": "fmea",
+                "ref": "FM.07",
+                "provisional": true
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 7
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            },
+            {
+              "alternative_id": "B",
+              "criterion_id": "PC-03",
+              "raw_value": 6,
+              "normalized_value": 0.6,
+              "empirical_priors": {
+                "source": "inferred",
+                "ref": "parcel team worksheet",
+                "provisional": true,
+                "rationale": "A long invoice has more lines that can be wrong."
+              },
+              "math_derivation": {
+                "formula": "normalized_value = raw_value / 10",
+                "inputs": {
+                  "raw_value": 6
+                },
+                "kb_source": "inline",
+                "result_shape": "scalar"
+              }
+            }
+          ],
+          "dependency_edges": [],
+          "utility_vector": {
+            "formula": "U(a) = Σ w_c · score(a,c)",
+            "values": [
+              {
+                "alternative_id": "A",
+                "utility": 0.7
+              },
+              {
+                "alternative_id": "B",
+                "utility": 0.6
+              }
+            ],
+            "math_derivation": {
+              "formula": "U(a) = sum over criteria of weight times normalized score",
+              "inputs": {
+                "weight_PC-03": 1.0
+              },
+              "kb_source": "inline",
+              "result_shape": "scalar"
+            }
+          },
+          "inputs": [
+            {
+              "name": "business_senders",
+              "source": "PAR-002"
+            }
+          ],
+          "function": {
+            "type": "decision_tree",
+            "rules": [
+              {
+                "rule_id": "dn_invoice_per_parcel",
+                "if": {
+                  "business_senders_under": 100
+                },
+                "value": "A",
+                "base_confidence": 0.8
+              },
+              {
+                "default": {
+                  "rule_id": "dn_invoice_default",
+                  "value": "A",
+                  "base_confidence": 0.65
+                }
+              }
+            ]
+          },
+          "confidence_modifiers": [
+            {
+              "when": "rule_default_branch",
+              "delta": -0.1
+            },
+            {
+              "when": "any_input_is_estimate",
+              "delta": -0.05
+            }
+          ],
+          "auto_fill_threshold": 0.9,
+          "measurable_properties": [
+            {
+              "name": "invoice error rate",
+              "unit": "percent"
+            }
+          ]
+        }
+      ]
+    },
+    "phase_15_decision_dependencies": {
+      "_schema": "module-4.phase-15-decision-dependencies.v1",
+      "_output_path": "decision-network-20260110.json#/phases/phase_15_decision_dependencies",
+      "_phase_status": "in_progress",
+      "metadata": {
+        "phase_number": 15,
+        "phase_slug": "phase-15-decision-dependencies",
+        "phase_name": "phase 15 decision dependencies",
+        "schema_version": "1.0.0",
+        "project_id": 1,
+        "project_name": "Parcel service",
+        "author": "parcel team",
+        "generated_at": "2026-01-10T09:00:00Z",
+        "generator": "written by hand for the parcel example"
+      },
+      "nodes": [
+        "DN.01",
+        "DN.02",
+        "DN.03",
+        "DN.04"
+      ],
+      "edges": [
+        {
+          "from": "DN.01",
+          "to": "DN.03",
+          "relation": "precedes"
+        },
+        {
+          "from": "DN.03",
+          "to": "DN.02",
+          "relation": "informs"
+        },
+        {
+          "from": "DN.02",
+          "to": "DN.04",
+          "relation": "precedes"
+        }
+      ]
+    },
+    "phase_16_pareto_frontier": {
+      "_schema": "module-4.phase-16-pareto-frontier.v1",
+      "_output_path": "decision-network-20260110.json#/phases/phase_16_pareto_frontier",
+      "_phase_status": "in_progress",
+      "metadata": {
+        "phase_number": 16,
+        "phase_slug": "phase-16-pareto-frontier",
+        "phase_name": "phase 16 pareto frontier",
+        "schema_version": "1.0.0",
+        "project_id": 1,
+        "project_name": "Parcel service",
+        "author": "parcel team",
+        "generated_at": "2026-01-10T09:00:00Z",
+        "generator": "written by hand for the parcel example"
+      },
+      "architecture_vectors": [
+        {
+          "id": "AV.01",
+          "choices": [
+            {
+              "decision_node_id": "DN.01",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.02",
+              "alternative_id": "A"
+            },
+            {
+              "decision_node_id": "DN.03",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.04",
+              "alternative_id": "A"
+            }
+          ],
+          "criterion_scores": [
+            {
+              "criterion_id": "PC-01",
+              "value": 0.7333
+            },
+            {
+              "criterion_id": "PC-02",
+              "value": 0.75
+            },
+            {
+              "criterion_id": "PC-03",
+              "value": 0.75
+            }
+          ],
+          "utility_total": 0.7433,
+          "on_frontier": true
+        },
+        {
+          "id": "AV.02",
+          "choices": [
+            {
+              "decision_node_id": "DN.01",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.02",
+              "alternative_id": "A"
+            },
+            {
+              "decision_node_id": "DN.03",
+              "alternative_id": "A"
+            },
+            {
+              "decision_node_id": "DN.04",
+              "alternative_id": "A"
+            }
+          ],
+          "criterion_scores": [
+            {
+              "criterion_id": "PC-01",
+              "value": 0.6667
+            },
+            {
+              "criterion_id": "PC-02",
+              "value": 0.7
+            },
+            {
+              "criterion_id": "PC-03",
+              "value": 0.75
+            }
+          ],
+          "utility_total": 0.7017,
+          "on_frontier": false
+        },
+        {
+          "id": "AV.03",
+          "choices": [
+            {
+              "decision_node_id": "DN.01",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.02",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.03",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.04",
+              "alternative_id": "A"
+            }
+          ],
+          "criterion_scores": [
+            {
+              "criterion_id": "PC-01",
+              "value": 0.8
+            },
+            {
+              "criterion_id": "PC-02",
+              "value": 0.75
+            },
+            {
+              "criterion_id": "PC-03",
+              "value": 0.65
+            }
+          ],
+          "utility_total": 0.74,
+          "on_frontier": true
+        },
+        {
+          "id": "AV.04",
+          "choices": [
+            {
+              "decision_node_id": "DN.01",
+              "alternative_id": "A"
+            },
+            {
+              "decision_node_id": "DN.02",
+              "alternative_id": "A"
+            },
+            {
+              "decision_node_id": "DN.03",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.04",
+              "alternative_id": "B"
+            }
+          ],
+          "criterion_scores": [
+            {
+              "criterion_id": "PC-01",
+              "value": 0.6
+            },
+            {
+              "criterion_id": "PC-02",
+              "value": 0.6
+            },
+            {
+              "criterion_id": "PC-03",
+              "value": 0.7
+            }
+          ],
+          "utility_total": 0.63,
+          "on_frontier": false
+        },
+        {
+          "id": "AV.05",
+          "choices": [
+            {
+              "decision_node_id": "DN.01",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.02",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.03",
+              "alternative_id": "A"
+            },
+            {
+              "decision_node_id": "DN.04",
+              "alternative_id": "B"
+            }
+          ],
+          "criterion_scores": [
+            {
+              "criterion_id": "PC-01",
+              "value": 0.7333
+            },
+            {
+              "criterion_id": "PC-02",
+              "value": 0.7
+            },
+            {
+              "criterion_id": "PC-03",
+              "value": 0.6
+            }
+          ],
+          "utility_total": 0.6833,
+          "on_frontier": false
+        },
+        {
+          "id": "AV.06",
+          "choices": [
+            {
+              "decision_node_id": "DN.01",
+              "alternative_id": "A"
+            },
+            {
+              "decision_node_id": "DN.02",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.03",
+              "alternative_id": "B"
+            },
+            {
+              "decision_node_id": "DN.04",
+              "alternative_id": "B"
+            }
+          ],
+          "criterion_scores": [
+            {
+              "criterion_id": "PC-01",
+              "value": 0.6667
+            },
+            {
+              "criterion_id": "PC-02",
+              "value": 0.6
+            },
+            {
+              "criterion_id": "PC-03",
+              "value": 0.6
+            }
+          ],
+          "utility_total": 0.6267,
+          "on_frontier": false
+        }
+      ],
+      "dominance_edges": [
+        {
+          "dominator": "AV.01",
+          "dominated": "AV.02"
+        },
+        {
+          "dominator": "AV.01",
+          "dominated": "AV.04"
+        },
+        {
+          "dominator": "AV.01",
+          "dominated": "AV.05"
+        },
+        {
+          "dominator": "AV.01",
+          "dominated": "AV.06"
+        },
+        {
+          "dominator": "AV.02",
+          "dominated": "AV.04"
+        },
+        {
+          "dominator": "AV.02",
+          "dominated": "AV.06"
+        },
+        {
+          "dominator": "AV.03",
+          "dominated": "AV.05"
+        },
+        {
+          "dominator": "AV.03",
+          "dominated": "AV.06"
+        },
+        {
+          "dominator": "AV.05",
+          "dominated": "AV.06"
+        }
+      ],
+      "frontier_ids": [
+        "AV.01",
+        "AV.03"
+      ],
+      "dominance_math": {
+        "formula": "A dominates B when A is at least B on every criterion and above B on one",
+        "inputs": {},
+        "kb_source": "inline",
+        "result_shape": "graph",
+        "result_graph": {
+          "nodes": [
+            "AV.01",
+            "AV.02",
+            "AV.03",
+            "AV.04",
+            "AV.05",
+            "AV.06"
+          ],
+          "edges": [
+            {
+              "from": "AV.01",
+              "to": "AV.02",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.01",
+              "to": "AV.04",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.01",
+              "to": "AV.05",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.01",
+              "to": "AV.06",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.02",
+              "to": "AV.04",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.02",
+              "to": "AV.06",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.03",
+              "to": "AV.05",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.03",
+              "to": "AV.06",
+              "kind": "dominates"
+            },
+            {
+              "from": "AV.05",
+              "to": "AV.06",
+              "kind": "dominates"
+            }
+          ]
+        }
+      }
+    },
+    "phase_17b_sensitivity": {
+      "_schema": "module-4.phase-17b-sensitivity-analysis.v1",
+      "_output_path": "decision-network-20260110.json#/phases/phase_17b_sensitivity",
+      "_phase_status": "in_progress",
+      "metadata": {
+        "phase_number": 17,
+        "phase_slug": "phase-17b-sensitivity-analysis",
+        "phase_name": "phase 17b sensitivity analysis",
+        "schema_version": "1.0.0",
+        "project_id": 1,
+        "project_name": "Parcel service",
+        "author": "parcel team",
+        "generated_at": "2026-01-10T09:00:00Z",
+        "generator": "written by hand for the parcel example"
+      },
+      "entries": [
+        {
+          "decision_node_id": "DN.01",
+          "variance": 0.000268,
+          "rank": 1,
+          "perturbation_band_pct": 10,
+          "seed": 20260110,
+          "math_derivation": {
+            "formula": "variance of the utility gap between the two options over 200 draws of the criterion weights",
+            "inputs": {
+              "draws": 200,
+              "band_pct": 10,
+              "seed": 20260110
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "decision_node_id": "DN.03",
+          "variance": 7.1e-05,
+          "rank": 2,
+          "perturbation_band_pct": 10,
+          "seed": 20260110,
+          "math_derivation": {
+            "formula": "variance of the utility gap between the two options over 200 draws of the criterion weights",
+            "inputs": {
+              "draws": 200,
+              "band_pct": 10,
+              "seed": 20260110
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "decision_node_id": "DN.02",
+          "variance": 6.4e-05,
+          "rank": 3,
+          "perturbation_band_pct": 10,
+          "seed": 20260110,
+          "math_derivation": {
+            "formula": "variance of the utility gap between the two options over 200 draws of the criterion weights",
+            "inputs": {
+              "draws": 200,
+              "band_pct": 10,
+              "seed": 20260110
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "decision_node_id": "DN.04",
+          "variance": 3.3e-05,
+          "rank": 4,
+          "perturbation_band_pct": 10,
+          "seed": 20260110,
+          "math_derivation": {
+            "formula": "variance of the utility gap between the two options over 200 draws of the criterion weights",
+            "inputs": {
+              "draws": 200,
+              "band_pct": 10,
+              "seed": 20260110
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        }
+      ],
+      "method": "weight_perturbation_variance",
+      "reproducibility_hash": "ee6ed02fe4f603dc5bc1c3cd9ef97077"
+    },
+    "phase_19_empirical_prior_binding": {
+      "_schema": "module-4.phase-19-empirical-prior-binding.v1",
+      "_output_path": "decision-network-20260110.json#/phases/phase_19_empirical_prior_binding",
+      "_phase_status": "in_progress",
+      "metadata": {
+        "phase_number": 18,
+        "phase_slug": "phase-19-empirical-prior-binding",
+        "phase_name": "phase 19 empirical prior binding",
+        "schema_version": "1.0.0",
+        "project_id": 1,
+        "project_name": "Parcel service",
+        "author": "parcel team",
+        "generated_at": "2026-01-10T09:00:00Z",
+        "generator": "written by hand for the parcel example"
+      },
+      "bindings": [
+        {
+          "decision_node_id": "DN.01",
+          "alternative_id": "A",
+          "criterion_id": "PC-01",
+          "bound_to": {
+            "source": "inferred",
+            "rationale": "Own rules miss streets that the city renamed."
+          },
+          "provisional": true,
+          "hash_chain_prev": "GENESIS"
+        },
+        {
+          "decision_node_id": "DN.01",
+          "alternative_id": "A",
+          "criterion_id": "PC-02",
+          "bound_to": {
+            "source": "inferred",
+            "rationale": "A wrong address sends the delivery notice to the wrong door."
+          },
+          "provisional": true,
+          "hash_chain_prev": "e1bfbef0da1218c9535b2899b7e987fb9d37da5b0ef727fb393d5adb3fd69887"
+        },
+        {
+          "decision_node_id": "DN.01",
+          "alternative_id": "B",
+          "criterion_id": "PC-01",
+          "bound_to": {
+            "source": "fmea",
+            "fmea_row_id": "FM.02"
+          },
+          "provisional": true,
+          "hash_chain_prev": "7142757eb36c2a9243671cbf3439a5d2d97aa3e5db16b1604530e7d1d7eccb3f"
+        },
+        {
+          "decision_node_id": "DN.01",
+          "alternative_id": "B",
+          "criterion_id": "PC-02",
+          "bound_to": {
+            "source": "nfr",
+            "nfr_id": "NFR.01"
+          },
+          "provisional": true,
+          "hash_chain_prev": "2a85c646ddcf9967508328d3e3d6e9bdf50c5fca731e6c638c18eedb8f38e91d"
+        },
+        {
+          "decision_node_id": "DN.02",
+          "alternative_id": "A",
+          "criterion_id": "PC-03",
+          "bound_to": {
+            "source": "nfr",
+            "nfr_id": "NFR.02"
+          },
+          "provisional": true,
+          "hash_chain_prev": "81c51e02e8af19f49e45c02c7d7ed6a3b48ed53df6147dfdf76a91fc9b12da4d"
+        },
+        {
+          "decision_node_id": "DN.02",
+          "alternative_id": "A",
+          "criterion_id": "PC-01",
+          "bound_to": {
+            "source": "inferred",
+            "rationale": "A signature adds a few seconds at each door."
+          },
+          "provisional": true,
+          "hash_chain_prev": "fe894d312fd4f82386fe00a907774b68a403ffc3662d113aa06daa4af7d0e6ff"
+        },
+        {
+          "decision_node_id": "DN.02",
+          "alternative_id": "B",
+          "criterion_id": "PC-03",
+          "bound_to": {
+            "source": "inferred",
+            "rationale": "A photo shows the parcel at the door but not who took it."
+          },
+          "provisional": true,
+          "hash_chain_prev": "794c40b5e1829b64a01dab8a84b1e79b358502ceac384be20ab6c515a2685468"
+        },
+        {
+          "decision_node_id": "DN.02",
+          "alternative_id": "B",
+          "criterion_id": "PC-01",
+          "bound_to": {
+            "source": "inferred",
+            "rationale": "A photo takes one tap, so the courier keeps to the window."
+          },
+          "provisional": true,
+          "hash_chain_prev": "c6363db7d1e307c650a296e099d855c724d1ba77d60c66d518b49407189e5ea1"
+        },
+        {
+          "decision_node_id": "DN.03",
+          "alternative_id": "A",
+          "criterion_id": "PC-01",
+          "bound_to": {
+            "source": "fmea",
+            "fmea_row_id": "FM.03"
+          },
+          "provisional": true,
+          "hash_chain_prev": "867f6279e32cdbcad6980196497b64f38e1b59ac28710830bfce67b56213f7b5"
+        },
+        {
+          "decision_node_id": "DN.03",
+          "alternative_id": "A",
+          "criterion_id": "PC-02",
+          "bound_to": {
+            "source": "nfr",
+            "nfr_id": "NFR.01"
+          },
+          "provisional": true,
+          "hash_chain_prev": "2fcdbbc85b66d7246f5a64a9f0fb1086247c5eb38202b261f8fc735afbe5eafb"
+        },
+        {
+          "decision_node_id": "DN.03",
+          "alternative_id": "B",
+          "criterion_id": "PC-01",
+          "bound_to": {
+            "source": "inferred",
+            "rationale": "A plan fits the route to the parcels, so fewer stops fall outside the window."
+          },
+          "provisional": true,
+          "hash_chain_prev": "f0d4a0f24b846ad03bb4575a659f5f5b1dfbc31bc26d7482964afadc5fc1bb6b"
+        },
+        {
+          "decision_node_id": "DN.03",
+          "alternative_id": "B",
+          "criterion_id": "PC-02",
+          "bound_to": {
+            "source": "nfr",
+            "nfr_id": "NFR.01"
+          },
+          "provisional": true,
+          "hash_chain_prev": "d70758037828a1303aae403589cf0bda3686ae0ee9ae1d4274933fc4f9156607"
+        },
+        {
+          "decision_node_id": "DN.04",
+          "alternative_id": "A",
+          "criterion_id": "PC-03",
+          "bound_to": {
+            "source": "fmea",
+            "fmea_row_id": "FM.07"
+          },
+          "provisional": true,
+          "hash_chain_prev": "4429894b163bdf980a4dd9227aaae3b9680969998b261a8fd63c29edc96fc79a"
+        },
+        {
+          "decision_node_id": "DN.04",
+          "alternative_id": "B",
+          "criterion_id": "PC-03",
+          "bound_to": {
+            "source": "inferred",
+            "rationale": "A long invoice has more lines that can be wrong."
+          },
+          "provisional": true,
+          "hash_chain_prev": "2fd50a2f17232e18a6f1aa351676d1b1a075e8c7ce71c7f711d584b4af9f92d0"
+        }
+      ],
+      "kb_8_entries_consulted": []
+    },
+    "phases_11_13_vector_scores": {
+      "_schema": "module-4.phases-11-13-vector-scores.v1",
+      "_output_path": "decision-network-20260110.json#/phases/phases_11_13_vector_scores",
+      "_phase_status": "in_progress",
+      "metadata": {
+        "phase_number": 13,
+        "phase_slug": "phases-11-13-vector-scores",
+        "phase_name": "phases 11 13 vector scores",
+        "schema_version": "1.0.0",
+        "project_id": 1,
+        "project_name": "Parcel service",
+        "author": "parcel team",
+        "generated_at": "2026-01-10T09:00:00Z",
+        "generator": "written by hand for the parcel example"
+      },
+      "rows": [
+        {
+          "criterion_id": "PC-01",
+          "values": [
+            {
+              "alternative_id": "A",
+              "normalized": 0.7333
+            },
+            {
+              "alternative_id": "B",
+              "normalized": 0.6667
+            },
+            {
+              "alternative_id": "C",
+              "normalized": 0.8
+            },
+            {
+              "alternative_id": "D",
+              "normalized": 0.6
+            },
+            {
+              "alternative_id": "E",
+              "normalized": 0.7333
+            },
+            {
+              "alternative_id": "F",
+              "normalized": 0.6667
+            }
+          ],
+          "weight": 0.4,
+          "weighted_values": [
+            {
+              "alternative_id": "A",
+              "weighted": 0.2933
+            },
+            {
+              "alternative_id": "B",
+              "weighted": 0.2667
+            },
+            {
+              "alternative_id": "C",
+              "weighted": 0.32
+            },
+            {
+              "alternative_id": "D",
+              "weighted": 0.24
+            },
+            {
+              "alternative_id": "E",
+              "weighted": 0.2933
+            },
+            {
+              "alternative_id": "F",
+              "weighted": 0.2667
+            }
+          ],
+          "math_derivation": {
+            "formula": "weighted = weight times normalized",
+            "inputs": {
+              "weight": 0.4
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "criterion_id": "PC-02",
+          "values": [
+            {
+              "alternative_id": "A",
+              "normalized": 0.75
+            },
+            {
+              "alternative_id": "B",
+              "normalized": 0.7
+            },
+            {
+              "alternative_id": "C",
+              "normalized": 0.75
+            },
+            {
+              "alternative_id": "D",
+              "normalized": 0.6
+            },
+            {
+              "alternative_id": "E",
+              "normalized": 0.7
+            },
+            {
+              "alternative_id": "F",
+              "normalized": 0.6
+            }
+          ],
+          "weight": 0.3,
+          "weighted_values": [
+            {
+              "alternative_id": "A",
+              "weighted": 0.225
+            },
+            {
+              "alternative_id": "B",
+              "weighted": 0.21
+            },
+            {
+              "alternative_id": "C",
+              "weighted": 0.225
+            },
+            {
+              "alternative_id": "D",
+              "weighted": 0.18
+            },
+            {
+              "alternative_id": "E",
+              "weighted": 0.21
+            },
+            {
+              "alternative_id": "F",
+              "weighted": 0.18
+            }
+          ],
+          "math_derivation": {
+            "formula": "weighted = weight times normalized",
+            "inputs": {
+              "weight": 0.3
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "criterion_id": "PC-03",
+          "values": [
+            {
+              "alternative_id": "A",
+              "normalized": 0.75
+            },
+            {
+              "alternative_id": "B",
+              "normalized": 0.75
+            },
+            {
+              "alternative_id": "C",
+              "normalized": 0.65
+            },
+            {
+              "alternative_id": "D",
+              "normalized": 0.7
+            },
+            {
+              "alternative_id": "E",
+              "normalized": 0.6
+            },
+            {
+              "alternative_id": "F",
+              "normalized": 0.6
+            }
+          ],
+          "weight": 0.3,
+          "weighted_values": [
+            {
+              "alternative_id": "A",
+              "weighted": 0.225
+            },
+            {
+              "alternative_id": "B",
+              "weighted": 0.225
+            },
+            {
+              "alternative_id": "C",
+              "weighted": 0.195
+            },
+            {
+              "alternative_id": "D",
+              "weighted": 0.21
+            },
+            {
+              "alternative_id": "E",
+              "weighted": 0.18
+            },
+            {
+              "alternative_id": "F",
+              "weighted": 0.18
+            }
+          ],
+          "math_derivation": {
+            "formula": "weighted = weight times normalized",
+            "inputs": {
+              "weight": 0.3
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        }
+      ],
+      "total_utility": [
+        {
+          "alternative_id": "A",
+          "utility": 0.7433
+        },
+        {
+          "alternative_id": "B",
+          "utility": 0.7017
+        },
+        {
+          "alternative_id": "C",
+          "utility": 0.74
+        },
+        {
+          "alternative_id": "D",
+          "utility": 0.63
+        },
+        {
+          "alternative_id": "E",
+          "utility": 0.6833
+        },
+        {
+          "alternative_id": "F",
+          "utility": 0.6267
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,221 @@
+{
+ "_schema": "prd.decomposition-functions.v1",
+ "system_name": "Parcel service",
+ "produced_by": "parcel team",
+ "date": "2026-01-10",
+ "upstream": {
+  "data_flows": "data-flows-v1-2026-01-10.json"
+ },
+ "flow_rules": {
+  "external_prefix": "EXT"
+ },
+ "plane": "delivered_function_emergence",
+ "cut_approved": true,
+ "cut_approval_quote": "Use these four groups.",
+ "path_order": [
+  "C1",
+  "C2",
+  "C3",
+  "C4"
+ ],
+ "loop_back": {
+  "from": "C3",
+  "to": "C2"
+ },
+ "groups": [
+  {
+   "id": "C1",
+   "name": "Accept"
+  },
+  {
+   "id": "C2",
+   "name": "Sort"
+  },
+  {
+   "id": "C3",
+   "name": "Deliver"
+  },
+  {
+   "id": "C4",
+   "name": "Bill"
+  }
+ ],
+ "functions": [
+  {
+   "id": "C1.1",
+   "name": "Take the parcel and print its label",
+   "group": "C1",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": [
+    "DE.01"
+   ]
+  },
+  {
+   "id": "C1.2",
+   "name": "Check the address",
+   "group": "C1",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": [
+    "DE.04"
+   ]
+  },
+  {
+   "id": "C2.1",
+   "name": "Route the parcel",
+   "group": "C2",
+   "use_cases": [
+    "UC01",
+    "UC02"
+   ],
+   "flows": [
+    "DE.07"
+   ]
+  },
+  {
+   "id": "C2.2",
+   "name": "Hold a damaged parcel",
+   "group": "C2",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": [
+    "DE.08"
+   ]
+  },
+  {
+   "id": "C3.1",
+   "name": "Deliver the parcel",
+   "group": "C3",
+   "use_cases": [
+    "UC02"
+   ],
+   "flows": [
+    "DE.02"
+   ]
+  },
+  {
+   "id": "C3.2",
+   "name": "Record proof of delivery",
+   "group": "C3",
+   "use_cases": [
+    "UC02",
+    "UC03"
+   ],
+   "flows": [
+    "DE.03",
+    "DE.06"
+   ]
+  },
+  {
+   "id": "C4.1",
+   "name": "Invoice the sender",
+   "group": "C4",
+   "use_cases": [
+    "UC03"
+   ],
+   "flows": [
+    "DE.05"
+   ]
+  }
+ ],
+ "direct_flows": [
+  {
+   "flow": "DE.04",
+   "from": "C1.2",
+   "to": "C2.1"
+  },
+  {
+   "flow": "DE.07",
+   "from": "C2.1",
+   "to": "C3.1"
+  },
+  {
+   "flow": "DE.06",
+   "from": "C3.2",
+   "to": "C4.1"
+  },
+  {
+   "flow": "DE.08",
+   "from": "C2.2",
+   "to": "C3.1"
+  }
+ ],
+ "plane_alignment": [
+  {
+   "plane": "form_structure",
+   "aligned": true,
+   "basis": "judgment",
+   "reason": "Only DE.04, DE.06, DE.07 and DE.08 run between groups. The groups share little data."
+  },
+  {
+   "plane": "design_latitude",
+   "aligned": true,
+   "basis": "judgment",
+   "reason": "Bill owns DE.05 and receives DE.06, and no other group touches the invoice, so a change to the invoice rules stays in C4."
+  },
+  {
+   "plane": "changeability_evolution",
+   "aligned": false,
+   "basis": "judgment",
+   "reason": "Deliver touches the most flows (DE.02, DE.03, DE.06, DE.07, DE.08). A change to delivery touches the most interfaces."
+  },
+  {
+   "plane": "integration_transparency",
+   "aligned": true,
+   "basis": "judgment",
+   "reason": "Each boundary between groups carries one named flow with a payload shape, so each boundary can be tested alone."
+  },
+  {
+   "plane": "suppliers",
+   "aligned": true,
+   "basis": "judgment",
+   "reason": "No outside system shares one flow across two groups. Each outside party reaches one group at a time."
+  },
+  {
+   "plane": "openness",
+   "aligned": false,
+   "basis": "judgment",
+   "reason": "Every outside party gets only the payload of its own flows. No flow opens the parcel register to a third party."
+  },
+  {
+   "plane": "legacy_components",
+   "aligned": false,
+   "basis": "judgment",
+   "reason": "No flow names a part to reuse. The store field of every flow is one parcel register."
+  },
+  {
+   "plane": "clockspeed_technology",
+   "aligned": true,
+   "basis": "judgment",
+   "reason": "The batch flow DE.05 sits in Bill alone. The two sync flows, DE.01 and DE.03, sit in Accept and Deliver."
+  },
+  {
+   "plane": "marketing_sales",
+   "aligned": true,
+   "basis": "judgment",
+   "reason": "Invoicing is the only flow tied to what the sender buys (DE.05), and it sits in Bill."
+  },
+  {
+   "plane": "operations_interoperability",
+   "aligned": false,
+   "basis": "judgment",
+   "reason": "The sender touches Accept (DE.01) and Bill (DE.05). The recipient touches Deliver only."
+  },
+  {
+   "plane": "timing_of_investment",
+   "aligned": true,
+   "basis": "judgment",
+   "reason": "Only DE.06 reaches Bill. Accept, Sort and Deliver move a parcel to the recipient without Bill."
+  },
+  {
+   "plane": "organization_conway",
+   "aligned": false,
+   "basis": "judgment",
+   "reason": "The flow data does not say how the parcel team is split. The pilot has one depot and one team, and that team builds all four groups."
+  }
+ ]
+}

@@ -1,0 +1,144 @@
+{
+  "_schema": "module-5.phase-4-solution-neutral-concept.v1",
+  "_output_path": "phase-4-solution-neutral-concept-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 4,
+    "phase_slug": "phase-4-solution-neutral-concept",
+    "phase_name": "Phase 4, solution-neutral concept",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd form-function stage",
+    "revision": 0
+  },
+  "glossary_refs": [
+    {
+      "phase": "phase-1-form-inventory",
+      "artifact": "form-function-map-v1-20260110.json",
+      "relationship": "sourced_from"
+    }
+  ],
+  "solution_neutral_function": {
+    "beneficiary": "Business sender",
+    "need": "The parcel reaches the recipient in the promised window",
+    "solution_neutral_operand": "Parcel",
+    "benefit_related_attribute": "location",
+    "solution_neutral_process": "Move",
+    "intent_statement": "Move a parcel from a sender to a recipient in a stated window."
+  },
+  "concepts": [
+    {
+      "concept_id": "C.1",
+      "specific_operand": "Parcel record",
+      "specific_process": "Print a label",
+      "specific_instrument": "Label printer station",
+      "operand_specialization_kind": "part_of",
+      "process_specialization_kind": "type_of_process",
+      "concept_naming_convention": "operand_process_instrument",
+      "concept_name": "Parcel record labelled at the label printer station",
+      "source_process_id": "PR.1"
+    },
+    {
+      "concept_id": "C.2",
+      "specific_operand": "Address",
+      "specific_process": "Look up an address",
+      "specific_instrument": "Address checking service",
+      "operand_specialization_kind": "part_of",
+      "process_specialization_kind": "type_of_process",
+      "concept_naming_convention": "operand_process_instrument",
+      "concept_name": "Address looked up by the address checking service",
+      "source_process_id": "PR.2"
+    },
+    {
+      "concept_id": "C.3",
+      "specific_operand": "Parcel",
+      "specific_process": "Scan and route",
+      "specific_instrument": "Sort belt with scanner",
+      "operand_specialization_kind": "part_of",
+      "process_specialization_kind": "type_of_process",
+      "concept_naming_convention": "operand_process_instrument",
+      "concept_name": "Parcel routed by the sort belt with scanner",
+      "source_process_id": "PR.3"
+    },
+    {
+      "concept_id": "C.4",
+      "specific_operand": "Parcel",
+      "specific_process": "Carry to the address",
+      "specific_instrument": "Courier handheld app",
+      "operand_specialization_kind": "part_of",
+      "process_specialization_kind": "type_of_process",
+      "concept_naming_convention": "operand_process_instrument",
+      "concept_name": "Parcel carried with the courier handheld app",
+      "source_process_id": "PR.4"
+    }
+  ],
+  "morphological_matrix": {
+    "internal_processes": [
+      "PR.1",
+      "PR.2"
+    ],
+    "instruments_per_process": {
+      "PR.1": [
+        "FORM.1",
+        "FORM.4"
+      ],
+      "PR.2": [
+        "FORM.2"
+      ]
+    },
+    "integrated_concepts": [
+      {
+        "concept_name": "Label at the station",
+        "selections": {
+          "PR.1": "FORM.1",
+          "PR.2": "FORM.2"
+        },
+        "aggregate_rationale": "The station prints the label and the service checks the address."
+      },
+      {
+        "concept_name": "Label on the handheld",
+        "selections": {
+          "PR.1": "FORM.4",
+          "PR.2": "FORM.2"
+        },
+        "aggregate_rationale": "A courier prints the label at the sender's door."
+      }
+    ]
+  },
+  "hierarchy_up": {
+    "level_name": "City delivery network",
+    "functional_intent": "Move parcels between senders and recipients in the city"
+  },
+  "hierarchy_down": {
+    "level_name": "Courier",
+    "functional_intent": "Carry parcels to the address"
+  },
+  "concept_of_operations": {
+    "sequence": [
+      "Parcel accepted",
+      "Address checked",
+      "Parcel sorted to a route",
+      "Parcel delivered and signed"
+    ],
+    "operator_actions": [
+      {
+        "actor": "Depot worker",
+        "action": "Hand the parcel to the label station",
+        "step_index": 0
+      },
+      {
+        "actor": "Courier",
+        "action": "Hand the parcel to the recipient",
+        "step_index": 3
+      }
+    ],
+    "coordinated_systems": [
+      "City address register"
+    ],
+    "good_or_service": "service",
+    "ownership_inversion_note": "The depot owns the belt and the handhelds. The sender pays for the delivery."
+  }
+}

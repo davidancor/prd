@@ -1,0 +1,15 @@
+{
+ "_about": "A request field that cites an attribute the class model does not hold. quantity of API.001 cites AT.02.09.",
+ "_rule": "API.R36",
+ "_evidence": [
+  "API.001"
+ ],
+ "target": "stage",
+ "ops": [
+  {
+   "op": "replace",
+   "path": "/operations/0/request/fields/1/attribute",
+   "value": "AT.02.09"
+  }
+ ]
+}

@@ -1,0 +1,521 @@
+{
+  "_schema": "module-6.hoq.v1",
+  "_output_path": "house-of-quality-20260110.json",
+  "_upstream_refs": {
+    "nfrs": "requirements-20260110.json",
+    "constants": "constants-20260110.json",
+    "decision_network": "decision-network-20260110.json",
+    "kb_8_atlas_root": "atlas/ (no atlas in this example)"
+  },
+  "upstream_release": {
+    "path": "decision-network-20260110.json",
+    "sha256": "00f3beb66c883666d2603538be7cf8a839bc9833466f9c0132d0a44edfc35cd5"
+  },
+  "_winning_concept": "ARCH-1: city register lookup, signature on the handheld, daily route plan, invoice per parcel",
+  "produced_at": "2026-01-10",
+  "produced_by": "parcel team",
+  "system_name": "Parcel service",
+  "metadata": {
+    "project_title": "Parcel service",
+    "developed_by": "parcel team",
+    "last_updated": "2026-01-10",
+    "note": "Competitor names, ratings and values are placeholders for the example. No real firm is meant."
+  },
+  "customer_requirements": {
+    "_phase": "module-6.phase-1.customer-requirements.v1",
+    "rows": [
+      {
+        "pc_id": "PC.01",
+        "full_attribute": "The parcel arrives in the promised window",
+        "short_name": "Arrives in window",
+        "relative_importance": 0.35,
+        "direction_of_change": "↑",
+        "nfr_refs": [
+          "NFR.03",
+          "NFR.04"
+        ],
+        "derivation_note": "The team set this weight by judgment. NFR.03 and NFR.04 anchor the row, because a late route needs a system that is up and sized for the load."
+      },
+      {
+        "pc_id": "PC.02",
+        "full_attribute": "The recipient knows when the parcel comes",
+        "short_name": "Knows delivery time",
+        "relative_importance": 0.25,
+        "direction_of_change": "↑",
+        "nfr_refs": [
+          "NFR.01"
+        ],
+        "derivation_note": "The team set this weight by judgment. NFR.01 anchors the row."
+      },
+      {
+        "pc_id": "PC.03",
+        "full_attribute": "The sender gets a correct invoice",
+        "short_name": "Correct invoice",
+        "relative_importance": 0.25,
+        "direction_of_change": "↑",
+        "nfr_refs": [
+          "NFR.06",
+          "NFR.02"
+        ],
+        "derivation_note": "The team set this weight by judgment. NFR.06 anchors the row, and NFR.02 too, because the invoice rests on the proof of delivery."
+      },
+      {
+        "pc_id": "PC.04",
+        "full_attribute": "A damaged parcel is never delivered",
+        "short_name": "No damaged delivery",
+        "relative_importance": 0.15,
+        "direction_of_change": "↑",
+        "nfr_refs": [
+          "NFR.03"
+        ],
+        "derivation_note": "The team set this weight by judgment. No engineering characteristic measures this directly. The only link is the delay that a hold causes."
+      }
+    ],
+    "weights_check": {
+      "sum": 1.0,
+      "passes": true,
+      "tolerance": 0.001,
+      "note": "The team set the weights by judgment."
+    }
+  },
+  "engineering_characteristics": {
+    "_phase": "module-6.phase-2.engineering-characteristics.v1",
+    "rows": [
+      {
+        "ec_id": 1,
+        "name": "On-time delivery rate",
+        "unit": "percent",
+        "direction_of_change": "↑",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.03",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.95,
+          "negative": 0.15,
+          "total": 1.1,
+          "net": 0.8
+        }
+      },
+      {
+        "ec_id": 2,
+        "name": "Address check accuracy",
+        "unit": "percent",
+        "direction_of_change": "↑",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.01",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.35,
+          "negative": 0.0,
+          "total": 0.35,
+          "net": 0.35
+        }
+      },
+      {
+        "ec_id": 3,
+        "name": "Notice lead time",
+        "unit": "minutes",
+        "direction_of_change": "↓",
+        "derivation": {
+          "kind": "constant",
+          "constant_name": "NOTICE_LEAD_MINUTES"
+        },
+        "importance": {
+          "positive": 0.5,
+          "negative": 0.0,
+          "total": 0.5,
+          "net": 0.5
+        }
+      },
+      {
+        "ec_id": 4,
+        "name": "Invoice error rate",
+        "unit": "percent",
+        "direction_of_change": "↓",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.04",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.5,
+          "negative": 0.0,
+          "total": 0.5,
+          "net": 0.5
+        }
+      },
+      {
+        "ec_id": 5,
+        "name": "Proof of delivery capture time",
+        "unit": "seconds",
+        "direction_of_change": "↓",
+        "derivation": {
+          "kind": "decision-node",
+          "decision_node_id": "DN.02",
+          "property_path": "/measurable_properties/0"
+        },
+        "importance": {
+          "positive": 0.25,
+          "negative": 0.0,
+          "total": 0.25,
+          "net": 0.25
+        }
+      }
+    ]
+  },
+  "relationship_matrix": {
+    "_phase": "module-6.phase-3.relationship-matrix.v1",
+    "pc_order": [
+      "PC.01",
+      "PC.02",
+      "PC.03",
+      "PC.04"
+    ],
+    "ec_order": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "rows": [
+      {
+        "pc_id": "PC.01",
+        "cells": {
+          "EC1": 2,
+          "EC2": 1,
+          "EC3": 0,
+          "EC4": 0,
+          "EC5": 0
+        }
+      },
+      {
+        "pc_id": "PC.02",
+        "cells": {
+          "EC1": 1,
+          "EC2": 0,
+          "EC3": 2,
+          "EC4": 0,
+          "EC5": 0
+        }
+      },
+      {
+        "pc_id": "PC.03",
+        "cells": {
+          "EC1": 0,
+          "EC2": 0,
+          "EC3": 0,
+          "EC4": 2,
+          "EC5": 1
+        }
+      },
+      {
+        "pc_id": "PC.04",
+        "cells": {
+          "EC1": -1,
+          "EC2": 0,
+          "EC3": 0,
+          "EC4": 0,
+          "EC5": 0
+        }
+      }
+    ],
+    "sparsity_floor_pct": 25,
+    "flagged_ec_no_pc": [],
+    "stats": {
+      "total_cells": 20,
+      "nonzero_cells": 7,
+      "sparsity_pct": 65.0,
+      "meets_sparsity_threshold": true,
+      "rows_without_nonzero": [],
+      "cols_without_nonzero": []
+    },
+    "nonzero_cells": [
+      {
+        "pc_id": "PC.01",
+        "ec_id": 1,
+        "value": 2,
+        "rationale": "The on-time rate is how often the parcel arrives in the window."
+      },
+      {
+        "pc_id": "PC.01",
+        "ec_id": 2,
+        "value": 1,
+        "rationale": "A correct address lets the first attempt succeed."
+      },
+      {
+        "pc_id": "PC.02",
+        "ec_id": 3,
+        "value": 2,
+        "rationale": "A faster notice gives the recipient more time to plan."
+      },
+      {
+        "pc_id": "PC.02",
+        "ec_id": 1,
+        "value": 1,
+        "rationale": "The notice is only true when the parcel arrives in the window."
+      },
+      {
+        "pc_id": "PC.03",
+        "ec_id": 4,
+        "value": 2,
+        "rationale": "A lower error rate is a more correct invoice."
+      },
+      {
+        "pc_id": "PC.03",
+        "ec_id": 5,
+        "value": 1,
+        "rationale": "The invoice is built from the proof of delivery."
+      },
+      {
+        "pc_id": "PC.04",
+        "ec_id": 1,
+        "value": -1,
+        "rationale": "Holding a damaged parcel delays it, so more holds lower the on-time rate."
+      }
+    ],
+    "stat_records": [
+      {
+        "stat_id": "MSTAT.total_cells",
+        "field": "total_cells",
+        "note": "The record ID that a change uses to revise this field of stats."
+      },
+      {
+        "stat_id": "MSTAT.nonzero_cells",
+        "field": "nonzero_cells",
+        "note": "The record ID that a change uses to revise this field of stats."
+      },
+      {
+        "stat_id": "MSTAT.sparsity_pct",
+        "field": "sparsity_pct",
+        "note": "The record ID that a change uses to revise this field of stats."
+      },
+      {
+        "stat_id": "MSTAT.meets_sparsity_threshold",
+        "field": "meets_sparsity_threshold",
+        "note": "The record ID that a change uses to revise this field of stats."
+      },
+      {
+        "stat_id": "MSTAT.rows_without_nonzero",
+        "field": "rows_without_nonzero",
+        "note": "The record ID that a change uses to revise this field of stats."
+      },
+      {
+        "stat_id": "MSTAT.cols_without_nonzero",
+        "field": "cols_without_nonzero",
+        "note": "The record ID that a change uses to revise this field of stats."
+      }
+    ]
+  },
+  "roof_correlations": {
+    "_phase": "module-6.phase-4.roof-correlations.v1",
+    "ec_axis": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "pairs": [
+      {
+        "pair_key": "EC1_EC2",
+        "i": 1,
+        "j": 2,
+        "symbol": "+",
+        "integer_value": 1,
+        "rationale": "A correct address lets the first attempt succeed, so it lifts the on-time rate."
+      }
+    ],
+    "stats": {
+      "total_lower_triangle_pairs": 10,
+      "nonzero_pairs": 1,
+      "nonzero_pct": 10.0,
+      "tradeoffs_flagged_for_design_targets": []
+    }
+  },
+  "target_values": {
+    "_phase": "module-6.phase-5.target-values.v1",
+    "rows": [
+      {
+        "ec_id": 1,
+        "unit": "percent",
+        "target": 95,
+        "external_threshold": "No external limit. The sender agreement is the only reference.",
+        "technical_difficulty": 4,
+        "estimated_cost": 3,
+        "constant_ref": null,
+        "derivation_note": "Proposed pilot target. No measurement exists yet."
+      },
+      {
+        "ec_id": 2,
+        "unit": "percent",
+        "target": 98,
+        "external_threshold": "No external limit.",
+        "technical_difficulty": 3,
+        "estimated_cost": 2,
+        "constant_ref": null,
+        "derivation_note": "Proposed pilot target. The city register is the reference."
+      },
+      {
+        "ec_id": 3,
+        "unit": "minutes",
+        "target": 5,
+        "external_threshold": "No external limit.",
+        "technical_difficulty": 2,
+        "estimated_cost": 1,
+        "constant_ref": "NOTICE_LEAD_MINUTES",
+        "derivation_note": "NFR-001 sets 5 minutes from route assignment to notice."
+      },
+      {
+        "ec_id": 4,
+        "unit": "percent",
+        "target": 0.5,
+        "external_threshold": "No external limit.",
+        "technical_difficulty": 1,
+        "estimated_cost": 1,
+        "constant_ref": "INVOICE_ERROR_PERCENT",
+        "derivation_note": "NFR-006 sets 0.5 percent of invoice lines in error."
+      },
+      {
+        "ec_id": 5,
+        "unit": "seconds",
+        "target": 10,
+        "external_threshold": "No external limit.",
+        "technical_difficulty": 1,
+        "estimated_cost": 1,
+        "constant_ref": "PROOF_STORE_SECONDS",
+        "derivation_note": "NFR-002 sets 10 seconds from the signature to storage."
+      }
+    ]
+  },
+  "competitive_benchmarks": {
+    "_phase": "module-6.phase-6.competitive-benchmarks.v1",
+    "competitors": [
+      {
+        "competitor_id": "C.1",
+        "name": "Courier A",
+        "atlas_entry_ref": null
+      },
+      {
+        "competitor_id": "C.2",
+        "name": "Courier B",
+        "atlas_entry_ref": null
+      }
+    ],
+    "back_porch": [
+      {
+        "pc_id": "PC.01",
+        "a_low": 2,
+        "a_high": 5,
+        "a_target": 4,
+        "competitor_ratings": {
+          "C.1": 4,
+          "C.2": 3
+        },
+        "rationale": "Illustrative rating on the 1 to 5 scale. No customer survey was run for this example."
+      },
+      {
+        "pc_id": "PC.02",
+        "a_low": 2,
+        "a_high": 5,
+        "a_target": 4,
+        "competitor_ratings": {
+          "C.1": 3,
+          "C.2": 5
+        },
+        "rationale": "Illustrative rating on the 1 to 5 scale. No customer survey was run for this example."
+      },
+      {
+        "pc_id": "PC.03",
+        "a_low": 3,
+        "a_high": 5,
+        "a_target": 4,
+        "competitor_ratings": {
+          "C.1": 4,
+          "C.2": 3
+        },
+        "rationale": "Illustrative rating on the 1 to 5 scale. No customer survey was run for this example."
+      },
+      {
+        "pc_id": "PC.04",
+        "a_low": 2,
+        "a_high": 4,
+        "a_target": 4,
+        "competitor_ratings": {
+          "C.1": 3,
+          "C.2": 2
+        },
+        "rationale": "Illustrative rating on the 1 to 5 scale. No customer survey was run for this example."
+      }
+    ],
+    "basement_competitors": [
+      {
+        "ec_id": 1,
+        "competitor_values": {
+          "C.1": "N/A",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 2,
+        "competitor_values": {
+          "C.1": "N/A",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 3,
+        "competitor_values": {
+          "C.1": "N/A",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 4,
+        "competitor_values": {
+          "C.1": "N/A",
+          "C.2": "N/A"
+        }
+      },
+      {
+        "ec_id": 5,
+        "competitor_values": {
+          "C.1": "N/A",
+          "C.2": "N/A"
+        }
+      }
+    ],
+    "weighted_performance_score": {
+      "a_low": 2.25,
+      "a_high": 4.85,
+      "a_target": 4.0,
+      "C.1": 3.6,
+      "C.2": 3.35
+    }
+  },
+  "reevaluation": {
+    "changes": [],
+    "reason": "Difficulty and cost were reviewed after the first matrix. No relationship needed a change."
+  },
+  "contingencies": [
+    {
+      "id": "WHAT-01",
+      "ec_ids": [
+        1,
+        2
+      ],
+      "scenario": "The city register is down for a day, so the address check falls back to the own rule set."
+    },
+    {
+      "id": "WHAT-02",
+      "ec_ids": [
+        3
+      ],
+      "scenario": "Route assignment runs late, so the notice goes out after its 5 minute limit."
+    }
+  ]
+}

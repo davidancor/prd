@@ -1,0 +1,8 @@
+flowchart down
+title: F.1 Take the order
+icons: off
+f-1-1 = "F.1.1 Read the order" [#c8e6c9]
+f-1-2 = "F.1.2 Price the order" [#c8e6c9]
+f-2-1 = "F.2.1 Pack the order (other diagram)" [#eeeeee]
+f-1-1 -> f-1-2 : "starts"
+f-1-2 -> f-2-1 : "starts"

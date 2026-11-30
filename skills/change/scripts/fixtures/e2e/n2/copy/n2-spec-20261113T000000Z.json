@@ -1,0 +1,42 @@
+{
+  "_schema": "prd.n2-spec.v1",
+  "project_id": "parcel",
+  "system_flows": [
+    {
+      "id": "SF-1",
+      "name": "Ship",
+      "route": [
+        "F.1",
+        "F.2"
+      ],
+      "witness_arrows": [
+        "A001",
+        "A002"
+      ]
+    }
+  ],
+  "control_loops": [
+    {
+      "id": "CL-1",
+      "name": "Correct",
+      "route": [
+        "F.1",
+        "F.2",
+        "F.1"
+      ],
+      "witness_arrows": [
+        "A001",
+        "A002",
+        "A003"
+      ]
+    }
+  ],
+  "open_points": [],
+  "no_loops_reason": null,
+  "inputs": {
+    "functions": "inputs/up-decomposition/decomposition-functions-v1-2026-11-12.json",
+    "decomposition": "inputs/up-decomposition/decomposition-plane-v1-2026-11-12.json",
+    "ffbd": "inputs/up-ffbd/ffbd-v1-2026-11-12.json",
+    "flows": "inputs/up-data-flows/data-flows-v1-2026-11-12.json"
+  }
+}

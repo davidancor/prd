@@ -1,0 +1,22 @@
+flowchart right
+title: Parcel shop forms against functions
+icons: off
+group frame-fr-01 = "FR.01 Order service" {
+  cell-f-1-fr-01 = "F.1 primary" [#e0e0e0]
+  cell-f-2-fr-01 = "F.2 primary" [#e0e0e0]
+  cell-f-1-1-fr-01 = "F.1.1 primary" [#e0e0e0]
+  cell-f-2-1-fr-01 = "F.2.1 secondary" [#eeeeee]
+}
+group frame-fr-02 = "FR.02 Order database" {
+  cell-f-1-2-fr-02 = "F.1.2 primary" [#e0e0e0]
+}
+group frame-fr-03 = "FR.03 Shipping screen" {
+  cell-f-2-1-fr-03 = "F.2.1 primary" [#e0e0e0]
+}
+group frame-fr-04 = "FR.04 Mail relay" {
+  cell-f-1-2-fr-04 = "F.1.2 fallback" [#f5f5f5]
+}
+group frame-fr-05 = "FR.05 Model gateway" {
+  cell-f-3-fr-05 = "F.3 primary" [#e0e0e0]
+  cell-f-3-1-fr-05 = "F.3.1 primary" [#e0e0e0]
+}

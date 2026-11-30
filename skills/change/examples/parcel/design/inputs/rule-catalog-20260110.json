@@ -1,0 +1,17 @@
+{
+ "_schema": "prd.lint-rule-catalog.v1",
+ "_about": "Written by hand for the Parcel example. A short list of rule names of the linter, not its full list.",
+ "tool": "biome",
+ "version": "2.6.8",
+ "rules": [
+  "style/useFilenamingConvention",
+  "style/useNamingConvention",
+  "style/useConst",
+  "suspicious/noExplicitAny",
+  "suspicious/noConsole",
+  "suspicious/noDebugger",
+  "correctness/noUnusedImports",
+  "correctness/noUnusedVariables",
+  "complexity/noExcessiveCognitiveComplexity"
+ ]
+}

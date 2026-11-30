@@ -1,0 +1,70 @@
+{
+ "_schema": "data_flows.v1",
+ "system_name": "Bike repair shop",
+ "entries": [
+  {"id": "DE.01", "name": "Booking request", "source": "EXT.01", "sink": "P.1", "pii_class": "none",
+   "payload_shape": {"name": "Booking", "fields": [
+    {"name": "customer_ref", "type": "ref<customers>", "optional": false},
+    {"name": "bike_model", "type": "string", "optional": false},
+    {"name": "wanted_on", "type": "date", "optional": false},
+    {"name": "problem", "type": "string", "optional": false}]},
+   "notes": "{\"use_cases\": [1], \"reads\": [], \"writes\": [\"bookings\"]}"},
+  {"id": "DE.02", "name": "Customer details", "source": "EXT.01", "sink": "P.1", "pii_class": "direct",
+   "payload_shape": {"name": "Customer", "fields": [
+    {"name": "name", "type": "string", "optional": false},
+    {"name": "email", "type": "string", "optional": false}]},
+   "notes": "{\"use_cases\": [1], \"reads\": [], \"writes\": [\"customers\"]}"},
+  {"id": "DE.03", "name": "Booking list", "source": "P.1", "sink": "EXT.02", "pii_class": "none",
+   "payload_shape": {"name": "BookingList", "fields": [
+    {"name": "bike_model", "type": "string", "optional": false},
+    {"name": "wanted_on", "type": "date", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [\"bookings\"], \"writes\": []}"},
+  {"id": "DE.04", "name": "Repair record", "source": "EXT.02", "sink": "P.1", "pii_class": "none",
+   "payload_shape": {"name": "Repair", "fields": [
+    {"name": "booking_ref", "type": "ref<bookings>", "optional": false},
+    {"name": "work_done", "type": "string", "optional": false},
+    {"name": "labour_minutes", "type": "integer", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [], \"writes\": [\"repairs\"]}"},
+  {"id": "DE.05", "name": "Repair history", "source": "P.1", "sink": "EXT.02", "pii_class": "none",
+   "payload_shape": {"name": "RepairHistory", "fields": [
+    {"name": "work_done", "type": "string", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [\"repairs\"], \"writes\": []}"},
+  {"id": "DE.06", "name": "Invoice", "source": "P.1", "sink": "P.1", "pii_class": "none",
+   "payload_shape": {"name": "Invoice", "fields": [
+    {"name": "repair_ref", "type": "ref<repairs>", "optional": false},
+    {"name": "amount", "type": "number", "optional": false},
+    {"name": "currency", "type": "string", "optional": false},
+    {"name": "issued_at", "type": "timestamp", "optional": false}]},
+   "notes": "{\"use_cases\": [3], \"reads\": [], \"writes\": [\"invoices\"]}"},
+  {"id": "DE.07", "name": "Invoice view", "source": "P.1", "sink": "EXT.01", "pii_class": "none",
+   "payload_shape": {"name": "InvoiceView", "fields": [
+    {"name": "amount", "type": "number", "optional": false},
+    {"name": "state", "type": "string", "optional": false}]},
+   "notes": "{\"use_cases\": [3], \"reads\": [\"invoices\"], \"writes\": []}"},
+  {"id": "DE.08", "name": "Customer lookup", "source": "P.1", "sink": "EXT.02", "pii_class": "direct",
+   "payload_shape": {"name": "CustomerLookup", "fields": [
+    {"name": "email", "type": "string", "optional": false}]},
+   "notes": "{\"use_cases\": [1], \"reads\": [\"customers\"], \"writes\": []}"},
+  {"id": "DE.09", "name": "Pickup notice", "source": "P.1", "sink": "EXT.01", "pii_class": "none",
+   "payload_shape": {"name": "PickupNotice", "fields": [
+    {"name": "customer_ref", "type": "ref<customers>", "optional": false},
+    {"name": "ready_on", "type": "date", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [], \"writes\": [\"messages\"]}"},
+  {"id": "DE.10", "name": "Payment reminder", "source": "P.1", "sink": "EXT.01", "pii_class": "none",
+   "payload_shape": {"name": "PaymentReminder", "fields": [
+    {"name": "customer_ref", "type": "ref<customers>", "optional": false},
+    {"name": "due_on", "type": "date", "optional": false},
+    {"name": "amount", "type": "number", "optional": false}]},
+   "notes": "{\"use_cases\": [3], \"reads\": [], \"writes\": [\"messages\"]}"},
+  {"id": "DE.11", "name": "Message log", "source": "P.1", "sink": "EXT.02", "pii_class": "none",
+   "payload_shape": {"name": "MessageLog", "fields": [
+    {"name": "sent_at", "type": "timestamp", "optional": false}]},
+   "notes": "{\"use_cases\": [3], \"reads\": [\"messages\"], \"writes\": []}"},
+  {"id": "DE.12", "name": "Booking confirmation", "source": "P.1", "sink": "EXT.01", "pii_class": "none",
+   "payload_shape": {"name": "BookingConfirmation", "fields": [
+    {"name": "customer_ref", "type": "ref<customers>", "optional": false},
+    {"name": "booking_ref", "type": "ref<bookings>", "optional": false},
+    {"name": "wanted_on", "type": "date", "optional": false}]},
+   "notes": "{\"use_cases\": [1], \"reads\": [], \"writes\": [\"messages\"]}"}
+ ]
+}

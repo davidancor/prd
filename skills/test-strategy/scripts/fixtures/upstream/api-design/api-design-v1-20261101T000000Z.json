@@ -1,0 +1,9 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "operations": [
+    {"id": "API.1", "method": "POST", "path": "/v2/counts", "summary": "Save a stock count"}
+  ],
+  "errors": [
+    {"id": "ERR.1", "http_status": 403, "code": "other_bakery"}
+  ]
+}

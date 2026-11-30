@@ -1,0 +1,351 @@
+[
+ {
+  "artifact": "requirement-allocation-*.json",
+  "pointer": "/requirements",
+  "ids": "^ALC\\.(FR|NFR)-\\d+$",
+  "strip_prefix": "ALC.",
+  "mode": "upsert",
+  "_new": false,
+  "_record_id": "ALC.<requirement id>, such as ALC.FR-0562",
+  "_example": {
+   "id": "ALC.FR-0003",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "functions": [
+     "F.1.9"
+    ],
+    "primary_form": "FR.06"
+   }
+  }
+ },
+ {
+  "artifact": "form-function-map-v1-*.json",
+  "pointer": "/phase_1_form_inventory/forms",
+  "ids": "^FR\\.\\d+$",
+  "drop": [
+   "design_calls",
+   "class",
+   "parts",
+   "flow_refs",
+   "before"
+  ],
+  "and_next": true,
+  "_new": true,
+  "_record_id": "FR.<n>. The record lands here first, without the allocation-only fields, then in /forms of the allocation file by the next target.",
+  "_example": {
+   "id": "FR.06",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Email adapter",
+    "kind": "adapter",
+    "description": "Sends an approved email and declares its capability table.",
+    "realizes_functions": [
+     "F.1.9"
+    ],
+    "design_calls": [
+     "CR-1.b"
+    ],
+    "class": "call",
+    "parts": [],
+    "flow_refs": []
+   }
+  }
+ },
+ {
+  "artifact": "requirement-allocation-*.json",
+  "pointer": "/forms",
+  "ids": "^FR\\.\\d+$",
+  "_new": false,
+  "_record_id": "FR.<n>, the same record as the target before",
+  "_example": {
+   "id": "FR.06",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Email adapter",
+    "kind": "adapter",
+    "description": "Sends an approved email and declares its capability table.",
+    "realizes_functions": [
+     "F.1.9"
+    ],
+    "design_calls": [
+     "CR-1.b"
+    ],
+    "class": "call",
+    "parts": [],
+    "flow_refs": []
+   }
+  }
+ },
+ {
+  "artifact": "form-function-map-v1-*.json",
+  "pointer": "/phase_2_function_inventory/functions",
+  "ids": "^INV\\.F\\.\\d+(\\.\\d+)*$",
+  "strip_prefix": "INV.",
+  "_new": true,
+  "_record_id": "INV.F.<n> or INV.F.<n>.<m>. The element keeps the function ID of the ffbd stage, F.<n> or F.<n>.<m>. The record cites the ffbd record of the same function in up. The body is name, uncertainty and optional source_uc.",
+  "_example": {
+   "id": "INV.F.1.9",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "F.1.9"
+   ],
+   "body": {
+    "name": "Read the adapter capability table",
+    "uncertainty": "green",
+    "source_uc": "1"
+   }
+  }
+ },
+ {
+  "artifact": "form-function-map-v1-*.json",
+  "pointer": "/phase_3_concept_mapping_matrix/cells",
+  "ids": "^MAP\\.",
+  "keys": [
+   "function_id",
+   "form_id"
+  ],
+  "drop": [
+   "basis"
+  ],
+  "and_next": true,
+  "_new": false,
+  "_record_id": "MAP.<function_id>.<form_id>",
+  "_example": {
+   "id": "MAP.F.1.9.FR.06",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "function_id": "F.1.9",
+    "form_id": "FR.06",
+    "relation": "primary",
+    "basis": "The adapter reads and declares the table."
+   }
+  }
+ },
+ {
+  "artifact": "requirement-allocation-*.json",
+  "pointer": "/cell_basis",
+  "ids": "^MAP\\.",
+  "keys": [
+   "function_id",
+   "form_id"
+  ],
+  "_new": false,
+  "_record_id": "MAP.<function_id>.<form_id>, the same record as the target before",
+  "_example": {
+   "id": "MAP.F.1.9.FR.06",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "function_id": "F.1.9",
+    "form_id": "FR.06",
+    "relation": "primary",
+    "basis": "The adapter reads and declares the table."
+   }
+  }
+ },
+ {
+  "artifact": "form-function-map-v1-*.json",
+  "pointer": "/phase_4_concept_quality_scoring/scored_cells",
+  "ids": "^SCORE\\.F\\.",
+  "keys": [
+   "function_id",
+   "form_id"
+  ],
+  "_new": true,
+  "_record_id": "SCORE.<function_id>.<form_id>, the ID of the cell it scores with MAP replaced by SCORE. FF.R057 needs one for each cell.",
+  "_example": {
+   "id": "SCORE.F.1.9.FR.06",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "function_id": "F.1.9",
+    "form_id": "FR.06",
+    "concept_quality": {
+     "specificity": 0.5,
+     "coupling": 0.2,
+     "Q": 0.4,
+     "math_derivation_v2": {
+      "formula": "Q = specificity * (1 - coupling)",
+      "citations": [
+       {
+        "source": "Stevens1974",
+        "locator": "ch 3",
+        "formula_ref": "F11"
+       },
+       {
+        "source": "Bass2021",
+        "locator": "ch 3",
+        "formula_ref": "F11"
+       }
+      ],
+      "engine": "NFREngineInterpreter"
+     }
+    }
+   }
+  }
+ },
+ {
+  "artifact": "form-function-map-v1-*.json",
+  "pointer": "/phase_5_operand_process_catalog/entries",
+  "ids": "^OP\\.F\\.",
+  "keys": [
+   "function_id",
+   "operand",
+   "process"
+  ],
+  "_new": true,
+  "_record_id": "OP.<function_id>.<operand>.<process>, built from the three fields that identify the entry.",
+  "_example": {
+   "id": "OP.F.1.9.Order.take",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "function_id": "F.1.9",
+    "operand": "Order",
+    "process": "take"
+   }
+  }
+ },
+ {
+  "artifact": "form-function-map-v1-*.json",
+  "pointer": "/phase_6_concept_alternatives/decompositions",
+  "ids": "^ALT\\.F\\.",
+  "keys": [
+   "function_id"
+  ],
+  "_new": true,
+  "_record_id": "ALT.<function_id>, one decomposition for each function. The body holds at least two alternatives.",
+  "_example": {
+   "id": "ALT.F.1.9",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "function_id": "F.1.9",
+    "alternatives": [
+     {
+      "form_id": "FR.06",
+      "dominance_rationale": "Already in use for sending."
+     },
+     {
+      "form_id": "FR.01",
+      "dominance_rationale": "Could run inside the order service."
+     }
+    ]
+   }
+  }
+ },
+ {
+  "artifact": "form-function-map-v1-*.json",
+  "pointer": "/decision_audit",
+  "ids": "^M5-D\\d+$",
+  "id_key": "decision_id",
+  "_new": true,
+  "_record_id": "M5-D<nn>, the decision_id of the row.",
+  "_example": {
+   "id": "M5-D05",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "phase": 1,
+    "subject": "FR.06 adoption for F.1.9",
+    "rationale": "The adapter sends approved email.",
+    "kb_chunk_ids": []
+   }
+  }
+ },
+ {
+  "artifact": "requirement-allocation-*.json",
+  "pointer": "/collaborating_paths",
+  "ids": "^CPATH\\.",
+  "keys": [
+   "function",
+   "form"
+  ],
+  "mode": "upsert",
+  "_new": true,
+  "_record_id": "CPATH.<function>.<form>, first used by CR-51. A collaborating path of the allocation file. An add of a pair that exists replaces it.",
+  "_example": {
+   "id": "CPATH.F.1.1.FR.01",
+   "action": "add",
+   "kind": "collaborating_path",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "function": "F.1.1",
+    "form": "FR.01",
+    "relationship": "collaborator",
+    "rationale": "The form supplies the data through a server call."
+   }
+  }
+ },
+ {
+  "artifact": "requirement-allocation-*.json",
+  "pointer": "/cell_basis",
+  "ids": "^CELL\\.",
+  "keys": [
+   "function_id",
+   "form_id"
+  ],
+  "mode": "upsert",
+  "_new": true,
+  "_record_id": "CELL.<function_id>.<form_id>, first used by CR-51. The basis of one cell, with no change to the cell list of the map file.",
+  "_example": {
+   "id": "CELL.F.1.1.FR.01",
+   "action": "add",
+   "kind": "cell_basis",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "function_id": "F.1.1",
+    "form_id": "FR.01",
+    "relation": "primary",
+    "basis": "The form performs the function."
+   }
+  }
+ },
+ {
+  "ids": "^PART\\.",
+  "effects": true,
+  "_new": true,
+  "_record_id": "PART.<form>.<name>, first used by CR-51. A part of a form. The allocation file keeps parts inside each form, and merge.py has no target form for a list inside an element, so the record lands in stage-effects.json and no rule judges it yet.",
+  "_example": {
+   "id": "PART.FR.01.slice1",
+   "action": "add",
+   "kind": "form_part",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "form": "FR.01",
+    "part": "Slice 1 builds the page",
+    "class": "ruled",
+    "source": "a project ruling"
+   }
+  }
+ }
+]

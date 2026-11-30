@@ -1,0 +1,29 @@
+[
+ {
+  "id": "TF-4",
+  "action": "add",
+  "kind": "flow",
+  "up": [
+   "uc-04",
+   "FR-0008"
+  ],
+  "body": {
+   "command": "parcel collect --parcel P-1 --pickup-point PP-1",
+   "expect": "Collect a parcel at a pickup point, UC04: collection record stored for P-1",
+   "cites": [
+    {
+     "stage": "use-cases",
+     "id": "uc-04"
+    },
+    {
+     "stage": "requirements",
+     "id": "FR-0008"
+    },
+    {
+     "stage": "decision-network",
+     "id": "DN.05"
+    }
+   ]
+  }
+ }
+]

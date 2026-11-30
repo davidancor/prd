@@ -1,0 +1,48 @@
+{
+  "_schema": "fmea_rating_scales.v1",
+  "version": "parcel-2026-01",
+  "baseline": "Pilot in one city. About 300 parcels a day, 40 business senders, one depot. Label printing, address check and signature capture are built and tested. Nothing else is assumed.",
+  "severity": {
+    "1": "Minor inconvenience, fixed the same day.",
+    "2": "A parcel is late or a sender is asked twice. Recoverable within days.",
+    "3": "A parcel goes to the wrong place, a sender is billed wrongly, or a core step is blocked.",
+    "4": "A parcel is lost, personal data reaches the wrong person, or money is taken that cannot be returned."
+  },
+  "likelihood": {
+    "1": "Less than once a quarter.",
+    "2": "Between once a fortnight and once a quarter.",
+    "3": "Up to once a week.",
+    "4": "More than once a week.",
+    "5": "Several times a day."
+  },
+  "detectability": {
+    "1": "The operator sees an error within one second.",
+    "2": "A dashboard alert fires within one minute.",
+    "3": "Visible in logs or a routine review within one day.",
+    "4": "Needs a targeted audit or a customer report.",
+    "5": "Silent. Found only by an outside party or an incident."
+  },
+  "rpn": "severity times likelihood",
+  "criticality_ranges": {
+    "HIGH": [
+      15,
+      20
+    ],
+    "MEDIUM HIGH": [
+      9,
+      14
+    ],
+    "MEDIUM": [
+      5,
+      8
+    ],
+    "MEDIUM LOW": [
+      3,
+      4
+    ],
+    "LOW": [
+      1,
+      2
+    ]
+  }
+}

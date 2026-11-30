@@ -1,0 +1,20 @@
+%% ofk 1
+flowchart right
+title: Data flow diagram, level 0 (Fixture system)
+appearance: paper
+icons: off
+
+group platform = "THE PLATFORM" [outline] {
+  p_1 = "P.1 Gateway" [ellipse, blue]
+  p_2 = "P.2 Agent" [ellipse, blue]
+}
+group systems = "OUTSIDE SYSTEMS" [outline] {
+  ext_01 = "EXT.01 Owner" [rect]
+  ext_02 = "EXT.02 Mail system" [rect]
+}
+
+ext_01 -> p_1 : "DE 01"
+p_1 -> p_2 : "DE 02"
+p_2 -> p_1 : "DE 03"
+p_1 -> ext_01 : "DE 04"
+p_1 -> ext_02 : "DE 05"

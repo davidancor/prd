@@ -1,0 +1,7 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app. The naming rules hold no ID, so a guideline cites one by its pointer.",
+  "naming_rules": [
+    "An association role names the other end. It never ends in _ref.",
+    "A quantity attribute names its unit, such as weight_grams."
+  ]
+}

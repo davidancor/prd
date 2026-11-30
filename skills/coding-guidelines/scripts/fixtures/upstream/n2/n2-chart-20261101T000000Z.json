@@ -1,0 +1,6 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "interfaces": [
+    {"id": "IF-1", "from": "price import", "to": "stock service", "name": "parsed prices"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "prd",
+  "owner": {
+    "name": "David Ancor"
+  },
+  "metadata": {
+    "description": "25 systems-engineering skills with 20 implemented stages and optional diagram connectors."
+  },
+  "plugins": [
+    {
+      "name": "prd",
+      "source": "./",
+      "description": "Version 0.14.0: 25 skills for context, use cases, requirements, architecture, interfaces, APIs, coding, testing, acceptance and design review. Includes 20 implemented stage owners, traced change runs and optional diagram connectors."
+    }
+  ]
+}

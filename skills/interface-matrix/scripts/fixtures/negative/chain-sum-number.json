@@ -1,0 +1,13 @@
+{
+  "rule": "IM.R11",
+  "record": "SF-1",
+  "about": "SF-1 runs through IF-01, which has no p95 time. The sum is written as 400 ms, the time of IF-02 alone, and the chain reads as within target.",
+  "patch": [
+    {"op": "replace", "path": "/chain_budgets/0/sum_p95_latency_ms", "value": 400},
+    {"op": "replace", "path": "/chain_budgets/0/budget_ok", "value": true},
+    {"op": "remove_value", "path": "/chain_budgets/0/estimate", "value": "sum_p95_latency_ms"},
+    {"op": "remove_value", "path": "/chain_budgets/0/estimate", "value": "budget_ok"},
+    {"op": "replace", "path": "/chain_budgets/0/sources/sum_p95_latency_ms", "value": [{"stage": "n2", "id": "SF-1"}]},
+    {"op": "replace", "path": "/chain_budgets/0/sources/budget_ok", "value": [{"stage": "n2", "id": "SF-1"}]}
+  ]
+}

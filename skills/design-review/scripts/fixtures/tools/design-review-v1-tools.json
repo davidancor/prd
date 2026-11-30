@@ -1,0 +1,510 @@
+{
+ "_schema": "prd.design-review.v1",
+ "produced_at": "20261117T000000Z",
+ "packet_sha256": "9b4ad86bdedfce41b41dd115b6eca1797630b28b1968d35b16ad120e6e841842",
+ "reviewer_session": "session-reviewer-1",
+ "verdicts": [
+  {
+   "rule_id": "DR.N1",
+   "verdict": "findings",
+   "records_judged": 13
+  },
+  {
+   "rule_id": "DR.N2",
+   "verdict": "no_finding",
+   "records_judged": 13
+  },
+  {
+   "rule_id": "DR.N3",
+   "verdict": "findings",
+   "records_judged": 13
+  },
+  {
+   "rule_id": "DR.N4",
+   "verdict": "no_finding",
+   "records_judged": 13
+  },
+  {
+   "rule_id": "DR.N5",
+   "verdict": "no_finding",
+   "records_judged": 10
+  },
+  {
+   "rule_id": "DR.N6",
+   "verdict": "no_finding",
+   "records_judged": 10
+  },
+  {
+   "rule_id": "DR.N7",
+   "verdict": "no_finding",
+   "records_judged": 17
+  },
+  {
+   "rule_id": "DR.N8",
+   "verdict": "no_finding",
+   "records_judged": 10
+  },
+  {
+   "rule_id": "DR.N9",
+   "verdict": "no_finding",
+   "records_judged": 10
+  },
+  {
+   "rule_id": "DR.N10",
+   "verdict": "findings",
+   "records_judged": 8
+  },
+  {
+   "rule_id": "DR.N11",
+   "verdict": "findings",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.N12",
+   "verdict": "findings",
+   "records_judged": 2
+  },
+  {
+   "rule_id": "DR.C1",
+   "verdict": "findings",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.C2",
+   "verdict": "no_finding",
+   "records_judged": 2
+  },
+  {
+   "rule_id": "DR.C3",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.C4",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.C5",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.C6",
+   "verdict": "no_finding",
+   "records_judged": 7
+  },
+  {
+   "rule_id": "DR.C7",
+   "verdict": "no_finding",
+   "records_judged": 7
+  },
+  {
+   "rule_id": "DR.C8",
+   "verdict": "no_finding",
+   "records_judged": 7
+  },
+  {
+   "rule_id": "DR.C9",
+   "verdict": "findings",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.C10",
+   "verdict": "findings",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.C11",
+   "verdict": "no_finding",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.C12",
+   "verdict": "no_finding",
+   "records_judged": 7
+  },
+  {
+   "rule_id": "DR.C13",
+   "verdict": "no_finding",
+   "records_judged": 7
+  },
+  {
+   "rule_id": "DR.C14",
+   "verdict": "no_finding",
+   "records_judged": 7
+  },
+  {
+   "rule_id": "DR.C20",
+   "verdict": "no_finding",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.C15",
+   "verdict": "no_finding",
+   "records_judged": 4
+  },
+  {
+   "rule_id": "DR.C16",
+   "verdict": "no_finding",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.C17",
+   "verdict": "no_finding",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.C18",
+   "verdict": "findings",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.C19",
+   "verdict": "no_finding",
+   "records_judged": 2
+  },
+  {
+   "rule_id": "DR.S1",
+   "verdict": "no_finding",
+   "records_judged": 13
+  },
+  {
+   "rule_id": "DR.S2",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.S3",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.S4",
+   "verdict": "no_finding",
+   "records_judged": 10
+  },
+  {
+   "rule_id": "DR.S5",
+   "verdict": "findings",
+   "records_judged": 2
+  },
+  {
+   "rule_id": "DR.S6",
+   "verdict": "no_finding",
+   "records_judged": 2
+  },
+  {
+   "rule_id": "DR.S7",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.S8",
+   "verdict": "findings",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.S9",
+   "verdict": "no_finding",
+   "records_judged": 2
+  },
+  {
+   "rule_id": "DR.S10",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.S11",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.S12",
+   "verdict": "findings",
+   "records_judged": 2
+  },
+  {
+   "rule_id": "DR.S13",
+   "verdict": "no_finding",
+   "records_judged": 10
+  },
+  {
+   "rule_id": "DR.S14",
+   "verdict": "no_finding",
+   "records_judged": 3
+  },
+  {
+   "rule_id": "DR.S15",
+   "verdict": "no_finding",
+   "records_judged": 1
+  },
+  {
+   "rule_id": "DR.S16",
+   "verdict": "no_finding",
+   "records_judged": 0
+  }
+ ],
+ "findings": [
+  {
+   "id": "DF-1",
+   "rule_id": "DR.N1",
+   "stage": "class-model",
+   "records": [
+    "OP.01.01",
+    "OP.01.02"
+   ],
+   "evidence": [
+    {
+     "record": "OP.01.01",
+     "field": "name",
+     "quote": "Join at the desk"
+    },
+    {
+     "record": "OP.01.02",
+     "field": "name",
+     "quote": "Sign up in the app"
+    }
+   ],
+   "severity": "medium",
+   "fix_lands": "upstream:decomposition",
+   "fix": "Name both functions with one word, Join. The operations take the function names on the next build."
+  },
+  {
+   "id": "DF-2",
+   "rule_id": "DR.N3",
+   "stage": "class-model",
+   "records": [
+    "OP.02.02"
+   ],
+   "evidence": [
+    {
+     "record": "OP.02.02",
+     "field": "name",
+     "quote": "Process late fees"
+    }
+   ],
+   "severity": "medium",
+   "fix_lands": "upstream:decomposition",
+   "fix": "Rename function C2.2 to Charge each late fee."
+  },
+  {
+   "id": "DF-3",
+   "rule_id": "DR.C10",
+   "stage": "class-model",
+   "records": [
+    "AT.02.02"
+   ],
+   "evidence": [
+    {
+     "record": "AT.02.02",
+     "field": "name",
+     "quote": "remind_at"
+    },
+    {
+     "record": "AT.02.02",
+     "field": "domain_type",
+     "quote": "Date"
+    }
+   ],
+   "severity": "high",
+   "fix_lands": "upstream:data-flows",
+   "fix": "Type remind_at as a time in flow DE.03, then build the class model again."
+  },
+  {
+   "id": "DF-4",
+   "rule_id": "DR.S5",
+   "stage": "data-schema",
+   "records": [
+    "CO.02.03"
+   ],
+   "evidence": [
+    {
+     "record": "CO.02.03",
+     "field": "sql_type",
+     "quote": "date"
+    }
+   ],
+   "severity": "high",
+   "fix_lands": "spec",
+   "fix": "Map remind_at to timestamptz."
+  },
+  {
+   "id": "DF-5",
+   "rule_id": "DR.S8",
+   "stage": "data-schema",
+   "records": [
+    "CO.02.04"
+   ],
+   "evidence": [
+    {
+     "record": "CO.02.04",
+     "field": "name",
+     "quote": "user"
+    }
+   ],
+   "severity": "medium",
+   "fix_lands": "spec",
+   "fix": "Name the column booked_by."
+  },
+  {
+   "id": "DF-6",
+   "rule_id": "DR.C1",
+   "stage": "class-model",
+   "records": [
+    "CL.03"
+   ],
+   "evidence": [
+    {
+     "record": "CL.03",
+     "field": "name",
+     "quote": "Tool repair"
+    },
+    {
+     "record": "CL.03",
+     "field": "definition",
+     "quote": "each inspection after it"
+    }
+   ],
+   "severity": "medium",
+   "fix_lands": "spec",
+   "fix": "Rename the class Tool service. It holds each inspection as well as the repair."
+  },
+  {
+   "id": "DF-7",
+   "rule_id": "DR.S12",
+   "stage": "data-schema",
+   "records": [
+    "TB.03"
+   ],
+   "evidence": [
+    {
+     "record": "TB.03",
+     "field": "name",
+     "quote": "tool_repairs"
+    },
+    {
+     "record": "TB.03",
+     "field": "status",
+     "quote": "proposed"
+    }
+   ],
+   "severity": "low",
+   "fix_lands": "spec",
+   "fix": "No flow reads a repair. Drop the table, or name the flow that reads it."
+  },
+  {
+   "id": "DF-8",
+   "rule_id": "DR.N12",
+   "stage": "api-design",
+   "records": [
+    "ERR.01"
+   ],
+   "evidence": [
+    {
+     "record": "ERR.01",
+     "field": "meaning",
+     "quote": "The request failed."
+    }
+   ],
+   "severity": "medium",
+   "fix_lands": "spec",
+   "fix": "Say what conflicts and what to do: the loan is already returned, read it again."
+  },
+  {
+   "id": "DF-9",
+   "rule_id": "DR.C18",
+   "stage": "api-design",
+   "records": [
+    "API.03"
+   ],
+   "evidence": [
+    {
+     "record": "API.03",
+     "field": "path",
+     "quote": "/v1/debug/loans"
+    }
+   ],
+   "severity": "high",
+   "fix_lands": "spec",
+   "fix": "Mark the route for removal from the code. No design flow serves it."
+  },
+  {
+   "id": "DF-10",
+   "rule_id": "DR.N11",
+   "stage": "api-design",
+   "records": [
+    "API.01"
+   ],
+   "evidence": [
+    {
+     "record": "API.01",
+     "field": "summary",
+     "quote": "merged from 3 flows"
+    }
+   ],
+   "severity": "low",
+   "fix_lands": "build-rule",
+   "fix": "Write the summary from the use case, not from the count of merged flows."
+  },
+  {
+   "id": "DF-11",
+   "rule_id": "DR.N10",
+   "stage": "api-design",
+   "records": [
+    "API.01"
+   ],
+   "evidence": [
+    {
+     "record": "API.01",
+     "field": "operation_id",
+     "quote": "postLoanWrite"
+    }
+   ],
+   "severity": "medium",
+   "fix_lands": "build-rule",
+   "fix": "Name the operation for its effect on the Loan: chargeLateFee."
+  },
+  {
+   "id": "DF-12",
+   "rule_id": "DR.C9",
+   "stage": "class-model",
+   "records": [
+    "AT.02.04"
+   ],
+   "evidence": [
+    {
+     "record": "AT.02.04",
+     "field": "name",
+     "quote": "deposit"
+    },
+    {
+     "record": "AT.02.04",
+     "field": "domain_type",
+     "quote": "Integer"
+    }
+   ],
+   "severity": "medium",
+   "fix_lands": "spec",
+   "fix": "Name the unit: deposit_minor of type Money, with a currency."
+  }
+ ],
+ "collisions": [
+  {
+   "id": "DC-1",
+   "findings": [
+    "DF-3",
+    "DF-4"
+   ],
+   "ruling": "The class fix is the fix. Flow DE.03 carries the type, and DF-4 closes when the next build shows timestamptz."
+  },
+  {
+   "id": "DC-2",
+   "findings": [
+    "DF-6",
+    "DF-7"
+   ],
+   "ruling": "open"
+  }
+ ]
+}

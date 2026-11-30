@@ -1,0 +1,336 @@
+[
+  {
+    "id": "DN.05",
+    "action": "add",
+    "kind": "decision",
+    "up": [
+      "FR-0008",
+      "F.3.3",
+      "FM.17"
+    ],
+    "body": {
+      "decision_id": "DN.05",
+      "short_id": "D05",
+      "name": "Pickup point network",
+      "title": "Pickup point network",
+      "question": "Which pickup point network holds parcels that nobody collects at home?",
+      "target_field": "decision_network[D-05].chosen_alternative",
+      "variable_type": "categorical",
+      "simon_phase": "choice",
+      "programmed": false,
+      "alternatives": [
+        {
+          "id": "A",
+          "alternative_id": "A",
+          "name": "Partner shops",
+          "label": "Partner shops",
+          "description": "Local shops hold the parcel and hand it over in their opening hours."
+        },
+        {
+          "id": "B",
+          "alternative_id": "B",
+          "name": "Own lockers",
+          "label": "Own lockers",
+          "description": "The depot installs lockers that the recipient opens with a code, at any hour."
+        }
+      ],
+      "criteria": [
+        {
+          "criterion_id": "PC-01",
+          "weight": 0.6,
+          "direction": "maximize"
+        },
+        {
+          "criterion_id": "PC-02",
+          "weight": 0.4,
+          "direction": "maximize"
+        }
+      ],
+      "scores": [
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-01",
+          "raw_value": 6,
+          "normalized_value": 0.6,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A shop closes in the evening, so some recipients wait a day."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 6
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "A",
+          "criterion_id": "PC-02",
+          "raw_value": 7,
+          "normalized_value": 0.7,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "Shop staff tell the recipient the parcel is there."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 7
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-01",
+          "raw_value": 8,
+          "normalized_value": 0.8,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "A locker is open at any hour."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 8
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        },
+        {
+          "alternative_id": "B",
+          "criterion_id": "PC-02",
+          "raw_value": 6,
+          "normalized_value": 0.6,
+          "empirical_priors": {
+            "source": "inferred",
+            "ref": "parcel team worksheet",
+            "provisional": true,
+            "rationale": "The code message is the only contact."
+          },
+          "math_derivation": {
+            "formula": "normalized_value = raw_value / 10",
+            "inputs": {
+              "raw_value": 6
+            },
+            "kb_source": "inline",
+            "result_shape": "scalar"
+          }
+        }
+      ],
+      "dependency_edges": [
+        "DN.03"
+      ],
+      "utility_vector": {
+        "formula": "U(a) = Σ w_c · score(a,c)",
+        "values": [
+          {
+            "alternative_id": "A",
+            "utility": 0.64
+          },
+          {
+            "alternative_id": "B",
+            "utility": 0.72
+          }
+        ],
+        "math_derivation": {
+          "formula": "U(a) = sum over criteria of weight times normalized score",
+          "inputs": {
+            "weight_PC-01": 0.6,
+            "weight_PC-02": 0.4
+          },
+          "kb_source": "inline",
+          "result_shape": "scalar"
+        }
+      },
+      "inputs": [
+        {
+          "name": "pickup_hours",
+          "source": "FR-0008"
+        },
+        {
+          "name": "wrong_pickup_risk",
+          "source": "FM.17"
+        }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_pickup_all_hours",
+            "if": {
+              "pickup_hours": "all_day"
+            },
+            "value": "B",
+            "base_confidence": 0.75
+          },
+          {
+            "default": {
+              "rule_id": "dn_pickup_default",
+              "value": "A",
+              "base_confidence": 0.6
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        {
+          "when": "rule_default_branch",
+          "delta": -0.1
+        },
+        {
+          "when": "any_input_is_estimate",
+          "delta": -0.05
+        }
+      ],
+      "auto_fill_threshold": 0.9,
+      "measurable_properties": [
+        {
+          "name": "pickup collection rate",
+          "unit": "percent"
+        }
+      ]
+    }
+  },
+  {
+    "id": "EDGE-4",
+    "action": "add",
+    "kind": "dependency_edge",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {
+      "from": "DN.05",
+      "to": "DN.03",
+      "relation": "informs",
+      "relation_kind": "informs",
+      "weight": 0.6,
+      "rationale": "Pickup points are stops on the daily route."
+    }
+  },
+  {
+    "id": "AUD.DN.05.0",
+    "action": "add",
+    "kind": "decision_audit",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {
+      "decision_node_id": "DN.05",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "0b6e4cf7fef4134cceb79edc49f035dd2c3f47465f15f208c372352640573ce4",
+      "provisional": true,
+      "hash_self": "76bc6a55d92bb0bcd6c1ead98fdf70688067f84c0a4a80c95cee03ca8b4bd8d3"
+    }
+  },
+  {
+    "id": "AUD.DN.05.1",
+    "action": "add",
+    "kind": "decision_audit",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {
+      "decision_node_id": "DN.05",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "76bc6a55d92bb0bcd6c1ead98fdf70688067f84c0a4a80c95cee03ca8b4bd8d3",
+      "provisional": true,
+      "hash_self": "4c353aacbb05b77f427deb359996308cb9597b15895209cbdc9f5348400fa165"
+    }
+  },
+  {
+    "id": "AUD.DN.05.2",
+    "action": "add",
+    "kind": "decision_audit",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {
+      "decision_node_id": "DN.05",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "4c353aacbb05b77f427deb359996308cb9597b15895209cbdc9f5348400fa165",
+      "provisional": true,
+      "hash_self": "4f5a53936dcd8f72e6ba4a08a4e5c5e6b5d584bb5bc025922578a8e575f6daf0"
+    }
+  },
+  {
+    "id": "AUD.DN.05.3",
+    "action": "add",
+    "kind": "decision_audit",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {
+      "decision_node_id": "DN.05",
+      "model_version": "worksheet-v1",
+      "kb_chunk_ids": [],
+      "engine_rule_id": "manual_weighted_sum",
+      "timestamp": "2026-01-10T09:00:00Z",
+      "hash_chain_prev": "4f5a53936dcd8f72e6ba4a08a4e5c5e6b5d584bb5bc025922578a8e575f6daf0",
+      "provisional": true,
+      "hash_self": "700ca6da674a765043305f0225371b17c9008c55b329bef0759d842eb8c6001d"
+    }
+  },
+  {
+    "id": "P15N.DN.05",
+    "action": "add",
+    "kind": "decision_node",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {}
+  },
+  {
+    "id": "DSMN.DN.05",
+    "action": "add",
+    "kind": "decision_node",
+    "up": [
+      "FR-0008",
+      "F.3.3"
+    ],
+    "body": {}
+  },
+  {
+    "id": "DNRA.CR-1",
+    "action": "add",
+    "kind": "requirement_allocation",
+    "up": [
+      "FR-0008"
+    ],
+    "body": {
+      "functions": {
+        "NFR-004": [
+          "F.1.1",
+          "F.1.2",
+          "F.2.1",
+          "F.3.3"
+        ]
+      }
+    }
+  }
+]

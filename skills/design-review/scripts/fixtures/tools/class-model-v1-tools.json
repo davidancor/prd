@@ -1,0 +1,304 @@
+{
+  "_schema": "prd.class-model.v1",
+  "produced_by": "hand-made fixture of the design review",
+  "produced_at": "20261117T000000Z",
+  "requested_by": "The tool library owner: classes of the member, loan and tool records.",
+  "classes": [
+    {
+      "id": "CL.01",
+      "name": "Member",
+      "name_source": "record name members",
+      "definition": "One person who may borrow tools.",
+      "kind": "entity",
+      "status": "built",
+      "built_tables": [
+        "members"
+      ],
+      "records": [
+        "members"
+      ],
+      "use_cases": [
+        "UC01"
+      ],
+      "flows": {
+        "writes": [
+          "DE.01"
+        ],
+        "reads": [
+          "DE.02"
+        ]
+      },
+      "functions": [
+        "C1.1",
+        "C1.2"
+      ],
+      "content_kinds": [],
+      "attributes": [
+        {
+          "id": "AT.01.01",
+          "name": "email",
+          "domain_type": "Email",
+          "multiplicity": "1",
+          "required": true,
+          "derived": false,
+          "de_ids": [
+            "DE.01"
+          ],
+          "pii_class": "direct",
+          "built_column": "members.email",
+          "rule": null
+        },
+        {
+          "id": "AT.01.02",
+          "name": "member_since",
+          "domain_type": "Date",
+          "multiplicity": "1",
+          "required": true,
+          "derived": false,
+          "de_ids": [
+            "DE.01"
+          ],
+          "pii_class": "none",
+          "built_column": "members.member_since",
+          "rule": null
+        }
+      ],
+      "operations": [
+        {
+          "id": "OP.01.01",
+          "name": "Join at the desk",
+          "function": "C1.1",
+          "writes": [
+            "DE.01"
+          ],
+          "reads": [],
+          "use_cases": [
+            "UC01"
+          ]
+        },
+        {
+          "id": "OP.01.02",
+          "name": "Sign up in the app",
+          "function": "C1.2",
+          "writes": [
+            "DE.01"
+          ],
+          "reads": [],
+          "use_cases": [
+            "UC01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CL.02",
+      "name": "Loan",
+      "name_source": "vocabulary word Loan",
+      "definition": "One borrowing of one tool by one member, with its due day and its reminder.",
+      "kind": "entity",
+      "status": "proposed",
+      "built_tables": [],
+      "records": [
+        "loans"
+      ],
+      "use_cases": [
+        "UC02"
+      ],
+      "flows": {
+        "writes": [
+          "DE.03",
+          "DE.04"
+        ],
+        "reads": [
+          "DE.02"
+        ]
+      },
+      "functions": [
+        "C2.1",
+        "C2.2"
+      ],
+      "content_kinds": [],
+      "attributes": [
+        {
+          "id": "AT.02.01",
+          "name": "due_on",
+          "domain_type": "Date",
+          "multiplicity": "1",
+          "required": true,
+          "derived": false,
+          "de_ids": [
+            "DE.03"
+          ],
+          "pii_class": "none",
+          "built_column": null,
+          "rule": null
+        },
+        {
+          "id": "AT.02.02",
+          "name": "remind_at",
+          "domain_type": "Date",
+          "multiplicity": "1",
+          "required": false,
+          "derived": false,
+          "de_ids": [
+            "DE.03"
+          ],
+          "pii_class": "none",
+          "built_column": null,
+          "rule": null
+        },
+        {
+          "id": "AT.02.03",
+          "name": "loan_state",
+          "domain_type": "Text",
+          "multiplicity": "1",
+          "required": true,
+          "derived": false,
+          "de_ids": [
+            "DE.04"
+          ],
+          "pii_class": "none",
+          "built_column": null,
+          "rule": null
+        },
+        {
+          "id": "AT.02.04",
+          "name": "deposit",
+          "domain_type": "Integer",
+          "multiplicity": "1",
+          "required": true,
+          "derived": false,
+          "de_ids": [
+            "DE.03"
+          ],
+          "pii_class": "none",
+          "built_column": null,
+          "rule": null
+        }
+      ],
+      "operations": [
+        {
+          "id": "OP.02.01",
+          "name": "Check out a Loan",
+          "function": "C2.1",
+          "writes": [
+            "DE.03"
+          ],
+          "reads": [],
+          "use_cases": [
+            "UC02"
+          ]
+        },
+        {
+          "id": "OP.02.02",
+          "name": "Process late fees",
+          "function": "C2.2",
+          "writes": [
+            "DE.04"
+          ],
+          "reads": [],
+          "use_cases": [
+            "UC02"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CL.03",
+      "name": "Tool repair",
+      "name_source": "",
+      "definition": "A repair of a tool and each inspection after it.",
+      "kind": "event",
+      "status": "proposed",
+      "built_tables": [],
+      "records": [
+        "tool_repairs"
+      ],
+      "use_cases": [
+        "UC03"
+      ],
+      "flows": {
+        "writes": [
+          "DE.05"
+        ],
+        "reads": []
+      },
+      "functions": [
+        "C3.1"
+      ],
+      "content_kinds": [],
+      "attributes": [
+        {
+          "id": "AT.03.01",
+          "name": "fault",
+          "domain_type": "VO:Fault note",
+          "multiplicity": "1",
+          "required": true,
+          "derived": false,
+          "de_ids": [
+            "DE.05"
+          ],
+          "pii_class": "none",
+          "built_column": null,
+          "rule": null
+        }
+      ],
+      "operations": [
+        {
+          "id": "OP.03.01",
+          "name": "Repair each broken tool",
+          "function": "C3.1",
+          "writes": [
+            "DE.05"
+          ],
+          "reads": [],
+          "use_cases": [
+            "UC03"
+          ]
+        }
+      ]
+    }
+  ],
+  "associations": [
+    {
+      "id": "AS.01",
+      "from": "CL.02",
+      "to": "CL.01",
+      "from_mult": "*",
+      "to_mult": "1",
+      "kind": "association",
+      "roles": [
+        "loans",
+        "member"
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "id": "EN.tool_size",
+      "owner": "CL.03",
+      "values": [
+        "small",
+        "large"
+      ]
+    }
+  ],
+  "value_objects": [
+    {
+      "id": "VO.01",
+      "name": "Fault note",
+      "owner": "CL.03",
+      "fields": [
+        "part",
+        "symptom"
+      ]
+    }
+  ],
+  "vocabulary": [
+    {
+      "id": "WD.01",
+      "word": "Loan",
+      "meaning": "One borrowing of one tool by one member."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+ "_schema": "module-3.ffbd.v1",
+ "system_name": "Bike repair shop",
+ "functions": [
+  {"id": "F.1", "name": "Run the shop", "inputs": [], "outputs": []},
+  {"id": "F.1.1", "name": "Take the booking", "inputs": [{"kind": "data_flow", "ref": "DE.01"}, {"kind": "data_flow", "ref": "DE.02"}], "outputs": [{"kind": "data_flow", "ref": "DE.08"}, {"kind": "data_flow", "ref": "DE.12"}]},
+  {"id": "F.1.2", "name": "List the bookings", "inputs": [], "outputs": [{"kind": "data_flow", "ref": "DE.03"}]},
+  {"id": "F.1.3", "name": "Record the repair", "inputs": [{"kind": "data_flow", "ref": "DE.04"}], "outputs": [{"kind": "data_flow", "ref": "DE.05"}]},
+  {"id": "F.1.4", "name": "Issue the invoice", "inputs": [], "outputs": [{"kind": "data_flow", "ref": "DE.06"}, {"kind": "data_flow", "ref": "DE.07"}]},
+  {"id": "F.1.5", "name": "Send customer messages", "inputs": [], "outputs": [{"kind": "data_flow", "ref": "DE.09"}, {"kind": "data_flow", "ref": "DE.10"}, {"kind": "data_flow", "ref": "DE.11"}]}
+ ],
+ "arrows": [],
+ "logic_gates": []
+}

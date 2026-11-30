@@ -1,0 +1,191 @@
+[
+ {
+  "id": "TB.05",
+  "action": "revise",
+  "kind": "table",
+  "up": [
+   "DE.20",
+   "CL.05"
+  ],
+  "body": {
+   "name": "routes",
+   "db": "parcel",
+   "class_refs": [
+    "CL.05"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.05.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.05.02",
+     "name": "route_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.05.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "indirect",
+     "estimate": []
+    },
+    {
+     "id": "CO.05.03",
+     "name": "stop_order",
+     "sql_type": "numeric",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.05.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "indirect",
+     "estimate": []
+    },
+    {
+     "id": "CO.05.04",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.05.05",
+     "name": "request_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.04",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.05.06",
+     "name": "parcel_id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": "AS.03",
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [
+    {
+     "id": "FK.05.01",
+     "association_ref": "AS.03",
+     "columns": [
+      "parcel_id"
+     ],
+     "references": {
+      "table": "parcels",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.05",
+     "one_to_one": false,
+     "status": "proposed"
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.05.01",
+     "name": "routes_request_id_key",
+     "columns": [
+      "request_id"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "FR-0003"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.04"
+    },
+    {
+     "id": "IX.05.02",
+     "name": "routes_by_route_id",
+     "columns": [
+      "route_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "NFR-008"
+     ],
+     "status": "proposed",
+     "standard_rule": null,
+     "why": "The courier handheld lists the parcels of one route."
+    },
+    {
+     "id": "IX.05.03",
+     "name": "routes_by_parcel_id",
+     "columns": [
+      "parcel_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.02",
+      "DE.20"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.06"
+    }
+   ],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": {
+    "handling": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "estimate": [
+    "personal_data",
+    "retention"
+   ]
+  }
+ }
+]

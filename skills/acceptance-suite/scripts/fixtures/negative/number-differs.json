@@ -1,0 +1,19 @@
+{
+ "_about": "A pass condition whose number differs from its NFR. The text and the value say 45, and NFR-3 holds 30.",
+ "fails": "AS.R5",
+ "evidence": [
+  "TR-3"
+ ],
+ "edits": [
+  {
+   "op": "set",
+   "pointer": "/test_rows/2/pass_condition/text",
+   "value": "The till saves counts for 45 minutes with the network down."
+  },
+  {
+   "op": "set",
+   "pointer": "/test_rows/2/pass_condition/values/offline_minutes/value",
+   "value": 45
+  }
+ ]
+}

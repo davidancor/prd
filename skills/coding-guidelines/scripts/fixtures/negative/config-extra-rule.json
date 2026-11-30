@@ -1,0 +1,8 @@
+{
+  "_about": "A generated config with one rule that no CG-n names. Someone turned the rule on in the config by hand.",
+  "fails": "CG.R11",
+  "evidence": ["suspicious/noDebugger: on in the config, and no CG rule of the file names it"],
+  "edits": [
+    {"file": "lint-config", "op": "set", "pointer": "/config/linter/rules/suspicious/noDebugger", "value": "error"}
+  ]
+}

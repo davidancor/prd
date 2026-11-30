@@ -1,0 +1,69 @@
+{
+ "_schema": "prd.n2-spec.v1",
+ "project_id": "parcel",
+ "inputs": {
+  "functions": "decomposition-functions-v1-2026-01-10.json",
+  "flows": "data-flows-v1-2026-01-10.json",
+  "ffbd": "ffbd-v1-2026-01-10.json",
+  "decomposition": "decomposition-plane-v1-2026-01-10.json"
+ },
+ "system_flows": [
+  {
+   "id": "SF-1",
+   "name": "Accept and deliver a parcel",
+   "route": [
+    "F.1",
+    "F.2",
+    "F.3",
+    "F.4"
+   ],
+   "witness_arrows": [
+    "A010",
+    "A011",
+    "A012",
+    "A014",
+    "A015",
+    "A020",
+    "A022"
+   ],
+   "path": [
+    "F.1",
+    "F.2",
+    "F.3",
+    "F.4"
+   ],
+   "description": "A parcel moves from the sender through Accept, Sort and Deliver to Bill."
+  }
+ ],
+ "control_loops": [
+  {
+   "id": "CL-1",
+   "name": "Re-route after a failed delivery",
+   "route": [
+    "F.2",
+    "F.3",
+    "F.2"
+   ],
+   "witness_arrows": [
+    "A015",
+    "A021",
+    "A019",
+    "A014"
+   ],
+   "path": [
+    "F.2",
+    "F.3",
+    "F.2"
+   ],
+   "description": "A failed delivery goes back to Sort for a new route."
+  }
+ ],
+ "no_loops_reason": null,
+ "open_points": [],
+ "source_hashes": {
+  "functions": "c1eaccd6943dd5b5b3bb02842c370b04f09bfd27d28b6be16b3f20b983fc6717",
+  "flows": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51",
+  "ffbd": "53df6e4ca40d6bab8eb8be79a8e091fa62b9143182335fc8fe103af2af635486",
+  "decomposition": "f6c64571b327151ce79432ac70b1c60e13626b3bbfb0c4bb1ab3b8b95e1d065a"
+ }
+}

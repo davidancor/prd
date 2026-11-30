@@ -1,0 +1,7 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "decisions": [
+    {"id": "DN.1", "title": "Store the stock in one relational database with parameterized queries."},
+    {"id": "DN.2", "title": "Write every module in one typed language with strict type checks."}
+  ]
+}

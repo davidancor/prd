@@ -1,0 +1,377 @@
+{
+ "_schema": "module-3.ffbd.v1",
+ "_output_path": "ffbd-v1-2026-01-10.json",
+ "_upstream_refs": {
+  "scope_tree": "parcel-design-2026-01-10.openflow.json",
+  "context_diagram": "parcel-design-2026-01-10.openflow.json",
+  "data_flows": "data-flows-v1-2026-01-10.json",
+  "ffbd_top_level": "F.0 in this file"
+ },
+ "produced_at": "2026-01-10T09:00:00+00:00",
+ "produced_by": "parcel team",
+ "system_name": "Parcel service",
+ "top_level_diagram_id": "F.0",
+ "functions": [
+  {
+   "id": "F.1",
+   "name": "Accept",
+   "type": "functional",
+   "uncertainty": "green",
+   "delves_to": "F.1",
+   "inputs": [],
+   "outputs": [],
+   "source_cc": [],
+   "source_uc": "UC01"
+  },
+  {
+   "id": "F.1.1",
+   "name": "Take the parcel and print its label",
+   "type": "functional",
+   "uncertainty": "green",
+   "delves_to": null,
+   "inputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.01"
+    }
+   ],
+   "outputs": [],
+   "source_uc": "UC01",
+   "source_cc": [
+    "CC.1"
+   ]
+  },
+  {
+   "id": "F.1.2",
+   "name": "Check the address",
+   "type": "functional",
+   "uncertainty": "green",
+   "delves_to": null,
+   "inputs": [],
+   "outputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.04"
+    }
+   ],
+   "source_uc": "UC01",
+   "source_cc": []
+  },
+  {
+   "id": "F.2",
+   "name": "Sort",
+   "type": "functional",
+   "uncertainty": "red",
+   "delves_to": "F.2",
+   "inputs": [],
+   "outputs": [],
+   "source_cc": [],
+   "source_uc": "UC01, UC02"
+  },
+  {
+   "id": "F.2.1",
+   "name": "Route the parcel",
+   "type": "functional",
+   "uncertainty": "red",
+   "delves_to": null,
+   "inputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.04"
+    }
+   ],
+   "outputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.07"
+    }
+   ],
+   "source_uc": "UC01, UC02",
+   "source_cc": [
+    "CC.1"
+   ]
+  },
+  {
+   "id": "F.2.2",
+   "name": "Hold a damaged parcel",
+   "type": "functional",
+   "uncertainty": "yellow",
+   "delves_to": null,
+   "inputs": [],
+   "outputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.08"
+    }
+   ],
+   "source_uc": "UC01",
+   "source_cc": [
+    "CC.1"
+   ]
+  },
+  {
+   "id": "F.3",
+   "name": "Deliver",
+   "type": "functional",
+   "uncertainty": "yellow",
+   "delves_to": "F.3",
+   "inputs": [],
+   "outputs": [],
+   "source_cc": [],
+   "source_uc": "UC02, UC03"
+  },
+  {
+   "id": "F.3.1",
+   "name": "Deliver the parcel",
+   "type": "functional",
+   "uncertainty": "yellow",
+   "delves_to": null,
+   "inputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.07"
+    },
+    {
+     "kind": "data_flow",
+     "ref": "DE.08"
+    }
+   ],
+   "outputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.02"
+    }
+   ],
+   "source_uc": "UC02",
+   "source_cc": [
+    "CC.1"
+   ]
+  },
+  {
+   "id": "F.3.2",
+   "name": "Record proof of delivery",
+   "type": "functional",
+   "uncertainty": "green",
+   "delves_to": null,
+   "inputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.03"
+    }
+   ],
+   "outputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.06"
+    }
+   ],
+   "source_uc": "UC02, UC03",
+   "source_cc": [
+    "CC.1"
+   ],
+   "box_kind": "FN.PERSIST.RELATIONAL"
+  },
+  {
+   "id": "F.4",
+   "name": "Bill",
+   "type": "functional",
+   "uncertainty": "red",
+   "delves_to": "F.4",
+   "inputs": [],
+   "outputs": [],
+   "source_cc": [],
+   "source_uc": "UC03"
+  },
+  {
+   "id": "F.4.1",
+   "name": "Invoice the sender",
+   "type": "functional",
+   "uncertainty": "red",
+   "delves_to": null,
+   "inputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.06"
+    }
+   ],
+   "outputs": [
+    {
+     "kind": "data_flow",
+     "ref": "DE.05"
+    }
+   ],
+   "source_uc": "UC03",
+   "source_cc": []
+  }
+ ],
+ "arrows": [
+  {
+   "from": "IT.1",
+   "to": "F.1",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.1",
+   "to": "IT.2",
+   "kind": "trigger"
+  },
+  {
+   "from": "IT.2",
+   "to": "F.2",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.2",
+   "to": "IT.1.close",
+   "kind": "trigger"
+  },
+  {
+   "from": "IT.1.close",
+   "to": "IT.1",
+   "kind": "trigger",
+   "label": "address rejected"
+  },
+  {
+   "from": "IT.1.close",
+   "to": "F.3",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.3",
+   "to": "IT.2.close",
+   "kind": "trigger"
+  },
+  {
+   "from": "IT.2.close",
+   "to": "IT.2",
+   "kind": "trigger",
+   "label": "delivery failed, re-route"
+  },
+  {
+   "from": "IT.2.close",
+   "to": "F.4",
+   "kind": "precedes",
+   "label": "proof recorded"
+  },
+  {
+   "from": "F.1.1",
+   "to": "IT.3",
+   "kind": "trigger",
+   "label": "label printed"
+  },
+  {
+   "from": "IT.3",
+   "to": "F.1.2",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.1.2",
+   "to": "IT.4",
+   "kind": "trigger",
+   "label": "address valid"
+  },
+  {
+   "from": "IT.3.close",
+   "to": "IT.3",
+   "kind": "trigger",
+   "label": "sender corrected the address"
+  },
+  {
+   "from": "IT.4",
+   "to": "F.2.1",
+   "kind": "trigger"
+  },
+  {
+   "from": "F.2.1",
+   "to": "F.3.1",
+   "kind": "precedes",
+   "label": "route assigned"
+  },
+  {
+   "from": "F.2.1",
+   "to": "IT.3.close",
+   "kind": "trigger",
+   "label": "address rejected"
+  },
+  {
+   "from": "F.2.1",
+   "to": "F.2.2",
+   "kind": "trigger",
+   "label": "parcel is damaged"
+  },
+  {
+   "from": "F.2.2",
+   "to": "F.3.1",
+   "kind": "precedes"
+  },
+  {
+   "from": "IT.4.close",
+   "to": "IT.4",
+   "kind": "trigger",
+   "label": "delivery failed, re-route"
+  },
+  {
+   "from": "F.3.1",
+   "to": "F.3.2",
+   "kind": "trigger",
+   "label": "delivered"
+  },
+  {
+   "from": "F.3.1",
+   "to": "IT.4.close",
+   "kind": "trigger",
+   "label": "delivery failed, re-route"
+  },
+  {
+   "from": "F.3.2",
+   "to": "F.4.1",
+   "kind": "precedes",
+   "label": "proof recorded"
+  }
+ ],
+ "logic_gates": [
+  {
+   "id": "IT.1",
+   "kind": "IT",
+   "open_pos": "node IT.1",
+   "close_pos": "node IT.1.close",
+   "purpose": "One pass per address check, until Sort accepts the address",
+   "termination": "The address is accepted"
+  },
+  {
+   "id": "IT.2",
+   "kind": "IT",
+   "open_pos": "node IT.2",
+   "close_pos": "node IT.2.close",
+   "purpose": "One pass per delivery attempt, until the parcel is delivered",
+   "termination": "The recipient signs for the parcel"
+  },
+  {
+   "id": "IT.3",
+   "kind": "IT",
+   "open_pos": "node IT.3",
+   "close_pos": "node IT.3.close",
+   "purpose": "One pass per address check",
+   "termination": "The address is accepted"
+  },
+  {
+   "id": "IT.4",
+   "kind": "IT",
+   "open_pos": "node IT.4",
+   "close_pos": "node IT.4.close",
+   "purpose": "One pass per routing attempt",
+   "termination": "The recipient signs for the parcel"
+  }
+ ],
+ "data_blocks": [],
+ "cross_cutting_pervasive": [
+  {
+   "id": "CC.1",
+   "name": "Log every parcel scan with time and place",
+   "applies_to": "Every step that handles a parcel"
+  }
+ ],
+ "mermaid_paths": [
+  "ffbd-20260110.md"
+ ]
+}

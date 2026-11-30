@@ -1,0 +1,425 @@
+{
+  "_schema": "module-2.requirements-needs-goals.v1",
+  "_output_path": "requirements-needs-goals-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 2,
+    "phase_slug": "requirements-needs-goals",
+    "phase_name": "Requirements, needs and goals",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd requirements stage",
+    "revision": 0
+  },
+  "beneficiaries": [
+    {
+      "beneficiary_id": "B1",
+      "label": "Business sender",
+      "value_proposition": "Parcels reach recipients in the promised window and the invoice is correct.",
+      "is_charitable": false
+    },
+    {
+      "beneficiary_id": "B2",
+      "label": "Recipient",
+      "value_proposition": "The parcel arrives in a known window and is not damaged.",
+      "is_charitable": false
+    }
+  ],
+  "stakeholders": [
+    {
+      "stakeholder_id": "S1",
+      "label": "Business sender",
+      "category": "beneficiary",
+      "rationale": "The sender pays for each delivery.",
+      "beneficiary_id": "B1"
+    },
+    {
+      "stakeholder_id": "S2",
+      "label": "Recipient",
+      "category": "beneficiary",
+      "rationale": "The recipient receives the parcel.",
+      "beneficiary_id": "B2"
+    },
+    {
+      "stakeholder_id": "S3",
+      "label": "Depot staff",
+      "category": "problem_stakeholder",
+      "rationale": "Staff accept, sort and bill the parcels."
+    },
+    {
+      "stakeholder_id": "S4",
+      "label": "Courier",
+      "category": "problem_stakeholder",
+      "rationale": "The courier carries each parcel to its address."
+    }
+  ],
+  "needs": [
+    {
+      "need_id": "N1",
+      "label": "The parcel arrives in the promised window",
+      "stakeholder_ids": [
+        "S1",
+        "S2"
+      ],
+      "kano": "must_have",
+      "kano_category": "must_have",
+      "sn_triad": {
+        "operand": "Parcel",
+        "attribute": "arrival time",
+        "process": "deliver"
+      },
+      "expressed": true,
+      "latent": false,
+      "interpreted": true,
+      "prioritized": true,
+      "dimensions_count": 6,
+      "raw_quote": "The parcel arrives in the promised window",
+      "dimensions": {
+        "benefit_intensity": 0.9,
+        "detriment": 0.8,
+        "urgency": 0.8,
+        "awareness": 0.7,
+        "coupling": 0.6,
+        "supply_availability": 0.9
+      }
+    },
+    {
+      "need_id": "N2",
+      "label": "The recipient knows when the parcel comes",
+      "stakeholder_ids": [
+        "S2"
+      ],
+      "kano": "performance",
+      "kano_category": "performance",
+      "sn_triad": {
+        "operand": "Recipient",
+        "attribute": "knowledge of the window",
+        "process": "inform"
+      },
+      "expressed": true,
+      "latent": false,
+      "interpreted": true,
+      "prioritized": true,
+      "dimensions_count": 6,
+      "raw_quote": "The recipient knows when the parcel comes",
+      "dimensions": {
+        "benefit_intensity": 0.7,
+        "detriment": 0.4,
+        "urgency": 0.6,
+        "awareness": 0.5,
+        "coupling": 0.3,
+        "supply_availability": 0.9
+      }
+    },
+    {
+      "need_id": "N3",
+      "label": "The sender gets a correct invoice",
+      "stakeholder_ids": [
+        "S1"
+      ],
+      "kano": "must_have",
+      "kano_category": "must_have",
+      "sn_triad": {
+        "operand": "Invoice",
+        "attribute": "correctness",
+        "process": "issue"
+      },
+      "expressed": true,
+      "latent": false,
+      "interpreted": true,
+      "prioritized": true,
+      "dimensions_count": 6,
+      "raw_quote": "The sender gets a correct invoice",
+      "dimensions": {
+        "benefit_intensity": 0.8,
+        "detriment": 0.7,
+        "urgency": 0.5,
+        "awareness": 0.6,
+        "coupling": 0.4,
+        "supply_availability": 0.9
+      }
+    },
+    {
+      "need_id": "N4",
+      "label": "A damaged parcel is never delivered",
+      "stakeholder_ids": [
+        "S1",
+        "S2"
+      ],
+      "kano": "must_have",
+      "kano_category": "must_have",
+      "sn_triad": {
+        "operand": "Parcel",
+        "attribute": "condition",
+        "process": "hold"
+      },
+      "expressed": true,
+      "latent": false,
+      "interpreted": true,
+      "prioritized": true,
+      "dimensions_count": 6,
+      "raw_quote": "A damaged parcel is never delivered",
+      "dimensions": {
+        "benefit_intensity": 0.9,
+        "detriment": 0.9,
+        "urgency": 0.7,
+        "awareness": 0.6,
+        "coupling": 0.5,
+        "supply_availability": 0.8
+      }
+    }
+  ],
+  "value_flows": [
+    {
+      "flow_id": "VF1",
+      "from_stakeholder_id": "S1",
+      "to_stakeholder_id": "S3",
+      "kind": "value",
+      "description": "The sender hands over a parcel and pays the fee.",
+      "weight": 0.6
+    },
+    {
+      "flow_id": "VF2",
+      "from_stakeholder_id": "S3",
+      "to_stakeholder_id": "S1",
+      "kind": "information",
+      "description": "The depot returns the invoice and the proof of delivery.",
+      "weight": 0.5
+    },
+    {
+      "flow_id": "VF3",
+      "from_stakeholder_id": "S3",
+      "to_stakeholder_id": "S4",
+      "kind": "control",
+      "description": "The depot gives the courier a route.",
+      "weight": 0.5
+    },
+    {
+      "flow_id": "VF4",
+      "from_stakeholder_id": "S4",
+      "to_stakeholder_id": "S2",
+      "kind": "service",
+      "description": "The courier delivers the parcel.",
+      "weight": 0.7
+    },
+    {
+      "flow_id": "VF5",
+      "from_stakeholder_id": "S2",
+      "to_stakeholder_id": "S4",
+      "kind": "information",
+      "description": "The recipient signs for the parcel.",
+      "weight": 0.4
+    },
+    {
+      "flow_id": "VF6",
+      "from_stakeholder_id": "S4",
+      "to_stakeholder_id": "S3",
+      "kind": "information",
+      "description": "The courier reports the proof of delivery.",
+      "weight": 0.5
+    }
+  ],
+  "value_loops": [
+    {
+      "loop_id": "VL1",
+      "flow_ids": [
+        "VF1",
+        "VF2"
+      ],
+      "loop_weight_product": 0.25,
+      "closed": true,
+      "rationale": "Fee and parcel go out, invoice and proof come back.",
+      "path": [
+        "S1",
+        "S3",
+        "S1"
+      ],
+      "closes_at_stakeholder_id": "S1"
+    },
+    {
+      "loop_id": "VL2",
+      "flow_ids": [
+        "VF4",
+        "VF5"
+      ],
+      "loop_weight_product": 0.25,
+      "closed": true,
+      "rationale": "The parcel goes to the recipient and the signature returns.",
+      "path": [
+        "S4",
+        "S2",
+        "S4"
+      ],
+      "closes_at_stakeholder_id": "S4"
+    }
+  ],
+  "goals": [
+    {
+      "goal_id": "G1",
+      "label": "Deliver in the promised window",
+      "statement": "Each parcel arrives in the window that the recipient was told.",
+      "criteria": [
+        {
+          "key": "addresses_need",
+          "satisfied": true,
+          "evidence": "The goal serves need N1."
+        },
+        {
+          "key": "achievable_with_budget",
+          "satisfied": true,
+          "evidence": "The pilot depot can reach it with one depot."
+        },
+        {
+          "key": "measurable",
+          "satisfied": true,
+          "evidence": "The on-time delivery rate can be counted."
+        },
+        {
+          "key": "tradable_under_constraint",
+          "satisfied": true,
+          "evidence": "The target can move if the pilot data asks for it."
+        },
+        {
+          "key": "agreed_among_stakeholders",
+          "satisfied": true,
+          "evidence": "The sender and the depot manager state the same goal."
+        }
+      ],
+      "tradable": true,
+      "overspecification_check": true,
+      "inconsistent_with": [],
+      "source_need_ids": [
+        "N1"
+      ]
+    },
+    {
+      "goal_id": "G2",
+      "label": "Tell the recipient the window",
+      "statement": "Each recipient gets a notice with a time window.",
+      "criteria": [
+        {
+          "key": "addresses_need",
+          "satisfied": true,
+          "evidence": "The goal serves need N2."
+        },
+        {
+          "key": "achievable_with_budget",
+          "satisfied": true,
+          "evidence": "The pilot depot can reach it with one depot."
+        },
+        {
+          "key": "measurable",
+          "satisfied": true,
+          "evidence": "The notice lead time can be counted."
+        },
+        {
+          "key": "tradable_under_constraint",
+          "satisfied": true,
+          "evidence": "The target can move if the pilot data asks for it."
+        },
+        {
+          "key": "agreed_among_stakeholders",
+          "satisfied": true,
+          "evidence": "The sender and the depot manager state the same goal."
+        }
+      ],
+      "tradable": true,
+      "overspecification_check": true,
+      "inconsistent_with": [],
+      "source_need_ids": [
+        "N2"
+      ]
+    },
+    {
+      "goal_id": "G3",
+      "label": "Send a correct invoice",
+      "statement": "Each delivered parcel appears on one correct invoice line.",
+      "criteria": [
+        {
+          "key": "addresses_need",
+          "satisfied": true,
+          "evidence": "The goal serves need N3."
+        },
+        {
+          "key": "achievable_with_budget",
+          "satisfied": true,
+          "evidence": "The pilot depot can reach it with one depot."
+        },
+        {
+          "key": "measurable",
+          "satisfied": true,
+          "evidence": "The invoice error rate can be counted."
+        },
+        {
+          "key": "tradable_under_constraint",
+          "satisfied": true,
+          "evidence": "The target can move if the pilot data asks for it."
+        },
+        {
+          "key": "agreed_among_stakeholders",
+          "satisfied": true,
+          "evidence": "The sender and the depot manager state the same goal."
+        }
+      ],
+      "tradable": true,
+      "overspecification_check": true,
+      "inconsistent_with": [],
+      "source_need_ids": [
+        "N3"
+      ]
+    },
+    {
+      "goal_id": "G4",
+      "label": "Never deliver a damaged parcel",
+      "statement": "A parcel that a worker marks as damaged stays at the depot.",
+      "criteria": [
+        {
+          "key": "addresses_need",
+          "satisfied": true,
+          "evidence": "The goal serves need N4."
+        },
+        {
+          "key": "achievable_with_budget",
+          "satisfied": true,
+          "evidence": "The pilot depot can reach it with one depot."
+        },
+        {
+          "key": "measurable",
+          "satisfied": true,
+          "evidence": "The count of released damaged parcels can be counted."
+        },
+        {
+          "key": "tradable_under_constraint",
+          "satisfied": true,
+          "evidence": "The target can move if the pilot data asks for it."
+        },
+        {
+          "key": "agreed_among_stakeholders",
+          "satisfied": true,
+          "evidence": "The sender and the depot manager state the same goal."
+        }
+      ],
+      "tradable": true,
+      "overspecification_check": true,
+      "inconsistent_with": [],
+      "source_need_ids": [
+        "N4"
+      ]
+    }
+  ],
+  "problem_statement": {
+    "statement": "A business sender cannot promise a delivery window to a recipient today.",
+    "f16_numeric_grounding": true,
+    "numeric_anchors": [
+      "300 parcels a day",
+      "40 business senders",
+      "one depot"
+    ],
+    "rationale": "The statement names the missing promise and no solution. The numbers come from the pilot plan.",
+    "is_solution_neutral": true
+  },
+  "method_refs": []
+}

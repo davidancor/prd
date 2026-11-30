@@ -1,0 +1,147 @@
+{
+  "_schema": "ffbd_handoff.v1",
+  "functions": [
+    {
+      "name": "print_label",
+      "description_hint": "Print a label with the tracking code of the parcel.",
+      "source_requirements": [
+        "UC01.R01"
+      ],
+      "appears_in_use_cases": [
+        "UC01"
+      ]
+    },
+    {
+      "name": "check_address",
+      "description_hint": "Look up the delivery address in the city address register.",
+      "source_requirements": [
+        "UC01.R02"
+      ],
+      "appears_in_use_cases": [
+        "UC01"
+      ]
+    },
+    {
+      "name": "assign_route",
+      "description_hint": "Give the labelled parcel a delivery route.",
+      "source_requirements": [
+        "UC01.R03"
+      ],
+      "appears_in_use_cases": [
+        "UC01"
+      ]
+    },
+    {
+      "name": "hold_damaged_parcel",
+      "description_hint": "Keep a parcel that a worker marked as damaged at the depot.",
+      "source_requirements": [
+        "UC02.R01"
+      ],
+      "appears_in_use_cases": [
+        "UC02"
+      ]
+    },
+    {
+      "name": "send_delivery_notice",
+      "description_hint": "Tell the recipient the time window.",
+      "source_requirements": [
+        "UC02.R02",
+        "NFR.01"
+      ],
+      "appears_in_use_cases": [
+        "UC02"
+      ]
+    },
+    {
+      "name": "record_proof_of_delivery",
+      "description_hint": "Store the signature, time and place of the delivery.",
+      "source_requirements": [
+        "UC02.R03",
+        "NFR.02"
+      ],
+      "appears_in_use_cases": [
+        "UC02"
+      ]
+    },
+    {
+      "name": "invoice_sender",
+      "description_hint": "Invoice the sender for the delivered parcel.",
+      "source_requirements": [
+        "UC03.R01",
+        "NFR.06"
+      ],
+      "appears_in_use_cases": [
+        "UC03"
+      ]
+    }
+  ],
+  "use_case_flows": [
+    {
+      "use_case_id": "UC01",
+      "use_case_name": "Send a parcel",
+      "function_sequence": [
+        "print_label",
+        "check_address",
+        "assign_route"
+      ],
+      "branching": [
+        {
+          "after_function": "check_address",
+          "branches": [
+            {
+              "guard": "address found",
+              "next_function": "assign_route"
+            },
+            {
+              "guard": "address not found",
+              "next_function": "none"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "use_case_id": "UC02",
+      "use_case_name": "Receive a parcel",
+      "function_sequence": [
+        "send_delivery_notice",
+        "record_proof_of_delivery"
+      ],
+      "branching": [
+        {
+          "after_function": "send_delivery_notice",
+          "branches": [
+            {
+              "guard": "parcel marked as damaged",
+              "next_function": "hold_damaged_parcel"
+            },
+            {
+              "guard": "parcel in good condition",
+              "next_function": "record_proof_of_delivery"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "use_case_id": "UC03",
+      "use_case_name": "Pay for deliveries",
+      "function_sequence": [
+        "invoice_sender"
+      ],
+      "branching": []
+    }
+  ],
+  "cross_cutting_concerns": [
+    {
+      "index": "CC.R51",
+      "name": "log_each_state_change",
+      "description": "Record each change of state of a parcel with its time."
+    },
+    {
+      "index": "CC.R52",
+      "name": "protect_personal_data",
+      "description": "Show a recipient's name and address only to the staff and the courier who hold the parcel."
+    }
+  ]
+}

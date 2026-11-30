@@ -1,0 +1,69 @@
+[
+ {
+  "artifact": "decision-triage-*.json",
+  "pointer": "/rows",
+  "ids": "^DEC-\\d+$",
+  "_new": false,
+  "_record_id": "DEC-<n>. Revise or retire an existing row under its baseline ID. A new row needs TRI.DEC-<n>, because the requirements stage owns DEC-<n> and one ID has one home stage in a change.",
+  "_example": {
+   "id": "DEC-001",
+   "action": "revise",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "decision_id": "DN.05",
+    "impact_score": 0.1,
+    "sensitivity_score": 0.1,
+    "quadrant": "q4_low_impact_low_sensitivity",
+    "decide_order": 5
+   }
+  }
+ },
+ {
+  "artifact": "decision-triage-*.json",
+  "pointer": "/rows",
+  "ids": "^TRI\\.DEC-\\d+$",
+  "strip_prefix": "TRI.",
+  "mode": "upsert",
+  "_new": false,
+  "_record_id": "TRI.DEC-<n>. Adds a row or replaces the row DEC-<n>. The element ID is DEC-<n>.",
+  "_example": {
+   "id": "TRI.DEC-110",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "decision_id": "DN.05",
+    "impact_score": 0.1,
+    "sensitivity_score": 0.1,
+    "quadrant": "q4_low_impact_low_sensitivity",
+    "decide_order": 5
+   }
+  }
+ },
+ {
+  "artifact": "decision-triage-*.json",
+  "pointer": "/rows",
+  "ids": "^TRI\\.[A-Z]+\\.\\d+$",
+  "strip_prefix": "TRI.",
+  "mode": "upsert",
+  "_new": false,
+  "_record_id": "TRI.<CODE>.<n>, with capital letters in <CODE>. A baseline triage file can hold a row such as POL.5 that no other target takes, so no record could revise or replace it. The element ID is <CODE>.<n>.",
+  "_example": {
+   "id": "TRI.POL.5",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "decision_id": "DN.01",
+    "impact_score": 0.1,
+    "sensitivity_score": 0.1,
+    "quadrant": "q4_low_impact_low_sensitivity",
+    "decide_order": 5
+   }
+  }
+ }
+]

@@ -1,0 +1,8 @@
+{
+  "_about": "A rule with no cite. Nothing traces it to the design.",
+  "fails": "CG.R2",
+  "evidence": ["CG-5"],
+  "edits": [
+    {"file": "coding-guidelines", "op": "set", "pointer": "/rules/4/cites", "value": []}
+  ]
+}

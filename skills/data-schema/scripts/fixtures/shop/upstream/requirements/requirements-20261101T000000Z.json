@@ -1,0 +1,12 @@
+{
+ "_about": "Hand-made fixture for the made-up bike repair shop.",
+ "functional_requirements": [
+  {"id": "FR-0001", "statement": "The system shall record each booking with the bike model, the wanted date and the problem."},
+  {"id": "FR-0002", "statement": "The system shall delete the name and email of a customer on the customer's erasure request."},
+  {"id": "FR-0003", "statement": "The system shall record a booking or repair request once, even when it arrives twice."}
+ ],
+ "nonfunctional_requirements": [
+  {"id": "NFR-001", "statement": "The system shall keep each invoice for seven years."},
+  {"id": "NFR-002", "statement": "The system shall list the bookings of one day in under one second."}
+ ]
+}

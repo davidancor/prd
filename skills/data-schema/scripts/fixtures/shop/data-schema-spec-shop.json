@@ -1,0 +1,59 @@
+{
+ "_schema": "prd.data-schema-spec.v1",
+ "_about": "Hand-made fixture for the made-up bike repair shop.",
+ "requested_by": "The shop owner: the tables of the booking, repair and invoice records.",
+ "databases": [
+  {"name": "shop", "tooling": ["TL-1"], "personal_data": true, "note": "The shop database: customers, bookings, repairs and invoices.",
+   "decisions": ["DN.01"], "forms": ["FR.01"]},
+  {"name": "notify", "tooling": ["TL-1"], "personal_data": false, "note": "The database of the message sender. It holds no name and no email.",
+   "decisions": ["DN.01"], "forms": ["FR.02"]}
+ ],
+ "money_minor_suffix": "_minor",
+ "sql_types": {"Identifier": "text", "Text": "text", "Email": "text", "Integer": "integer", "Number": "numeric", "Money": "bigint",
+               "Currency": "text", "Date": "date", "Timestamp": "timestamptz", "Boolean": "boolean", "Url": "text"},
+ "standard_rules": [
+  {"id": "SR.01", "name": "row id", "rule": "A table with no natural key takes id bigint, made by the database. The primary key is (id).",
+   "column": {"name": "id", "sql_type": "bigint", "nullable": false, "identity": true, "applies": "key"}, "decisions": ["DN.01"]},
+  {"id": "SR.02", "name": "created time", "rule": "Every table of a class carries created_at timestamptz not null default now(). A junction table carries its two keys only.",
+   "column": {"name": "created_at", "sql_type": "timestamptz", "nullable": false, "default": "now()", "applies": "all"},
+   "built": ["customers.created_at"]},
+  {"id": "SR.03", "name": "changed time", "rule": "A table whose rows change carries updated_at timestamptz not null default now().",
+   "column": {"name": "updated_at", "sql_type": "timestamptz", "nullable": false, "default": "now()", "applies": "changes"}},
+  {"id": "SR.04", "name": "one request, one row", "rule": "A table that a command writes carries request_id text, unique. A repeated request writes no second row.",
+   "column": {"name": "request_id", "sql_type": "text", "nullable": false, "applies": "command"},
+   "index": {"columns": ["request_id"], "unique": true, "applies": "command"},
+   "requirements": ["FR-0003"], "failure_modes": ["FM.002"]},
+  {"id": "SR.05", "name": "key column", "role": "key_column",
+   "rule": "A key column is the target table in the singular plus _id. A key to a natural key column keeps that column's name. The association role names it only when two keys of one table reach one target, or when a table points at itself."},
+  {"id": "SR.06", "name": "money unit", "role": "money_unit", "rule": "A money column ends in _minor and holds whole cents as bigint.",
+   "built": ["invoices.amount_minor"]},
+  {"id": "SR.07", "name": "key alias", "role": "fk_alias",
+   "rule": "A built column that already holds the key of an association keeps its built name. A key alias names it, with a reason.",
+   "built": ["invoices.work_order_id"]},
+  {"id": "SR.08", "name": "keep restrict", "role": "on_delete", "on_delete": "restrict",
+   "rule": "Foreign keys use on delete restrict, so a parent delete never removes a booking, repair or invoice.", "requirements": ["NFR-001"]},
+  {"id": "SR.09", "name": "key index", "role": "fk_index", "rule": "Every foreign key column set leads an index.", "requirements": ["NFR-002"]},
+  {"id": "SR.10", "name": "built column kept", "role": "built_column",
+   "rule": "A built column with no class attribute stays as built. Its file and line are the cite.", "built": ["customers", "invoices", "messages"]},
+  {"id": "SR.11", "name": "list as text check", "role": "enum_check",
+   "rule": "An enum is a text column with check (column in (...)), as the built invoices table does. No enum type.", "built": ["invoices.state"]}
+ ],
+ "tables": [
+  {"class": "CL.01", "table": "customers", "db": "shop", "key": ["id"], "changes": true,
+   "retention": {"rule": "Keep a customer while the customer has a booking or an unpaid invoice.", "requirements": ["FR-0002"]},
+   "personal_data": {"handling": "Delete the name and the email on the customer's erasure request.", "requirements": ["FR-0002"], "failure_modes": ["FM.001"]}},
+  {"class": "CL.02", "table": "bookings", "db": "shop", "key": ["id"], "changes": true, "command": true,
+   "index": [{"columns": ["wanted_on"], "serves": "NFR-002", "why": "The day list reads the bookings of one wanted date."}]},
+  {"class": "CL.03", "table": "repairs", "db": "shop", "key": ["id"], "command": true},
+  {"class": "CL.04", "table": "invoices", "db": "shop", "key": ["id"], "changes": true,
+   "retention": {"rule": "Keep each invoice for seven years.", "requirements": ["NFR-001"]}},
+  {"class": "CL.05", "table": "messages", "db": "notify", "key": ["id"]}
+ ],
+ "key_aliases": [
+  {"table": "invoices", "role": "repair", "column": "work_order_id",
+   "reason": "The built invoices table already holds the repair key in work_order_id, the shop's old word for a repair."}
+ ],
+ "cross_store_links": [
+  {"association": "AS.04", "replaced_by": "The message sender asks the shop API whether the customer exists before it stores a message."}
+ ]
+}

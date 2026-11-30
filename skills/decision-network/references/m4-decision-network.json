@@ -1,0 +1,483 @@
+{
+  "story_id": "m4-decision-network",
+  "version": "1.0.0",
+  "decisions": [
+    {
+      "decision_id": "dn_core_node_persistence",
+      "target_field": "decision_network[D-01].chosen_alternative",
+      "inputs": [
+        { "name": "data_shape", "source": "module-1/data-flows" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" },
+        { "name": "atlas_priors", "source": "atlas-priors" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_persist_pg_supabase",
+            "if": { "data_shape_in": ["relational", "document"], "scale_tier_in": ["low", "medium"] },
+            "value": "AV.D01.SUPABASE_PG",
+            "base_confidence": 0.93
+          },
+          {
+            "rule_id": "dn_persist_pg_managed",
+            "if": { "data_shape": "relational", "scale_tier_in": ["high", "extreme"] },
+            "value": "AV.D01.AURORA_PG",
+            "base_confidence": 0.88
+          },
+          {
+            "default": {
+              "rule_id": "dn_persist_default",
+              "value": "AV.D01.SUPABASE_PG",
+              "base_confidence": 0.70
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.10 },
+        { "when": "any_input_is_estimate", "delta": -0.05 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_core_node_orchestration",
+      "target_field": "decision_network[D-02].chosen_alternative",
+      "inputs": [
+        { "name": "ai_workload", "source": "module-0/intake-discriminators" },
+        { "name": "atlas_priors", "source": "atlas-priors" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_orch_langgraph",
+            "if": { "ai_workload_in": ["agent", "rag", "extraction"] },
+            "value": "AV.D02.LANGGRAPH_TS",
+            "base_confidence": 0.94
+          },
+          {
+            "default": {
+              "rule_id": "dn_orch_none",
+              "value": "AV.D02.NONE",
+              "base_confidence": 0.95
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "user_explicit", "delta": 0.04, "cap": 0.99 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_core_node_vector_store",
+      "target_field": "decision_network[D-03].chosen_alternative",
+      "inputs": [
+        { "name": "ai_workload", "source": "module-0/intake-discriminators" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" },
+        { "name": "atlas_priors", "source": "atlas-priors" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_vec_pgvector",
+            "if": { "ai_workload": "rag", "scale_tier_in": ["low", "medium"] },
+            "value": "AV.D03.PGVECTOR",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "dn_vec_pinecone",
+            "if": { "ai_workload": "rag", "scale_tier_in": ["high", "extreme"] },
+            "value": "AV.D03.PINECONE",
+            "base_confidence": 0.85
+          },
+          {
+            "default": {
+              "rule_id": "dn_vec_none",
+              "value": "AV.D03.NONE",
+              "base_confidence": 0.93
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "cross_story_agreement", "delta": 0.04, "cap": 0.99 },
+        { "when": "rule_default_branch", "delta": -0.05 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_core_node_hosting",
+      "target_field": "decision_network[D-04].chosen_alternative",
+      "inputs": [
+        { "name": "deployment_target", "source": "module-0/intake-discriminators" },
+        { "name": "flow_class", "source": "module-1/data-flows" },
+        { "name": "atlas_priors", "source": "atlas-priors" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "dn_host_vercel",
+            "if": { "deployment_target": "serverless" },
+            "value": "AV.D04.VERCEL",
+            "base_confidence": 0.94
+          },
+          {
+            "rule_id": "dn_host_cloud_run",
+            "if": { "deployment_target": "container" },
+            "value": "AV.D04.CLOUD_RUN",
+            "base_confidence": 0.92
+          },
+          {
+            "default": {
+              "rule_id": "dn_host_default",
+              "value": "AV.D04.VERCEL",
+              "base_confidence": 0.72
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.10 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_agent_topology",
+      "target_field": "decision_network[D-05].chosen_alternative",
+      "inputs": [
+        { "name": "ai_workload", "source": "module-0/intake-discriminators" },
+        { "name": "accuracy_critical", "source": "module-0a/target-user-analysis" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "topology_planner_workers_joiner_accuracy",
+            "if": { "accuracy_critical": true, "ai_workload_in": ["agent", "rag", "extraction"] },
+            "value": "AV.D05.PLANNER_WORKERS_JOINER",
+            "base_confidence": 0.90
+          },
+          {
+            "rule_id": "topology_planner_workers_joiner",
+            "if": { "ai_workload_in": ["agent", "rag", "extraction"], "scale_tier_in": ["medium", "high", "extreme"] },
+            "value": "AV.D05.PLANNER_WORKERS_JOINER",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "topology_supervisor_workers",
+            "if": { "ai_workload_in": ["agent", "rag"], "scale_tier_in": ["low"] },
+            "value": "AV.D05.SUPERVISOR_WORKERS",
+            "base_confidence": 0.88
+          },
+          {
+            "rule_id": "topology_single_react",
+            "if": { "ai_workload_in": ["chat", "simple_qa"] },
+            "value": "AV.D05.SINGLE_REACT",
+            "base_confidence": 0.85
+          },
+          {
+            "default": {
+              "rule_id": "topology_default",
+              "value": "AV.D05.SINGLE_REACT",
+              "base_confidence": 0.70
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.10 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_reasoning_pattern",
+      "target_field": "decision_network[D-06].chosen_alternative",
+      "inputs": [
+        { "name": "ai_workload", "source": "module-0/intake-discriminators" },
+        { "name": "accuracy_critical", "source": "module-0a/target-user-analysis" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "reasoning_reflexion_high_accuracy",
+            "if": { "accuracy_critical": true, "ai_workload_in": ["agent", "extraction"] },
+            "value": "AV.D06.REACT_PLUS_REFLEXION",
+            "base_confidence": 0.88
+          },
+          {
+            "rule_id": "reasoning_react_tool_workloads",
+            "if": { "ai_workload_in": ["agent", "rag", "extraction"] },
+            "value": "AV.D06.REACT",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "reasoning_plan_and_solve_accuracy",
+            "if": { "accuracy_critical": true },
+            "value": "AV.D06.PLAN_AND_SOLVE",
+            "base_confidence": 0.85
+          },
+          {
+            "default": {
+              "rule_id": "reasoning_cot_default",
+              "value": "AV.D06.COT",
+              "base_confidence": 0.88
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.08 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_memory_pattern",
+      "target_field": "decision_network[D-07].chosen_alternative",
+      "inputs": [
+        { "name": "session_length_estimate", "source": "module-0/intake-discriminators" },
+        { "name": "multi_session_continuity_required", "source": "module-0/intake-discriminators" },
+        { "name": "personalization_required", "source": "module-0a/target-user-analysis" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "memory_episodic_vector_personalized_multi",
+            "if": { "personalization_required": true, "multi_session_continuity_required": true },
+            "value": "AV.D07.WORKING_PLUS_EPISODIC_PLUS_VECTOR",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "memory_episodic_vector_personalized",
+            "if": { "personalization_required": true },
+            "value": "AV.D07.WORKING_PLUS_EPISODIC_PLUS_VECTOR",
+            "base_confidence": 0.88
+          },
+          {
+            "rule_id": "memory_workspace_long_session",
+            "if": { "session_length_estimate_in": ["hours", "days"] },
+            "value": "AV.D07.WORKING_PLUS_WORKSPACE",
+            "base_confidence": 0.90
+          },
+          {
+            "default": {
+              "rule_id": "memory_working_plus_short_term_default",
+              "value": "AV.D07.WORKING_PLUS_SHORT_TERM",
+              "base_confidence": 0.93
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.05 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_convergence",
+      "target_field": "decision_network[D-08].chosen_alternative",
+      "inputs": [
+        { "name": "safety_critical", "source": "module-0/intake-discriminators" },
+        { "name": "cost_budget_per_task_usd", "source": "module-2/constants" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "convergence_full_stack_safety_critical",
+            "if": { "safety_critical": true },
+            "value": "AV.D08.BOUNDED_PLUS_BUDGET_PLUS_HITL_PLUS_CRITIC",
+            "base_confidence": 0.95
+          },
+          {
+            "default": {
+              "rule_id": "convergence_bounded_plus_budget_default",
+              "value": "AV.D08.BOUNDED_PLUS_BUDGET",
+              "base_confidence": 0.92
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_production_routing",
+      "target_field": "decision_network[D-09].chosen_alternative",
+      "inputs": [
+        { "name": "expected_requests_per_day", "source": "module-0/intake-discriminators" },
+        { "name": "request_cadence", "source": "module-0/intake-discriminators" },
+        { "name": "cost_budget_monthly_usd", "source": "module-2/constants" },
+        { "name": "scale_tier", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "routing_single_model_batch_cadence",
+            "if": { "request_cadence": "batch" },
+            "value": "AV.D09.SINGLE_SONNET",
+            "base_confidence": 0.90,
+            "_note": "WG48 L8 proportionality gate: a batch/offline workload never justifies a live-traffic model cascade, regardless of converted raw volume (kit-261 defect)."
+          },
+          {
+            "rule_id": "routing_single_model_low_tier",
+            "if": { "scale_tier": "low" },
+            "value": "AV.D09.SINGLE_SONNET",
+            "base_confidence": 0.90,
+            "_note": "WG48 L8, second half of the ratified gate (low scale-tier OR batch cadence resolves single-model): the REAL 261 reads rag + user-facing (interactive) but D4=100-1k → low tier — an inflated converted volume must not cascade a low-tier project."
+          },
+          {
+            "rule_id": "routing_full_cascade_high_volume",
+            "if": { "request_cadence": "interactive", "expected_requests_per_day_gte": 10000 },
+            "value": "AV.D09.HAIKU_SONNET_OPUS_CASCADE",
+            "base_confidence": 0.90
+          },
+          {
+            "rule_id": "routing_haiku_then_sonnet_mid_volume",
+            "if": { "request_cadence": "interactive", "expected_requests_per_day_gte": 1000, "expected_requests_per_day_lt": 10000 },
+            "value": "AV.D09.HAIKU_THEN_SONNET",
+            "base_confidence": 0.88
+          },
+          {
+            "default": {
+              "rule_id": "routing_single_sonnet_default",
+              "value": "AV.D09.SINGLE_SONNET",
+              "base_confidence": 0.85
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.05 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_compaction_strategy",
+      "target_field": "decision_network[D-10].chosen_alternative",
+      "inputs": [
+        { "name": "longest_expected_trajectory_tokens", "source": "module-2/constants" },
+        { "name": "session_length_estimate", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "compaction_agent_sdk_long_horizon",
+            "if": { "longest_expected_trajectory_tokens_gt": 100000 },
+            "value": "AV.D10.AGENT_SDK_COMPACTION",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "compaction_summarize_oldest_medium",
+            "if": { "longest_expected_trajectory_tokens_gt": 50000 },
+            "value": "AV.D10.SUMMARIZE_OLDEST",
+            "base_confidence": 0.88
+          },
+          {
+            "default": {
+              "rule_id": "compaction_none_default",
+              "value": "AV.D10.NONE",
+              "base_confidence": 0.95
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_guardrails_layer",
+      "target_field": "decision_network[D-11].chosen_alternative",
+      "inputs": [
+        { "name": "safety_critical", "source": "module-0/intake-discriminators" },
+        { "name": "d6_industry", "source": "module-0/intake-discriminators" },
+        { "name": "user_facing", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "guardrails_all_4_layers_safety_critical",
+            "if": { "safety_critical": true },
+            "value": "AV.D11.ALL_4_LAYERS_WITH_CONSTITUTIONAL",
+            "base_confidence": 0.96
+          },
+          {
+            "rule_id": "guardrails_all_4_layers_regulated_industry",
+            "if": { "d6_industry_in": ["finance", "healthcare", "legal", "defense"] },
+            "value": "AV.D11.ALL_4_LAYERS_WITH_CONSTITUTIONAL",
+            "base_confidence": 0.94
+          },
+          {
+            "rule_id": "guardrails_l1_l2_user_facing",
+            "if": { "user_facing": true },
+            "value": "AV.D11.L1_INPUT_AND_L2_OUTPUT",
+            "base_confidence": 0.92
+          },
+          {
+            "default": {
+              "rule_id": "guardrails_output_only_default",
+              "value": "AV.D11.OUTPUT_ONLY",
+              "base_confidence": 0.80
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.10 }
+      ],
+      "auto_fill_threshold": 0.90
+    },
+    {
+      "decision_id": "dn_eval_in_loop",
+      "target_field": "decision_network[D-12].chosen_alternative",
+      "inputs": [
+        { "name": "safety_critical", "source": "module-0/intake-discriminators" },
+        { "name": "accuracy_target", "source": "module-2/non-functional-requirements" },
+        { "name": "expected_requests_per_day", "source": "module-0/intake-discriminators" }
+      ],
+      "function": {
+        "type": "decision_tree",
+        "rules": [
+          {
+            "rule_id": "eval_sync_gate_safety_critical",
+            "if": { "safety_critical": true },
+            "value": "AV.D12.SYNC_GATE_ON_SAFETY_PATHS",
+            "base_confidence": 0.96
+          },
+          {
+            "rule_id": "eval_every_request_async_high_accuracy",
+            "if": { "accuracy_target_gte": 0.95 },
+            "value": "AV.D12.EVERY_REQUEST_ASYNC",
+            "base_confidence": 0.92
+          },
+          {
+            "rule_id": "eval_sample_10_pct_medium_accuracy",
+            "if": { "accuracy_target_gte": 0.85 },
+            "value": "AV.D12.SAMPLE_10_PCT",
+            "base_confidence": 0.90
+          },
+          {
+            "default": {
+              "rule_id": "eval_sample_1_pct_default",
+              "value": "AV.D12.SAMPLE_1_PCT",
+              "base_confidence": 0.88
+            }
+          }
+        ]
+      },
+      "confidence_modifiers": [
+        { "when": "rule_default_branch", "delta": -0.05 }
+      ],
+      "auto_fill_threshold": 0.90
+    }
+  ]
+}

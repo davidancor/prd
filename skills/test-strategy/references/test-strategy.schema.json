@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prd.test-strategy.v1",
+  "title": "Test strategy",
+  "description": "The one file the skill authors per run. The markdown is built from it. Owned by prd. Rule TS.S1 validates a copy against this file through stage_contract.zod_view. The schema types the fields. The check rules own their presence and counts, so one defect fails one rule.",
+  "type": "object",
+  "required": ["_schema", "project", "gates", "levels", "flows", "dispositions"],
+  "properties": {
+    "_schema": {"const": "prd.test-strategy.v1"},
+    "project": {"type": "string", "minLength": 1},
+    "gates": {"type": "array", "items": {"$ref": "#/definitions/gate"}},
+    "levels": {"type": "array", "items": {"$ref": "#/definitions/level"}},
+    "flows": {"type": "array", "items": {"$ref": "#/definitions/flow"}},
+    "dispositions": {"type": "array", "items": {"$ref": "#/definitions/disposition"}}
+  },
+  "definitions": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "level_id": {"type": "string", "pattern": "^TL-\\d+$"},
+    "cites": {"type": "array", "items": {"$ref": "#/definitions/cite"}},
+    "cite": {
+      "description": "One record. A stage cite names an ID, a JSON pointer, or both. An input cite names a row of a project input. A level cite names a TL-n of this file, and only a disposition uses it.",
+      "oneOf": [
+        {"type": "object", "required": ["stage", "id"], "properties": {"stage": {"$ref": "#/definitions/text"}, "id": {"$ref": "#/definitions/text"}, "pointer": {"type": "string", "pattern": "^/"}}},
+        {"type": "object", "required": ["stage", "pointer"], "not": {"required": ["id"]}, "properties": {"stage": {"$ref": "#/definitions/text"}, "pointer": {"type": "string", "pattern": "^/"}}},
+        {"type": "object", "required": ["input", "id"], "properties": {"input": {"$ref": "#/definitions/text"}, "id": {"$ref": "#/definitions/text"}}},
+        {"type": "object", "required": ["level"], "properties": {"level": {"$ref": "#/definitions/level_id"}}}
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "required": ["id", "moment", "levels", "cites"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^TG-\\d+$"},
+        "moment": {"$ref": "#/definitions/text"},
+        "levels": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "time_budget": {
+          "description": "How long the gate may take. Rule TS.R2 judges its presence and its source.",
+          "type": "object",
+          "properties": {
+            "value": {"type": ["number", "null"]},
+            "unit": {"enum": ["ms", "s", "min"]},
+            "stage": {"$ref": "#/definitions/text"},
+            "id": {"$ref": "#/definitions/text"},
+            "pointer": {"type": "string", "pattern": "^/"},
+            "key": {"$ref": "#/definitions/text"},
+            "basis": {"const": "Estimate"}
+          }
+        },
+        "cites": {"$ref": "#/definitions/cites"},
+        "enforces": {"type": "array", "items": {"$ref": "#/definitions/cite"}, "description": "The counted and fixed rules of the coding guidelines that the gate runs. The file cites them and never restates them."}
+      }
+    },
+    "level": {
+      "type": "object",
+      "required": ["id", "name", "command", "needs_stack", "cites"],
+      "properties": {
+        "id": {"$ref": "#/definitions/level_id"},
+        "name": {"$ref": "#/definitions/text"},
+        "command": {"$ref": "#/definitions/text"},
+        "needs_stack": {"type": "boolean"},
+        "cites": {"$ref": "#/definitions/cites"}
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["id", "cites"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^TF-\\d+$"},
+        "command": {"type": "string"},
+        "expect": {"type": "string", "description": "The one printed result of the command."},
+        "cites": {"$ref": "#/definitions/cites"}
+      }
+    },
+    "disposition": {
+      "description": "A level that runs in no gate, with the reason. The test rows and their dispositions are in the acceptance-suite stage.",
+      "type": "object",
+      "required": ["id", "cites", "reason"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^TD-\\d+$"},
+        "cites": {"$ref": "#/definitions/cites"},
+        "reason": {"type": "string"}
+      }
+    }
+  }
+}

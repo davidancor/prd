@@ -1,0 +1,828 @@
+{
+  "_schema": "module-5.form-function-map.v1",
+  "_output_path": "form-function-map-v1-20260110.json",
+  "_upstream_refs": {
+    "ffbd": "ffbd-v1-2026-01-10.json",
+    "fmea_early": "fmea-spec-2026-01-10.json",
+    "nfrs": "requirements-20260110.json",
+    "constants": "constants-20260110.json"
+  },
+  "produced_at": "20260110T090000Z",
+  "produced_by": "parcel team",
+  "system_name": "Parcel service",
+  "phase_1_form_inventory": {
+    "phase": 1,
+    "forms": [
+      {
+        "id": "FR.01",
+        "name": "Label printer station",
+        "kind": "ui",
+        "description": "Depot station where a worker takes a parcel in and prints its label.",
+        "realizes_functions": [
+          "F.1",
+          "F.1.1"
+        ]
+      },
+      {
+        "id": "FR.02",
+        "name": "Address checking service",
+        "kind": "service",
+        "description": "Looks up each delivery address in the city address register.",
+        "realizes_functions": [
+          "F.1.2"
+        ]
+      },
+      {
+        "id": "FR.03",
+        "name": "Sort belt with scanner",
+        "kind": "adapter",
+        "description": "Belt that scans each label, sends the parcel to its route and moves a damaged parcel to the hold shelf.",
+        "realizes_functions": [
+          "F.2",
+          "F.2.1",
+          "F.2.2"
+        ]
+      },
+      {
+        "id": "FR.04",
+        "name": "Courier handheld app",
+        "kind": "ui",
+        "description": "App on the courier's handheld that guides each delivery and takes the signature.",
+        "realizes_functions": [
+          "F.3",
+          "F.3.1",
+          "F.3.2"
+        ]
+      },
+      {
+        "id": "FR.05",
+        "name": "Billing service",
+        "kind": "service",
+        "description": "Builds an invoice for each delivered parcel.",
+        "realizes_functions": [
+          "F.4",
+          "F.4.1"
+        ]
+      },
+      {
+        "id": "FR.06",
+        "name": "Parcel database",
+        "kind": "store",
+        "description": "Holds each parcel record, its route, its proof of delivery and its invoice line.",
+        "realizes_functions": [
+          "F.1.1",
+          "F.1.2",
+          "F.2.1",
+          "F.2.2",
+          "F.3.1",
+          "F.3.2",
+          "F.4.1"
+        ]
+      }
+    ]
+  },
+  "phase_2_function_inventory": {
+    "phase": 2,
+    "functions": [
+      {
+        "id": "F.1",
+        "name": "Accept",
+        "uncertainty": "green",
+        "source_uc": "UC01"
+      },
+      {
+        "id": "F.2",
+        "name": "Sort",
+        "uncertainty": "red",
+        "source_uc": "UC01"
+      },
+      {
+        "id": "F.3",
+        "name": "Deliver",
+        "uncertainty": "yellow",
+        "source_uc": "UC02"
+      },
+      {
+        "id": "F.4",
+        "name": "Bill",
+        "uncertainty": "red",
+        "source_uc": "UC03"
+      },
+      {
+        "id": "F.1.1",
+        "name": "Take the parcel and print its label",
+        "uncertainty": "green",
+        "source_uc": "UC01"
+      },
+      {
+        "id": "F.1.2",
+        "name": "Check the address",
+        "uncertainty": "green",
+        "source_uc": "UC01"
+      },
+      {
+        "id": "F.2.1",
+        "name": "Route the parcel",
+        "uncertainty": "red",
+        "source_uc": "UC01"
+      },
+      {
+        "id": "F.2.2",
+        "name": "Hold a damaged parcel",
+        "uncertainty": "yellow",
+        "source_uc": "UC01"
+      },
+      {
+        "id": "F.3.1",
+        "name": "Deliver the parcel",
+        "uncertainty": "yellow",
+        "source_uc": "UC02"
+      },
+      {
+        "id": "F.3.2",
+        "name": "Record proof of delivery",
+        "uncertainty": "green",
+        "source_uc": "UC02"
+      },
+      {
+        "id": "F.4.1",
+        "name": "Invoice the sender",
+        "uncertainty": "red",
+        "source_uc": "UC03"
+      }
+    ]
+  },
+  "phase_3_concept_mapping_matrix": {
+    "phase": 3,
+    "cells": [
+      {
+        "function_id": "F.1",
+        "form_id": "FR.01",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.2",
+        "form_id": "FR.03",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.3",
+        "form_id": "FR.04",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.4",
+        "form_id": "FR.05",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.1.1",
+        "form_id": "FR.01",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.1.2",
+        "form_id": "FR.02",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.2.1",
+        "form_id": "FR.03",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.2.2",
+        "form_id": "FR.03",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.3.1",
+        "form_id": "FR.04",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.3.2",
+        "form_id": "FR.04",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.4.1",
+        "form_id": "FR.05",
+        "relation": "primary"
+      },
+      {
+        "function_id": "F.1.1",
+        "form_id": "FR.06",
+        "relation": "secondary"
+      },
+      {
+        "function_id": "F.1.2",
+        "form_id": "FR.06",
+        "relation": "secondary"
+      },
+      {
+        "function_id": "F.2.1",
+        "form_id": "FR.06",
+        "relation": "secondary"
+      },
+      {
+        "function_id": "F.2.2",
+        "form_id": "FR.06",
+        "relation": "secondary"
+      },
+      {
+        "function_id": "F.3.1",
+        "form_id": "FR.06",
+        "relation": "secondary"
+      },
+      {
+        "function_id": "F.3.2",
+        "form_id": "FR.06",
+        "relation": "secondary"
+      },
+      {
+        "function_id": "F.4.1",
+        "form_id": "FR.06",
+        "relation": "secondary"
+      }
+    ]
+  },
+  "phase_4_concept_quality_scoring": {
+    "phase": 4,
+    "scored_cells": [
+      {
+        "function_id": "F.1",
+        "form_id": "FR.01",
+        "concept_quality": {
+          "specificity": 0.8,
+          "coupling": 0.3,
+          "Q": 0.56,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.2",
+        "form_id": "FR.03",
+        "concept_quality": {
+          "specificity": 0.8,
+          "coupling": 0.4,
+          "Q": 0.48,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.3",
+        "form_id": "FR.04",
+        "concept_quality": {
+          "specificity": 0.8,
+          "coupling": 0.4,
+          "Q": 0.48,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.4",
+        "form_id": "FR.05",
+        "concept_quality": {
+          "specificity": 0.8,
+          "coupling": 0.3,
+          "Q": 0.56,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.1.1",
+        "form_id": "FR.01",
+        "concept_quality": {
+          "specificity": 0.9,
+          "coupling": 0.2,
+          "Q": 0.72,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.1.2",
+        "form_id": "FR.02",
+        "concept_quality": {
+          "specificity": 0.9,
+          "coupling": 0.3,
+          "Q": 0.63,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.2.1",
+        "form_id": "FR.03",
+        "concept_quality": {
+          "specificity": 0.8,
+          "coupling": 0.4,
+          "Q": 0.48,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.2.2",
+        "form_id": "FR.03",
+        "concept_quality": {
+          "specificity": 0.8,
+          "coupling": 0.3,
+          "Q": 0.56,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.3.1",
+        "form_id": "FR.04",
+        "concept_quality": {
+          "specificity": 0.8,
+          "coupling": 0.4,
+          "Q": 0.48,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.3.2",
+        "form_id": "FR.04",
+        "concept_quality": {
+          "specificity": 0.9,
+          "coupling": 0.3,
+          "Q": 0.63,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.4.1",
+        "form_id": "FR.05",
+        "concept_quality": {
+          "specificity": 0.9,
+          "coupling": 0.2,
+          "Q": 0.72,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.1.1",
+        "form_id": "FR.06",
+        "concept_quality": {
+          "specificity": 0.5,
+          "coupling": 0.5,
+          "Q": 0.25,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.1.2",
+        "form_id": "FR.06",
+        "concept_quality": {
+          "specificity": 0.5,
+          "coupling": 0.5,
+          "Q": 0.25,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.2.1",
+        "form_id": "FR.06",
+        "concept_quality": {
+          "specificity": 0.5,
+          "coupling": 0.5,
+          "Q": 0.25,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.2.2",
+        "form_id": "FR.06",
+        "concept_quality": {
+          "specificity": 0.5,
+          "coupling": 0.5,
+          "Q": 0.25,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.3.1",
+        "form_id": "FR.06",
+        "concept_quality": {
+          "specificity": 0.5,
+          "coupling": 0.5,
+          "Q": 0.25,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.3.2",
+        "form_id": "FR.06",
+        "concept_quality": {
+          "specificity": 0.5,
+          "coupling": 0.5,
+          "Q": 0.25,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      },
+      {
+        "function_id": "F.4.1",
+        "form_id": "FR.06",
+        "concept_quality": {
+          "specificity": 0.5,
+          "coupling": 0.5,
+          "Q": 0.25,
+          "math_derivation_v2": {
+            "formula": "Q = specificity * (1 - coupling)",
+            "citations": [
+              {
+                "source": "Stevens1974",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              },
+              {
+                "source": "Bass2021",
+                "locator": "section on coupling",
+                "formula_ref": "specificity times one minus coupling"
+              }
+            ],
+            "engine": "NFREngineInterpreter"
+          }
+        }
+      }
+    ]
+  },
+  "phase_5_operand_process_catalog": {
+    "phase": 5,
+    "entries": [
+      {
+        "function_id": "F.1",
+        "operand": "Parcel",
+        "process": "accept"
+      },
+      {
+        "function_id": "F.2",
+        "operand": "Parcel",
+        "process": "sort"
+      },
+      {
+        "function_id": "F.3",
+        "operand": "Parcel",
+        "process": "deliver"
+      },
+      {
+        "function_id": "F.4",
+        "operand": "Invoice",
+        "process": "bill"
+      },
+      {
+        "function_id": "F.1.1",
+        "operand": "Parcel",
+        "process": "label"
+      },
+      {
+        "function_id": "F.1.2",
+        "operand": "Address",
+        "process": "check"
+      },
+      {
+        "function_id": "F.2.1",
+        "operand": "Parcel",
+        "process": "route"
+      },
+      {
+        "function_id": "F.2.2",
+        "operand": "Parcel",
+        "process": "hold"
+      },
+      {
+        "function_id": "F.3.1",
+        "operand": "Parcel",
+        "process": "hand over"
+      },
+      {
+        "function_id": "F.3.2",
+        "operand": "Proof of delivery",
+        "process": "record"
+      },
+      {
+        "function_id": "F.4.1",
+        "operand": "Invoice",
+        "process": "issue"
+      }
+    ]
+  },
+  "phase_6_concept_alternatives": {
+    "phase": 6,
+    "decompositions": [
+      {
+        "function_id": "F.1.2",
+        "alternatives": [
+          {
+            "form_id": "FR.02",
+            "dominance_rationale": "One service keeps one current copy of the register for every station."
+          },
+          {
+            "form_id": "FR.01",
+            "dominance_rationale": "Checking at the station needs no network call but needs a register copy there."
+          }
+        ]
+      },
+      {
+        "function_id": "F.2.1",
+        "alternatives": [
+          {
+            "form_id": "FR.03",
+            "dominance_rationale": "The belt routes each parcel as it is scanned and delays nobody."
+          },
+          {
+            "form_id": "FR.04",
+            "dominance_rationale": "The courier would sort while loading the van, which delays the departure."
+          }
+        ]
+      }
+    ]
+  },
+  "decision_audit": [
+    {
+      "decision_id": "M5-D01",
+      "phase": 1,
+      "subject": "Form inventory",
+      "rationale": "Six forms cover the eleven functions. The parcel database serves seven of them.",
+      "kb_chunk_ids": []
+    },
+    {
+      "decision_id": "M5-D02",
+      "phase": 3,
+      "subject": "Primary form of each function",
+      "rationale": "Each function has one primary form. The parcel database is secondary everywhere because it stores and decides nothing.",
+      "kb_chunk_ids": []
+    },
+    {
+      "decision_id": "M5-D03",
+      "phase": 4,
+      "subject": "Concept quality scores",
+      "rationale": "Specificity and coupling are estimates made before any build. Q is specificity times one minus coupling.",
+      "kb_chunk_ids": [
+        "quality-rubric"
+      ]
+    },
+    {
+      "decision_id": "M5-D04",
+      "phase": 6,
+      "subject": "Alternatives for the address check and the routing",
+      "rationale": "Only interchangeable forms count as alternatives. The database is a collaborator and is not listed.",
+      "kb_chunk_ids": []
+    }
+  ]
+}

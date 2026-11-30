@@ -1,0 +1,58 @@
+[
+  {
+    "id": "sender",
+    "action": "revise",
+    "kind": "system",
+    "up": [
+      "CR-0"
+    ],
+    "body": {
+      "name": "SENDER",
+      "category": "actor",
+      "interactions": [
+        {
+          "label": "hands over a parcel and an address",
+          "direction": "inbound"
+        },
+        {
+          "label": "sends an invoice",
+          "direction": "outbound"
+        }
+      ]
+    },
+    "canvas": {
+      "path": "design/parcel-design-2026-01-10.openflow.json",
+      "page": "parcel-design:page-1",
+      "frame": "dsl-ccvefk",
+      "node": "sender"
+    }
+  },
+  {
+    "id": "recipient",
+    "action": "revise",
+    "kind": "system",
+    "up": [
+      "CR-0"
+    ],
+    "body": {
+      "name": "RECIPIENT",
+      "category": "actor",
+      "interactions": [
+        {
+          "label": "signs for the parcel",
+          "direction": "inbound"
+        },
+        {
+          "label": "sends a delivery notice",
+          "direction": "outbound"
+        }
+      ]
+    },
+    "canvas": {
+      "path": "design/parcel-design-2026-01-10.openflow.json",
+      "page": "parcel-design:page-1",
+      "frame": "dsl-ccvefk",
+      "node": "recipient"
+    }
+  }
+]

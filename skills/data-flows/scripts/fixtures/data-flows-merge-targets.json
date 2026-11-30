@@ -1,0 +1,93 @@
+[
+  {
+    "artifact": "data-flows-v1-*.json",
+    "pointer": "/entries",
+    "ids": "^DE\\.\\d+$",
+    "json_string": [
+      "notes"
+    ],
+    "split": {
+      "flow_classification": "/flow_classifications",
+      "data_element_assignment": "/data_element_assignments"
+    },
+    "_new": false,
+    "_record_id": "DE.<n>, such as DE.188. The data file must hold /flow_classifications and /data_element_assignments, even empty, because merge.py reads each split pointer for every DE record.",
+    "_example": {
+      "id": "DE.06",
+      "action": "add",
+      "kind": "data_flow",
+      "up": ["EXT.02", "CR-1"],
+      "body": {
+        "name": "Reminder",
+        "description": "A reminder goes to the mail system.",
+        "source": "P.1",
+        "sink": "EXT.02",
+        "payload_shape": {
+          "name": "Reminder",
+          "fields": [
+            {"name": "metric", "type": "string", "optional": false},
+            {"name": "note", "type": "string", "optional": true}
+          ]
+        },
+        "criticality": "high",
+        "encryption_at_rest_required": false,
+        "encryption_in_transit_required": true,
+        "pii_class": "none",
+        "notes": {"use_cases": ["2"], "store": "Postgres", "flow_class": "background_async", "reads": [], "writes": []},
+        "flow_classification": "background_async",
+        "data_element_assignment": {"store": "Postgres", "writer": "P.1", "reader": "EXT.02"}
+      }
+    }
+  },
+  {
+    "artifact": "data-flows-v1-*.json",
+    "pointer": "/externals",
+    "ids": "^EXT\\.\\d+$",
+    "value_key": "name",
+    "_new": false,
+    "_record_id": "EXT.<nn>, such as EXT.23",
+    "_example": {
+      "id": "EXT.03",
+      "action": "add",
+      "kind": "external",
+      "up": ["CR-1"],
+      "body": {"name": "Billing system"}
+    }
+  },
+  {
+    "artifact": "data-flows-runtime-envelope-*.json",
+    "pointer": "/payload/flow_classifications",
+    "ids": "^CLS\\.data_flows\\[[^\\]]+\\]\\.classification$",
+    "strip_prefix": "CLS.",
+    "value_key": "decision",
+    "_new": true,
+    "_record_id": "CLS.data_flows[<entity id>].classification, such as CLS.data_flows[receipts].classification. The element ID, the key of the map, is the record ID without CLS. The copy needs a data-flows-runtime-envelope-*.json file whose payload.flow_classifications is an object, even an empty one.",
+    "_example": {
+      "id": "CLS.data_flows[receipts].classification",
+      "action": "add",
+      "kind": "classification",
+      "up": ["CR-1"],
+      "body": {
+        "decision": {
+          "value": "DF.STANDARD.GENERAL",
+          "confidence": 0.9,
+          "status": "ready",
+          "matched_rule_id": "standard_default",
+          "grounding": "final"
+        }
+      }
+    }
+  },
+  {
+    "ids": "^EFF\\.data-flows\\.",
+    "effects": true,
+    "_new": true,
+    "_record_id": "EFF.data-flows.<CR>, such as EFF.data-flows.CR-1. Without this entry only a record of kind stage_effect lands in stage-effects.json, and one without that kind matches no target.",
+    "_example": {
+      "id": "EFF.data-flows.CR-1",
+      "action": "add",
+      "up": ["CR-1"],
+      "body": {"effect": "none"}
+    }
+  }
+]

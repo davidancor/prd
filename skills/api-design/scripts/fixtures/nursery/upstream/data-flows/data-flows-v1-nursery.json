@@ -1,0 +1,58 @@
+{
+ "_schema": "data_flows.v1",
+ "_about": "Hand-made fixture of a made-up plant nursery. P.1 is the nursery API, P.2 the stock agent.",
+ "system_name": "Plant nursery",
+ "processes": {"P.1": "nursery-api", "P.2": "stock agent"},
+ "externals": {"EXT.01": "Customer", "EXT.02": "Staff", "EXT.03": "Payment provider"},
+ "entries": [
+  {"id": "DE.01", "name": "Order request", "source": "EXT.01", "sink": "P.1", "pii_class": "none",
+   "payload_shape": {"name": "Order", "fields": [
+    {"name": "plant_ref", "type": "ref<plants>", "optional": false},
+    {"name": "quantity", "type": "integer", "optional": false},
+    {"name": "deliver_on", "type": "date", "optional": false}]},
+   "notes": "{\"use_cases\": [1], \"reads\": [], \"writes\": [\"orders\"]}"},
+  {"id": "DE.02", "name": "Customer details", "source": "EXT.01", "sink": "P.1", "pii_class": "direct",
+   "payload_shape": {"name": "Customer", "fields": [
+    {"name": "name", "type": "string", "optional": false},
+    {"name": "email", "type": "string", "optional": false}]},
+   "notes": "{\"use_cases\": [1], \"reads\": [], \"writes\": [\"customers\"]}"},
+  {"id": "DE.03", "name": "Order list", "source": "P.1", "sink": "EXT.02", "pii_class": "none",
+   "payload_shape": {"name": "OrderList", "fields": [
+    {"name": "quantity", "type": "integer", "optional": false},
+    {"name": "deliver_on", "type": "date", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [\"orders\"], \"writes\": []}"},
+  {"id": "DE.04", "name": "Stock count", "source": "P.2", "sink": "P.1", "pii_class": "none",
+   "payload_shape": {"name": "StockCount", "fields": [
+    {"name": "plant_ref", "type": "ref<plants>", "optional": false},
+    {"name": "on_hand", "type": "integer", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [], \"writes\": [\"stock_levels\"]}"},
+  {"id": "DE.05", "name": "Stock view", "source": "P.1", "sink": "P.2", "pii_class": "none",
+   "payload_shape": {"name": "StockView", "fields": [
+    {"name": "on_hand", "type": "integer", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [\"stock_levels\"], \"writes\": []}"},
+  {"id": "DE.06", "name": "Payment request", "source": "P.1", "sink": "EXT.03", "pii_class": "none",
+   "payload_shape": {"name": "PaymentRequest", "fields": [
+    {"name": "order_ref", "type": "ref<orders>", "optional": false},
+    {"name": "amount", "type": "number", "optional": false}]},
+   "notes": "{\"use_cases\": [3], \"reads\": [\"orders\"], \"writes\": []}"},
+  {"id": "DE.07", "name": "Payment result", "source": "EXT.03", "sink": "P.1", "pii_class": "none",
+   "payload_shape": {"name": "PaymentResult", "fields": [
+    {"name": "order_ref", "type": "ref<orders>", "optional": false},
+    {"name": "paid", "type": "boolean", "optional": false}]},
+   "notes": "{\"use_cases\": [3], \"reads\": [], \"writes\": [\"payments\"]}"},
+  {"id": "DE.08", "name": "Plant list", "source": "P.1", "sink": "EXT.01", "pii_class": "none",
+   "payload_shape": {"name": "PlantList", "fields": [
+    {"name": "name", "type": "string", "optional": false},
+    {"name": "price", "type": "number", "optional": false}]},
+   "notes": "{\"use_cases\": [1], \"reads\": [\"plants\"], \"writes\": []}"},
+  {"id": "DE.09", "name": "Plant price change", "source": "EXT.02", "sink": "P.1", "pii_class": "none",
+   "payload_shape": {"name": "PlantPrice", "fields": [
+    {"name": "name", "type": "string", "optional": false},
+    {"name": "price", "type": "number", "optional": false}]},
+   "notes": "{\"use_cases\": [4], \"reads\": [], \"writes\": [\"plants\"]}"},
+  {"id": "DE.10", "name": "Restock alert", "source": "P.2", "sink": "EXT.02", "pii_class": "none",
+   "payload_shape": {"name": "RestockAlert", "fields": [
+    {"name": "on_hand", "type": "integer", "optional": false}]},
+   "notes": "{\"use_cases\": [2], \"reads\": [\"stock_levels\"], \"writes\": []}"}
+ ]
+}

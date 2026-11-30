@@ -1,0 +1,76 @@
+[
+  {
+    "id": "F.3.2",
+    "action": "revise",
+    "kind": "function",
+    "up": [
+      "C3.2",
+      "DE.21"
+    ],
+    "body": {
+      "name": "Record proof of delivery",
+      "type": "functional",
+      "uncertainty": "green",
+      "delves_to": null,
+      "inputs": [
+        {
+          "kind": "data_flow",
+          "ref": "DE.03"
+        },
+        {
+          "kind": "data_flow",
+          "ref": "DE.21"
+        }
+      ],
+      "outputs": [
+        {
+          "kind": "data_flow",
+          "ref": "DE.06"
+        }
+      ],
+      "source_uc": "UC02, UC03, UC04",
+      "source_cc": [
+        "CC.1"
+      ],
+      "box_kind": "FN.PERSIST.RELATIONAL"
+    }
+  },
+  {
+    "id": "F.3.3",
+    "action": "add",
+    "kind": "function",
+    "up": [
+      "C3.3",
+      "DE.20"
+    ],
+    "body": {
+      "name": "Divert the parcel to a pickup point",
+      "type": "functional",
+      "uncertainty": "yellow",
+      "delves_to": null,
+      "inputs": [],
+      "outputs": [
+        {
+          "kind": "data_flow",
+          "ref": "DE.20"
+        }
+      ],
+      "source_uc": "UC04",
+      "source_cc": [],
+      "arrows": [
+        {
+          "from": "F.3.1",
+          "to": "F.3.3",
+          "kind": "trigger",
+          "label": "nobody home, recipient chose a pickup point"
+        },
+        {
+          "from": "F.3.3",
+          "to": "F.3.2",
+          "kind": "trigger",
+          "label": "collection recorded"
+        }
+      ]
+    }
+  }
+]

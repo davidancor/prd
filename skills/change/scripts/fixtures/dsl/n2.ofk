@@ -1,0 +1,20 @@
+flowchart right
+title: N² | Parcel service
+icons: off
+appearance: paper
+n2key = "DATA_CHECKED, ready false. Row sends → column receives. Green direct, blue control, amber candidate. Evidence in HTML." [rect, #f3f5f8, pin: 0,60, width: 650, height: 90]
+col0 = "F.1 Accept" [rect, #ccd6e5, pin: 245,170, width: 239, height: 80]
+col1 = "F.2 Dispatch" [rect, #ccd6e5, pin: 490,170, width: 239, height: 80]
+col2 = "F.3 Audit" [rect, #ccd6e5, pin: 735,170, width: 239, height: 80]
+row0 = "F.1 Accept" [rect, #ccd6e5, pin: 0,260, width: 239, height: 159]
+cell0x0 = "F.1 Accept" [rect, #ccd6e5, pin: 245,260, width: 239, height: 159]
+cell0x1 = "IF-01 | Parcel DE.01 | direct" [rect, #d7eee7, pin: 490,260, width: 239, height: 159]
+cell0x2 = "No exchange recorded" [rect, #f3f5f8, pin: 735,260, width: 239, height: 159]
+row1 = "F.2 Dispatch" [rect, #ccd6e5, pin: 0,425, width: 239, height: 159]
+cell1x0 = "IF-02 | Parcel DE.02 | direct" [rect, #d7eee7, pin: 245,425, width: 239, height: 159]
+cell1x1 = "F.2 Dispatch" [rect, #ccd6e5, pin: 490,425, width: 239, height: 159]
+cell1x2 = "No exchange recorded" [rect, #f3f5f8, pin: 735,425, width: 239, height: 159]
+row2 = "F.3 Audit" [rect, #ccd6e5, pin: 0,590, width: 239, height: 159]
+cell2x0 = "No exchange recorded" [rect, #f3f5f8, pin: 245,590, width: 239, height: 159]
+cell2x1 = "No exchange recorded" [rect, #f3f5f8, pin: 490,590, width: 239, height: 159]
+cell2x2 = "F.3 Audit" [rect, #ccd6e5, pin: 735,590, width: 239, height: 159]

@@ -1,0 +1,505 @@
+{
+  "format": "openflowkit.scene",
+  "schemaVersion": 1,
+  "id": "parcel-change-cr-1",
+  "name": "Parcel service change CR-1, pickup point",
+  "createdAt": "2026-01-12T09:00:00.000Z",
+  "updatedAt": "2026-01-12T09:00:00.000Z",
+  "pages": [
+    {
+      "id": "parcel-change-cr-1:page-1",
+      "name": "Page 1",
+      "diagramKind": "flowchart",
+      "layers": [
+        {
+          "id": "default",
+          "name": "Default",
+          "visible": true,
+          "locked": false
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dsl-yy0ekm",
+          "kind": "frame",
+          "parentId": null,
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 160,
+              "y": 80
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 636,
+            "height": 235
+          },
+          "content": {
+            "label": "CR-1 context diagram, the pickup point"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "family": "flowchart",
+              "version": 1,
+              "source": "%% ofk 1\nflowchart right\ntitle: CR-1 context diagram, the pickup point\nappearance: paper\nicons: off\n\ngroup boundary = \"THE SYSTEM\" {\n  core = \"PARCEL SERVICE\" [rect]\n}\npickup-point = \"PICKUP POINT\" [rect]\ncore -> pickup-point : sends a parcel for pickup\npickup-point -> core : sends a collection record\n",
+              "hash": "1tjrvu0",
+              "direction": "right",
+              "title": "CR-1 context diagram, the pickup point",
+              "appearance": {
+                "palette": "paper"
+              },
+              "icons": "off"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "boundary",
+          "kind": "frame",
+          "parentId": "dsl-yy0ekm",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 28,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 186,
+            "height": 132
+          },
+          "content": {
+            "label": "THE SYSTEM"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "boundary",
+              "line": 7,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "core",
+          "kind": "process",
+          "parentId": "boundary",
+          "layerId": "default",
+          "zIndex": 2,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 54
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 142,
+            "height": 52
+          },
+          "content": {
+            "label": "PARCEL SERVICE",
+            "shape": "rectangle"
+          },
+          "appearance": {
+            "fill": "#fdfbf7",
+            "stroke": "#51504e",
+            "textColor": "#282625"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "core",
+              "line": 8,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "pickup-point",
+          "kind": "process",
+          "parentId": "dsl-yy0ekm",
+          "layerId": "default",
+          "zIndex": 3,
+          "transform": {
+            "translation": {
+              "x": 486,
+              "y": 126
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 122,
+            "height": 52
+          },
+          "content": {
+            "label": "PICKUP POINT",
+            "shape": "rectangle"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#000000",
+            "textColor": "#000000"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "pickup-point",
+              "line": 10,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "dsl-tow72n",
+          "kind": "frame",
+          "parentId": null,
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 956,
+              "y": 80
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 562,
+            "height": 283
+          },
+          "content": {
+            "label": "CR-1 use case frame, UC04"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "family": "flowchart",
+              "version": 1,
+              "source": "%% ofk 1\nflowchart right\ntitle: CR-1 use case frame, UC04\nappearance: pastel\nicons: off\n\ngroup g-uc04 = \"4. Collect a parcel at a pickup point\" [orange] {\n  a-recipient = \"Recipient\" [person]\n  uc-04 = \"4. Collect a parcel at a pickup point\" [rounded]\n}\na-recipient -> uc-04\n",
+              "hash": "15d08gq",
+              "direction": "right",
+              "title": "CR-1 use case frame, UC04",
+              "icons": "off"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "g-uc04",
+          "kind": "frame",
+          "parentId": "dsl-tow72n",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 28,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 506,
+            "height": 183
+          },
+          "content": {
+            "label": "4. Collect a parcel at a pickup point",
+            "color": "amber"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "g-uc04",
+              "line": 7
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "a-recipient",
+          "kind": "architecture",
+          "parentId": "g-uc04",
+          "layerId": "default",
+          "zIndex": 2,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 54
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 148,
+            "height": 107
+          },
+          "content": {
+            "label": "Recipient",
+            "contentLayout": {
+              "version": 1,
+              "horizontal": "center",
+              "vertical": "end",
+              "iconPlacement": "top",
+              "labelAlignment": "center",
+              "padding": {
+                "top": 10,
+                "right": 10,
+                "bottom": 10,
+                "left": 10
+              },
+              "gap": 8,
+              "iconScale": 1,
+              "freeIconPosition": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "icon": "tabler/user",
+            "archProvider": "tabler",
+            "archResourceType": "user",
+            "archIconPackId": "tabler-outline-v3",
+            "archIconShapeId": "user",
+            "assetPresentation": "icon"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "a-recipient",
+              "line": 8,
+              "shape": "person",
+              "autoIcon": "tabler/user"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "uc-04",
+          "kind": "process",
+          "parentId": "g-uc04",
+          "layerId": "default",
+          "zIndex": 3,
+          "transform": {
+            "translation": {
+              "x": 190,
+              "y": 82
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 294,
+            "height": 52
+          },
+          "content": {
+            "label": "4. Collect a parcel at a pickup point",
+            "shape": "rounded"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#cbd5e1",
+            "textColor": "#0f172a"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "uc-04",
+              "line": 9
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "connectors": [
+        {
+          "id": "edge:core->pickup-point:1",
+          "source": {
+            "nodeId": "core",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "right",
+              "ratio": 0.2999999999999999
+            },
+            "point": null
+          },
+          "target": {
+            "nodeId": "pickup-point",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "left",
+              "ratio": 0.2999999999999999
+            },
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "core->pickup-point:1:label",
+              "text": "sends a parcel for pickup",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 11,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:pickup-point->core:1",
+          "source": {
+            "nodeId": "pickup-point",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "left",
+              "ratio": 0.7000000000000001
+            },
+            "point": null
+          },
+          "target": {
+            "nodeId": "core",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "right",
+              "ratio": 0.7000000000000001
+            },
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "pickup-point->core:1:label",
+              "text": "sends a collection record",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 12,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:a-recipient->uc-04:1",
+          "source": {
+            "nodeId": "a-recipient",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "uc-04",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 11
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "metadata": {},
+      "extensions": {}
+    }
+  ],
+  "metadata": {},
+  "extensions": {}
+}

@@ -1,0 +1,418 @@
+{
+  "_schema": "n2_chart.v1",
+  "project_id": "parcel",
+  "project_name": "Parcel service",
+  "synthesized_at": "2026-01-17T09:00:00Z",
+  "subsystems": [
+    {
+      "id": "F.1",
+      "name": "Accept"
+    },
+    {
+      "id": "F.2",
+      "name": "Sort"
+    },
+    {
+      "id": "F.3",
+      "name": "Deliver"
+    },
+    {
+      "id": "F.4",
+      "name": "Bill"
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "IF-01",
+      "from": "F.1",
+      "to": "F.2",
+      "name": "Labelled parcel",
+      "data": "Labelled parcel",
+      "protocol": "Functional exchange. Transport not specified.",
+      "evidence_kind": "direct",
+      "source_flow_ids": [
+        "DE.04"
+      ],
+      "control": [
+        {
+          "from_function": "F.1.2",
+          "to_function": "F.2.1",
+          "arrow_ids": [
+            "A002"
+          ],
+          "labels": [
+            "address valid"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        }
+      ],
+      "records": [],
+      "direct": [
+        {
+          "id": "DE.04",
+          "name": "Labelled parcel",
+          "from_function": "F.1.2",
+          "to_function": "F.2.1"
+        }
+      ]
+    },
+    {
+      "id": "IF-02",
+      "from": "F.1",
+      "to": "F.4",
+      "name": "parcel accepted, open account",
+      "data": "parcel accepted, open account",
+      "protocol": "Functional exchange. Transport not specified.",
+      "evidence_kind": "control",
+      "source_flow_ids": [],
+      "control": [
+        {
+          "from_function": "F.1.1",
+          "to_function": "F.4.1",
+          "arrow_ids": [
+            "A009"
+          ],
+          "labels": [
+            "parcel accepted, open account"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        }
+      ],
+      "records": [],
+      "direct": []
+    },
+    {
+      "id": "IF-03",
+      "from": "F.2",
+      "to": "F.1",
+      "name": "address rejected, ask sender",
+      "data": "address rejected, ask sender",
+      "protocol": "Functional exchange. Transport not specified.",
+      "evidence_kind": "control",
+      "source_flow_ids": [],
+      "control": [
+        {
+          "from_function": "F.2.1",
+          "to_function": "F.1.2",
+          "arrow_ids": [
+            "A003"
+          ],
+          "labels": [
+            "address rejected, ask sender"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        }
+      ],
+      "records": [],
+      "direct": []
+    },
+    {
+      "id": "IF-04",
+      "from": "F.2",
+      "to": "F.3",
+      "name": "route assigned",
+      "data": "route assigned",
+      "protocol": "Functional exchange. Transport not specified.",
+      "evidence_kind": "control",
+      "source_flow_ids": [],
+      "control": [
+        {
+          "from_function": "F.2.1",
+          "to_function": "F.3.1",
+          "arrow_ids": [
+            "A004"
+          ],
+          "labels": [
+            "route assigned"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        },
+        {
+          "from_function": "F.2.2",
+          "to_function": "F.3.1",
+          "arrow_ids": [
+            "A005"
+          ],
+          "labels": [
+            "damaged, return to sender"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        }
+      ],
+      "records": [],
+      "direct": []
+    },
+    {
+      "id": "IF-05",
+      "from": "F.3",
+      "to": "F.2",
+      "name": "delivery failed, re-route",
+      "data": "delivery failed, re-route",
+      "protocol": "Functional exchange. Transport not specified.",
+      "evidence_kind": "control",
+      "source_flow_ids": [],
+      "control": [
+        {
+          "from_function": "F.3.1",
+          "to_function": "F.2.1",
+          "arrow_ids": [
+            "A006"
+          ],
+          "labels": [
+            "delivery failed, re-route"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        },
+        {
+          "from_function": "F.3.2",
+          "to_function": "F.2.1",
+          "arrow_ids": [
+            "A010"
+          ],
+          "labels": [
+            "signature refused"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        }
+      ],
+      "records": [],
+      "direct": []
+    },
+    {
+      "id": "IF-06",
+      "from": "F.3",
+      "to": "F.4",
+      "name": "Proof of delivery",
+      "data": "Proof of delivery",
+      "protocol": "Functional exchange. Transport not specified.",
+      "evidence_kind": "direct",
+      "source_flow_ids": [
+        "DE.06"
+      ],
+      "control": [
+        {
+          "from_function": "F.3.2",
+          "to_function": "F.4.1",
+          "arrow_ids": [
+            "A008"
+          ],
+          "labels": [
+            "proof recorded"
+          ],
+          "level": "leaf",
+          "gate_conditions": []
+        }
+      ],
+      "records": [],
+      "direct": [
+        {
+          "id": "DE.06",
+          "name": "Proof of delivery",
+          "from_function": "F.3.2",
+          "to_function": "F.4.1"
+        }
+      ]
+    }
+  ],
+  "external_interfaces": [
+    {
+      "id": "EXT-01",
+      "subsystem": "F.1",
+      "external_actor": "Sender",
+      "direction": "inbound",
+      "name": "Parcel and address",
+      "function": "F.1.1",
+      "source_flow_id": "DE.01",
+      "data": "The sender hands over a parcel and the delivery address"
+    },
+    {
+      "id": "EXT-02",
+      "subsystem": "F.3",
+      "external_actor": "Recipient",
+      "direction": "outbound",
+      "name": "Delivery notice",
+      "function": "F.3.1",
+      "source_flow_id": "DE.02",
+      "data": "The recipient is told the delivery window"
+    },
+    {
+      "id": "EXT-03",
+      "subsystem": "F.3",
+      "external_actor": "Recipient",
+      "direction": "inbound",
+      "name": "Signature",
+      "function": "F.3.2",
+      "source_flow_id": "DE.03",
+      "data": "The recipient signs for the parcel"
+    },
+    {
+      "id": "EXT-04",
+      "subsystem": "F.4",
+      "external_actor": "Sender",
+      "direction": "outbound",
+      "name": "Invoice",
+      "function": "F.4.1",
+      "source_flow_id": "DE.05",
+      "data": "The sender receives the invoice"
+    }
+  ],
+  "control_loops": [
+    {
+      "id": "CL-1",
+      "name": "Re-route after a failed delivery",
+      "route": [
+        "F.2",
+        "F.3",
+        "F.2"
+      ],
+      "hops": [
+        "IF-04",
+        "IF-05"
+      ],
+      "witness_arrows": [
+        "A004",
+        "A006"
+      ]
+    }
+  ],
+  "system_flows": [
+    {
+      "id": "SF-1",
+      "name": "Accept, sort, deliver and bill",
+      "route": [
+        "F.1",
+        "F.2",
+        "F.3",
+        "F.4"
+      ],
+      "hops": [
+        "IF-01",
+        "IF-04",
+        "IF-06"
+      ]
+    }
+  ],
+  "arrow_ledger": [
+    {
+      "id": "A001",
+      "from": "F.1.1",
+      "to": "F.1.2",
+      "label": "label printed",
+      "cells": []
+    },
+    {
+      "id": "A002",
+      "from": "F.1.2",
+      "to": "F.2.1",
+      "label": "address valid",
+      "cells": [
+        "IF-01"
+      ]
+    },
+    {
+      "id": "A003",
+      "from": "F.2.1",
+      "to": "F.1.2",
+      "label": "address rejected, ask sender",
+      "cells": [
+        "IF-03"
+      ]
+    },
+    {
+      "id": "A004",
+      "from": "F.2.1",
+      "to": "F.3.1",
+      "label": "route assigned",
+      "cells": [
+        "IF-04"
+      ]
+    },
+    {
+      "id": "A005",
+      "from": "F.2.2",
+      "to": "F.3.1",
+      "label": "damaged, return to sender",
+      "cells": [
+        "IF-04"
+      ]
+    },
+    {
+      "id": "A006",
+      "from": "F.3.1",
+      "to": "F.2.1",
+      "label": "delivery failed, re-route",
+      "cells": [
+        "IF-05"
+      ]
+    },
+    {
+      "id": "A007",
+      "from": "F.3.1",
+      "to": "F.3.2",
+      "label": "delivered",
+      "cells": []
+    },
+    {
+      "id": "A008",
+      "from": "F.3.2",
+      "to": "F.4.1",
+      "label": "proof recorded",
+      "cells": [
+        "IF-06"
+      ]
+    },
+    {
+      "id": "A009",
+      "from": "F.1.1",
+      "to": "F.4.1",
+      "label": "parcel accepted, open account",
+      "cells": [
+        "IF-02"
+      ]
+    },
+    {
+      "id": "A010",
+      "from": "F.3.2",
+      "to": "F.2.1",
+      "label": "signature refused",
+      "cells": [
+        "IF-05"
+      ]
+    }
+  ],
+  "flow_ledger": [
+    {
+      "flow_id": "DE.01",
+      "name": "Parcel and address"
+    },
+    {
+      "flow_id": "DE.02",
+      "name": "Delivery notice"
+    },
+    {
+      "flow_id": "DE.03",
+      "name": "Signature"
+    },
+    {
+      "flow_id": "DE.04",
+      "name": "Labelled parcel"
+    },
+    {
+      "flow_id": "DE.05",
+      "name": "Invoice"
+    },
+    {
+      "flow_id": "DE.06",
+      "name": "Proof of delivery"
+    }
+  ],
+  "status": "data_checked",
+  "ready": false
+}

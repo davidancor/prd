@@ -1,0 +1,32 @@
+flowchart right
+title: House of Quality
+icons: off
+group "Roof" {
+  roof-ec1-ec4 = "EC1_EC4 -" [#eeeeee]
+  roof-ec2-ec3 = "EC2_EC3 +" [#eeeeee]
+}
+group "Relationship matrix" {
+  rel-rel-pc-01-ec-1 = "PC.01.EC.1 +2" [#eeeeee]
+  rel-rel-pc-01-ec-2 = "PC.01.EC.2 +1" [#eeeeee]
+  rel-rel-pc-01-ec-4 = "PC.01.EC.4 -1" [#eeeeee]
+  rel-rel-pc-02-ec-2 = "PC.02.EC.2 +1" [#eeeeee]
+  rel-rel-pc-02-ec-5 = "PC.02.EC.5 +1" [#eeeeee]
+  rel-rel-pc-03-ec-3 = "PC.03.EC.3 +2" [#eeeeee]
+  rel-rel-pc-03-ec-4 = "PC.03.EC.4 +1" [#eeeeee]
+}
+group "Importance row" {
+  imp-ec-1 = "EC.1 Measure number 1: importance 0.375" [#eeeeee]
+  imp-ec-2 = "EC.2 Measure number 2: importance 0.375" [#eeeeee]
+  imp-ec-3 = "EC.3 Measure number 3: importance 0.375" [#eeeeee]
+  imp-ec-4 = "EC.4 Measure number 4: importance 0.375" [#eeeeee]
+  imp-ec-5 = "EC.5 Measure number 5: importance 0.375" [#eeeeee]
+  imp-ec-6 = "EC.6 Sixth measure: importance 0.375" [#eeeeee]
+}
+group "Target row" {
+  tgt-ec-1 = "EC.1 Measure number 1: target 10" [#eeeeee]
+  tgt-ec-2 = "EC.2 Measure number 2: target 20" [#eeeeee]
+  tgt-ec-3 = "EC.3 Measure number 3: target 30" [#eeeeee]
+  tgt-ec-4 = "EC.4 Measure number 4: target 40" [#eeeeee]
+  tgt-ec-5 = "EC.5 Measure number 5: target 50" [#eeeeee]
+  tgt-ec-6 = "EC.6 Sixth measure: target none" [#eeeeee]
+}

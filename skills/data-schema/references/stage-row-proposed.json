@@ -1,0 +1,35 @@
+{
+ "_note": "Proposed for skills/change/stages.json, which this skill never edits. The stage reads class-model and decision-network, so it sits after both and before architecture-handoff. The maintainer of stages.json sets n. The edge to architecture-handoff, and the edges to the stages that read this one, belong to those stages' rows.",
+ "_inputs_note": "built-inventory is the built code, the same input the class model reads. tooling is a project input that stands in for a tech stack stage, which prd does not have yet. The store engine of each database comes from it. dbml, markdown and drawing are the exports of the file. DS.R15, DS.R16, DS.R18, DS.R29, DS.R30 and DS.R31 do not run without them.",
+ "_pin_note": "The file pins each upstream stage at /upstream/<stage> with stage_contract.copy_sha256 of its copy, not with the file bytes of one artifact. A pin evidence of kind sha256 in baseline.py compares file bytes, so it would not match. No check rule compares the pins with the live copies.",
+ "_prefix_note": "The record ID of a database carries the prefix DS., as in DS.DB.main. The element in the file keeps DB.main. ffbd holds DB.<name> records for its data blocks, and check.py T6 allows a record ID once in a change. Every other kind keeps its ID.",
+ "row": {
+  "n": null,
+  "id": "data-schema",
+  "skill": "prd:data-schema",
+  "artifact": "data-schema-v1-*.json",
+  "script": "skills/data-schema/scripts/data_schema.py",
+  "check_command": ["{python}", "{script}", "check", "--copy", "{copy}", "--report", "{report}"],
+  "drawing": true,
+  "inputs": ["built-inventory", "tooling", "dbml", "markdown", "drawing"]
+ },
+ "edges": [
+  {"from": "class-model", "to": "data-schema", "class": "pinned"},
+  {"from": "requirements", "to": "data-schema", "class": "pinned"},
+  {"from": "fmea", "to": "data-schema", "class": "pinned"},
+  {"from": "decision-network", "to": "data-schema", "class": "pinned"},
+  {"from": "form-function", "to": "data-schema", "class": "pinned"}
+ ],
+ "must_be_cited_by": {"class-model": {"by": "data-schema", "ids": "^CL\\.\\d+$"}},
+ "_must_be_cited_by_note": "Every class a change adds must be cited by a table of the data schema in the same change, or by a not_stored record.",
+ "merge_targets": [
+  {"artifact": "data-schema-v1-*.json", "pointer": "/databases", "ids": "^DS\\.DB\\.[a-z][a-z0-9_]*$", "strip_prefix": "DS."},
+  {"artifact": "data-schema-v1-*.json", "pointer": "/standard_rules", "ids": "^SR\\.[A-Za-z0-9]+$"},
+  {"artifact": "data-schema-v1-*.json", "pointer": "/key_aliases", "ids": "^KA\\.\\d+$"},
+  {"artifact": "data-schema-v1-*.json", "pointer": "/enums", "ids": "^EV\\.[a-z][a-z0-9_]*$"},
+  {"artifact": "data-schema-v1-*.json", "pointer": "/tables", "ids": "^TB\\.\\d+$"},
+  {"artifact": "data-schema-v1-*.json", "pointer": "/cross_store_links", "ids": "^XL\\.\\d+$"},
+  {"artifact": "data-schema-v1-*.json", "pointer": "/derived_links", "ids": "^DL\\.\\d+$"},
+  {"artifact": "data-schema-v1-*.json", "pointer": "/not_stored", "ids": "^NS\\.\\d+$"}
+ ]
+}

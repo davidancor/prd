@@ -1,0 +1,191 @@
+[
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/interfaces",
+  "ids": "^IF-\\d+$",
+  "_new": false,
+  "_record_id": "IF-<n>, the interface shape of the older chart. It lands under /interfaces, which the c1v rules R36, R37, R45 and R53 read. A chart with no /rows has these records judged by the module-7 rules, and they fail R01 for the hyphen.",
+  "_example": {
+   "id": "IF-05",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "DE.02"
+   ],
+   "body": {
+    "from": "F.1",
+    "to": "F.3",
+    "name": "Plan request",
+    "data": "A request for a plan",
+    "protocol": "http-json",
+    "criticality": "medium",
+    "endpoints_count": 1
+   }
+  }
+ },
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/external_interfaces",
+  "ids": "^EXT-\\d+$",
+  "_new": false,
+  "_record_id": "EXT-<n>. The body keeps the older fields and adds from, to and data, which R47 reads.",
+  "_example": {
+   "id": "EXT-02",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "DE.03"
+   ],
+   "body": {
+    "subsystem": "F.1",
+    "external_actor": "Supplier",
+    "direction": "inbound",
+    "name": "Stock feed",
+    "data": "A stock file",
+    "protocol": "sftp",
+    "from": "Supplier",
+    "to": "F.1"
+   }
+  }
+ },
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/rows",
+  "ids": "^IF\\.\\d{2,}$",
+  "_new": true,
+  "_record_id": "IF.<nn>, the row of the module 7 matrix schema, with two or more digits. The body is producer, consumer, payload_name, data_flow_ref, protocol, sync_style and criticality. The file must hold a /rows list.",
+  "_example": {
+   "id": "IF.05",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "DE.02"
+   ],
+   "body": {
+    "producer": "F.1",
+    "consumer": "F.3",
+    "payload_name": "Plan request",
+    "data_flow_ref": "DE.02",
+    "protocol": "http-json",
+    "sync_style": "sync",
+    "criticality": "medium"
+   }
+  }
+ },
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/subsystems",
+  "ids": "^SUB\\.",
+  "strip_prefix": "SUB.",
+  "_new": true,
+  "_record_id": "SUB.<subsystem id>, such as SUB.F.5. The element keeps the subsystem ID F.5. The prefix keeps the record apart from the ffbd record of the same function, because one ID has one home stage in a change.",
+  "_example": {
+   "id": "SUB.F.5",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "F.5"
+   ],
+   "body": {
+    "name": "Audit",
+    "description": "It audits each plan.",
+    "category": "platform"
+   }
+  }
+ },
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/system_flows",
+  "ids": "^SF-\\d+$",
+  "_new": true,
+  "_record_id": "SF-<n>. The body is name, path, hops and description.",
+  "_example": {
+   "id": "SF-2",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Plan to report",
+    "path": [
+     "F.2",
+     "F.3",
+     "F.4"
+    ],
+    "hops": [
+     "IF-02",
+     "IF-03"
+    ],
+    "description": "A plan is made and then reported."
+   }
+  }
+ },
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/control_loops",
+  "ids": "^CL-\\d+$",
+  "_new": true,
+  "_record_id": "CL-<n>. The body is name, path, hops and description. The path ends where it starts.",
+  "_example": {
+   "id": "CL-4",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Result retry",
+    "path": [
+     "F.2",
+     "F.3",
+     "F.4",
+     "F.2"
+    ],
+    "hops": [
+     "IF-02",
+     "IF-03",
+     "IF-04"
+    ],
+    "description": "A failed result is retried."
+   }
+  }
+ },
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/project",
+  "ids": "^PROJECT\\.(interface_type|qfd_target_endpoints)$",
+  "strip_prefix": "PROJECT.",
+  "value_key": "value",
+  "_new": true,
+  "_record_id": "PROJECT.interface_type or PROJECT.qfd_target_endpoints. The target is a map. The body holds the field value. Add a missing key, and revise a key the file has.",
+  "_example": {
+   "id": "PROJECT.qfd_target_endpoints",
+   "action": "revise",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "value": 10
+   }
+  }
+ },
+ {
+  "artifact": "n2-chart-*.json",
+  "pointer": "/functions_axis",
+  "ids": "^AXIS\\.F\\.",
+  "strip_prefix": "AXIS.",
+  "mode": "list_item",
+  "_new": true,
+  "_record_id": "AXIS.F.<n>, such as AXIS.F.5. The merge adds or retires the plain value F.5 in functions_axis, and the body is not stored. A change that adds a function to the axis adds the row that uses it.",
+  "_example": {
+   "id": "AXIS.F.5",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "F.5"
+   ],
+   "body": {
+    "why": "Function F.5 needs an interface row."
+   }
+  }
+ }
+]

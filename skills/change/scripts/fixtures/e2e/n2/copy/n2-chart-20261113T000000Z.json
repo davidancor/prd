@@ -1,0 +1,401 @@
+{
+  "_schema": "n2_chart.v1",
+  "project_id": "parcel",
+  "project_name": "Parcel service",
+  "synthesized_at": "2026-11-30T15:47:19.820878+00:00",
+  "inputs_hash": "e862652a9a2a18d127745dc8a589508dee3360c0cfa66e3d27fb3cbe608ad18d",
+  "source_hashes": {
+    "functions": "06e89c7520d88373f850eb5dde4b02433c97fc94da151fcce5f729ebd91653a6",
+    "flows": "c52068bdb553222c102d11fa15231b6009366aac910f510f128cc1c5b2b31fe4",
+    "ffbd": "9466fa0e98dd404bd70d3f18cc8add2dd9a00b47750c28ff1438736b9ef5020c",
+    "decomposition": "5af36ed09e5c793209215206ebcbf6248cfc2e68946f5c668cdabc45c0177e5c"
+  },
+  "schema_source_sha256": "1c88b0e40f2880e9d69bf12cfe2d78fd33cdc17a2fabd4abaeb9b2a6756e3fc2",
+  "generator_sha256": "30b2218c0969490952db3f2850e864776c532b14a478fead6d67cb99f8b78ad7",
+  "renderer_style_sha256": "4c010b58e881bede1ca4a2f9cbed15acd8081e1f0d3c92f876a7395094dff819",
+  "provenance": {
+    "ffbd_sha": "9466fa0e98dd404bd70d3f18cc8add2dd9a00b47750c28ff1438736b9ef5020c",
+    "data_flows_sha": "c52068bdb553222c102d11fa15231b6009366aac910f510f128cc1c5b2b31fe4",
+    "form_function_sha": null,
+    "qfd_sha": null,
+    "kb_context_hash": null,
+    "model": "deterministic PRD N2 builder",
+    "finish_reason": "complete",
+    "inputs": [
+      "Functional operational model only. QFD, transport and endpoint targets not supplied."
+    ]
+  },
+  "interface_type": "operational",
+  "subsystems": [
+    {
+      "id": "F.1",
+      "name": "Accept",
+      "description": "Accept functional group",
+      "category": "platform",
+      "implements": [
+        "F.1",
+        "F.1.1"
+      ]
+    },
+    {
+      "id": "F.2",
+      "name": "Dispatch",
+      "description": "Dispatch functional group",
+      "category": "platform",
+      "implements": [
+        "F.2",
+        "F.2.1"
+      ]
+    },
+    {
+      "id": "F.3",
+      "name": "Audit",
+      "description": "Audit functional group",
+      "category": "platform",
+      "implements": [
+        "F.3",
+        "F.3.1"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "IF-01",
+      "from": "F.1",
+      "to": "F.2",
+      "name": "Parcel DE.01",
+      "data": "Parcel DE.01",
+      "protocol": "Functional exchange. Transport not specified.",
+      "criticality": "high",
+      "criticality_basis": {
+        "status": "source_flow_maximum",
+        "source_flow_ids": [
+          "DE.01"
+        ]
+      },
+      "candidate_criticality_max": null,
+      "driven_by_ec": [],
+      "driven_by_function": [
+        "F.1.1",
+        "F.2.1"
+      ],
+      "source_flow_ids": [
+        "DE.01"
+      ],
+      "evidence_kind": "direct",
+      "direct": [
+        {
+          "id": "DE.01",
+          "name": "Parcel DE.01",
+          "from_function": "F.1.1",
+          "to_function": "F.2.1"
+        }
+      ],
+      "control": [
+        {
+          "from_function": "F.1.1",
+          "to_function": "F.2.1",
+          "arrow_ids": [
+            "A001",
+            "A002"
+          ],
+          "labels": [],
+          "level": "leaf",
+          "gate_conditions": [
+            "Label is valid"
+          ]
+        }
+      ],
+      "records": []
+    },
+    {
+      "id": "IF-02",
+      "from": "F.2",
+      "to": "F.1",
+      "name": "Parcel DE.02",
+      "data": "Parcel DE.02",
+      "protocol": "Functional exchange. Transport not specified.",
+      "criticality": "high",
+      "criticality_basis": {
+        "status": "source_flow_maximum",
+        "source_flow_ids": [
+          "DE.02"
+        ]
+      },
+      "candidate_criticality_max": null,
+      "driven_by_ec": [],
+      "driven_by_function": [
+        "F.1.1",
+        "F.2.1"
+      ],
+      "source_flow_ids": [
+        "DE.02"
+      ],
+      "evidence_kind": "direct",
+      "direct": [
+        {
+          "id": "DE.02",
+          "name": "Parcel DE.02",
+          "from_function": "F.2.1",
+          "to_function": "F.1.1"
+        }
+      ],
+      "control": [
+        {
+          "from_function": "F.2.1",
+          "to_function": "F.1.1",
+          "arrow_ids": [
+            "A003"
+          ],
+          "labels": [],
+          "level": "leaf",
+          "gate_conditions": []
+        }
+      ],
+      "records": []
+    }
+  ],
+  "external_interfaces": [
+    {
+      "id": "EXT-01",
+      "subsystem": "F.1",
+      "external_actor": "Sender",
+      "direction": "inbound",
+      "from": "Sender",
+      "to": "F.1",
+      "name": "Parcel DE.03",
+      "function": "F.1.1",
+      "decomposition_owner": "F.1.1",
+      "criticality": "high",
+      "payload_shape": null,
+      "data": "Parcel label",
+      "protocol": "Transport not specified.",
+      "source_flow_id": "DE.03",
+      "source_actor_id": "EXT.01"
+    }
+  ],
+  "system_flows": [
+    {
+      "id": "SF-1",
+      "name": "Ship",
+      "route": [
+        "F.1",
+        "F.2"
+      ],
+      "witness_arrows": [
+        "A001",
+        "A002"
+      ],
+      "hops": [
+        "IF-01"
+      ],
+      "function_walk": {
+        "status": "PASS",
+        "scope": "Structural function walk only. Guard feasibility and AND synchronization are not proved.",
+        "arrow_ids": [
+          "A001",
+          "A002"
+        ],
+        "nodes": [
+          "F.1.1",
+          "OR.1",
+          "F.2.1"
+        ],
+        "group_route": [
+          "F.1",
+          "F.2"
+        ],
+        "branches": [
+          {
+            "arrow": "A002",
+            "gate": "OR.1",
+            "branch": "",
+            "condition": "Label is valid"
+          }
+        ]
+      }
+    }
+  ],
+  "control_loops": [
+    {
+      "id": "CL-1",
+      "name": "Correct",
+      "route": [
+        "F.1",
+        "F.2",
+        "F.1"
+      ],
+      "witness_arrows": [
+        "A001",
+        "A002",
+        "A003"
+      ],
+      "hops": [
+        "IF-01",
+        "IF-02"
+      ],
+      "function_walk": {
+        "status": "PASS",
+        "scope": "Structural function walk only. Guard feasibility and AND synchronization are not proved.",
+        "arrow_ids": [
+          "A001",
+          "A002",
+          "A003"
+        ],
+        "nodes": [
+          "F.1.1",
+          "OR.1",
+          "F.2.1",
+          "F.1.1"
+        ],
+        "group_route": [
+          "F.1",
+          "F.2",
+          "F.1"
+        ],
+        "branches": [
+          {
+            "arrow": "A002",
+            "gate": "OR.1",
+            "branch": "",
+            "condition": "Label is valid"
+          }
+        ]
+      }
+    }
+  ],
+  "fan_counts": [
+    {
+      "id": "F.1",
+      "in": 1,
+      "out": 1,
+      "hub": true,
+      "including_candidates_in": 1,
+      "including_candidates_out": 1,
+      "including_candidates_hub": true
+    },
+    {
+      "id": "F.2",
+      "in": 1,
+      "out": 1,
+      "hub": true,
+      "including_candidates_in": 1,
+      "including_candidates_out": 1,
+      "including_candidates_hub": true
+    },
+    {
+      "id": "F.3",
+      "in": 0,
+      "out": 0,
+      "hub": false,
+      "including_candidates_in": 0,
+      "including_candidates_out": 0,
+      "including_candidates_hub": false
+    }
+  ],
+  "flow_ledger": [
+    {
+      "id": "DE.01",
+      "owner": "F.1.1",
+      "owner_role": "decomposition assignment, not necessarily the sender",
+      "classification": "cross_group_direct",
+      "source": "P.1",
+      "sink": "P.2",
+      "reads": [],
+      "writes": [],
+      "direct_cells": [
+        "IF-01"
+      ],
+      "candidate_cells": [],
+      "boundary_rows": []
+    },
+    {
+      "id": "DE.02",
+      "owner": "F.2.1",
+      "owner_role": "decomposition assignment, not necessarily the sender",
+      "classification": "cross_group_direct",
+      "source": "P.2",
+      "sink": "P.1",
+      "reads": [],
+      "writes": [],
+      "direct_cells": [
+        "IF-02"
+      ],
+      "candidate_cells": [],
+      "boundary_rows": []
+    },
+    {
+      "id": "DE.03",
+      "owner": "F.1.1",
+      "owner_role": "decomposition assignment, not necessarily the sender",
+      "classification": "external",
+      "source": "EXT.01",
+      "sink": "P.1",
+      "reads": [],
+      "writes": [],
+      "direct_cells": [],
+      "candidate_cells": [],
+      "boundary_rows": [
+        "EXT-01"
+      ]
+    }
+  ],
+  "arrow_ledger": [
+    {
+      "id": "A001",
+      "from": "F.1.1",
+      "to": "OR.1",
+      "kind": "trigger",
+      "classification": "gate_link",
+      "path_refs": [
+        [
+          "F.1.1",
+          "F.2.1"
+        ]
+      ],
+      "cells": [
+        "IF-01"
+      ],
+      "placement": "cell"
+    },
+    {
+      "id": "A002",
+      "from": "OR.1",
+      "to": "F.2.1",
+      "kind": "trigger",
+      "classification": "gate_link",
+      "path_refs": [
+        [
+          "F.1.1",
+          "F.2.1"
+        ]
+      ],
+      "cells": [
+        "IF-01"
+      ],
+      "placement": "cell"
+    },
+    {
+      "id": "A003",
+      "from": "F.2.1",
+      "to": "F.1.1",
+      "kind": "trigger",
+      "classification": "function_link",
+      "path_refs": [
+        [
+          "F.2.1",
+          "F.1.1"
+        ]
+      ],
+      "cells": [
+        "IF-02"
+      ],
+      "placement": "cell"
+    }
+  ],
+  "source_conflicts": [],
+  "rejected_record_matches": [],
+  "open_points": [],
+  "status": "data_checked",
+  "ready": false
+}

@@ -1,0 +1,9 @@
+{
+  "_schema": "prd.subsystem-map.v1",
+  "_note": "Made-up fixture for the interface-matrix tests. Each subsystem holds one N2 function group.",
+  "subsystems": [
+    {"id": "SS.1", "name": "Members", "groups": ["F.1"]},
+    {"id": "SS.2", "name": "Lending", "groups": ["F.2"]},
+    {"id": "SS.3", "name": "Repairs", "groups": ["F.3"]}
+  ]
+}

@@ -1,0 +1,399 @@
+{
+  "_schema": "module-5.phase-3-form-function-concept.v1",
+  "_output_path": "phase-3-form-function-concept-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 3,
+    "phase_slug": "phase-3-form-function-concept",
+    "phase_name": "Phase 3, form-function concept",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd form-function stage",
+    "revision": 0
+  },
+  "glossary_refs": [
+    {
+      "phase": "phase-1-form-inventory",
+      "artifact": "form-function-map-v1-20260110.json",
+      "relationship": "sourced_from"
+    }
+  ],
+  "form_function_maps": [
+    {
+      "map_id": "MAP.PR.1",
+      "process_id": "PR.1",
+      "instrument_form_ids": [
+        "FORM.1"
+      ],
+      "operand_id": "Parcel record",
+      "mapping_cardinality": "one_to_one_same_operand",
+      "pattern_statement": "One process uses one instrument on one operand.",
+      "structure_exception": "none"
+    },
+    {
+      "map_id": "MAP.PR.2",
+      "process_id": "PR.2",
+      "instrument_form_ids": [
+        "FORM.2"
+      ],
+      "operand_id": "Parcel record",
+      "mapping_cardinality": "one_to_one_same_operand",
+      "pattern_statement": "One process uses one instrument on one operand.",
+      "structure_exception": "none"
+    },
+    {
+      "map_id": "MAP.PR.3",
+      "process_id": "PR.3",
+      "instrument_form_ids": [
+        "FORM.3"
+      ],
+      "operand_id": "Parcel record",
+      "mapping_cardinality": "one_to_one_same_operand",
+      "pattern_statement": "One process uses one instrument on one operand.",
+      "structure_exception": "none"
+    },
+    {
+      "map_id": "MAP.PR.4",
+      "process_id": "PR.4",
+      "instrument_form_ids": [
+        "FORM.4"
+      ],
+      "operand_id": "Parcel record",
+      "mapping_cardinality": "one_to_one_same_operand",
+      "pattern_statement": "One process uses one instrument on one operand.",
+      "structure_exception": "none"
+    }
+  ],
+  "architecture_layers": {
+    "value_operands": [
+      "Parcel"
+    ],
+    "value_processes": [
+      "PR.4"
+    ],
+    "value_instruments": [
+      "FORM.4"
+    ],
+    "supporting_processes": [
+      [
+        "PR.3"
+      ]
+    ],
+    "supporting_instruments": [
+      [
+        "FORM.3"
+      ]
+    ]
+  },
+  "non_idealities": [
+    {
+      "kind": "moving",
+      "description": "The courier moves the parcel from the depot to the address.",
+      "added_operand_ids": [],
+      "added_process_ids": [],
+      "added_form_ids": []
+    }
+  ],
+  "interfaces": [
+    {
+      "interface_id": "IFC.1",
+      "passing_operand_id": "Parcel record",
+      "passing_process_id": "PR.2",
+      "self_instrument_id": "FORM.2",
+      "context_instrument_id": "EXT.1",
+      "interface_kind": "compatible"
+    }
+  ],
+  "operational_behavior": {
+    "operator": {
+      "kind": "active",
+      "role_description": "Depot worker and courier"
+    },
+    "sequence": [
+      "PR.1",
+      "PR.2",
+      "PR.3",
+      "PR.4"
+    ],
+    "parallel_threads": [],
+    "clock_time_critical": true,
+    "timing_constraints": [
+      "The delivery notice leaves within NOTICE_LEAD_MINUTES of route assignment."
+    ]
+  },
+  "full_dsm": {
+    "pp": {
+      "P1": {
+        "P2": "1"
+      }
+    },
+    "po": {},
+    "pf": {},
+    "op": {},
+    "oo": {
+      "O1": {
+        "O2": "1"
+      }
+    },
+    "of": {},
+    "fp": {},
+    "fo": {},
+    "ff": {
+      "F1": {
+        "F2": "1"
+      }
+    }
+  },
+  "full_dsm_block_derivations": [
+    {
+      "block_kind": "pp",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "po",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "pf",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "op",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "oo",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "of",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "fp",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "fo",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    },
+    {
+      "block_kind": "ff",
+      "derivation": {
+        "formula": "derived from Phase-2 po_array + Phase-1 formal_relationships + sub-phase A mapping",
+        "kb_source": "inline",
+        "inputs": {},
+        "result_kind": "matrix",
+        "result_matrix": [
+          [
+            "1"
+          ]
+        ],
+        "result_shape": [
+          1,
+          1
+        ],
+        "result_is_square": true,
+        "units": "cells",
+        "computed_value": 1,
+        "base_confidence": 0.7,
+        "confidence_modifiers": [],
+        "kb_section": "block matrix",
+        "validation_needed": true
+      }
+    }
+  ],
+  "dsm_projection_chain_derivation": {
+    "formula": "chain of pp po pf op oo of fp fo ff",
+    "kb_source": "inline",
+    "inputs": {},
+    "units": "none",
+    "computed_value": 9,
+    "base_confidence": 0.7,
+    "confidence_modifiers": []
+  },
+  "operand_interactions": [
+    {
+      "category": "information",
+      "sub_category": "signal",
+      "interaction": "data"
+    },
+    {
+      "category": "matter",
+      "sub_category": "mechanical",
+      "interaction": "force_momentum"
+    }
+  ],
+  "form_count_ratio": 0.55
+}

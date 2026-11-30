@@ -1,0 +1,15 @@
+{
+ "_about": "An operation that cites no interface of the matrix and names no reason. API.007 loses its interface cite.",
+ "_rule": "API.R32",
+ "_evidence": [
+  "API.007"
+ ],
+ "target": "stage",
+ "ops": [
+  {
+   "op": "replace",
+   "path": "/operations/6/trace/n2_interfaces",
+   "value": []
+  }
+ ]
+}

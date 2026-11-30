@@ -1,0 +1,577 @@
+{
+ "_schema": "prd.class-model.v1",
+ "produced_by": "skills/class-model/scripts/class_model.py build",
+ "produced_at": "20260110T090000Z",
+ "requested_by": "The parcel pilot team: a class model of the parcel, delivery, route and invoice records.",
+ "spec_sha256": "7dbda5efd4953c1d6a58d0954f371a9791e4c3946bc3033ca440ffe4ee3e4956",
+ "upstream": {
+  "data-flows": "f07c258d87e7eacabaaa4737daf98c735a8c9e31e5eec1123e31481e3f2b4171",
+  "decomposition": "0ba425a7156102a9b5ffb7af34e2938122576c3af67f47486358973558f054ac",
+  "ffbd": "fcde330c944d29329200c9c399b4a51c929d372847963e7641dba85548f0a593",
+  "use-cases": "da35e6aaf4b5f8ca080cec7079b80e5b39ed76e444a0749acd55ca17c8e1ccda",
+  "use-case-behavior": "faf87cff44f5884b1c982b8a51a275d14387f057ed3e5ed54d942f341bfd0922"
+ },
+ "built_inventory": null,
+ "domain_types": [
+  "Identifier",
+  "Text",
+  "Number",
+  "Timestamp",
+  "Binary"
+ ],
+ "ref_classes": {},
+ "classes": [
+  {
+   "id": "CL.01",
+   "name": "Sender",
+   "name_source": "record senders",
+   "definition": "A business that hands parcels to the depot and receives the invoice.",
+   "kind": "reference",
+   "identity": "One per business account.",
+   "lifecycle": "Created when the pilot signs the business. Never deleted in the pilot.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "senders"
+   ],
+   "use_cases": [
+    "uc01"
+   ],
+   "flows": {
+    "writes": [],
+    "reads": [
+     "DE.01"
+    ]
+   },
+   "functions": [],
+   "attributes": [],
+   "content_kinds": [],
+   "operations": [],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.02",
+   "name": "Parcel",
+   "name_source": "record parcels",
+   "definition": "One parcel that a sender hands over, with its delivery address.",
+   "kind": "entity",
+   "identity": "One per handover at the depot.",
+   "lifecycle": "Created at intake, labelled, sorted, then delivered or returned.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "parcels"
+   ],
+   "use_cases": [
+    "uc01",
+    "uc02"
+   ],
+   "flows": {
+    "writes": [
+     "DE.01"
+    ],
+    "reads": [
+     "DE.04",
+     "DE.07",
+     "DE.08"
+    ]
+   },
+   "functions": [
+    "C1.1"
+   ],
+   "attributes": [
+    {
+     "id": "AT.02.01",
+     "name": "address",
+     "domain_type": "Text",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.01"
+     ],
+     "pii_class": "direct",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.02.02",
+     "name": "weight_kg",
+     "domain_type": "Number",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.01"
+     ],
+     "pii_class": "direct",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.02.03",
+     "name": "label_requested",
+     "domain_type": "Text",
+     "multiplicity": "0..1",
+     "required": false,
+     "derived": false,
+     "de_ids": [
+      "DE.01"
+     ],
+     "pii_class": "direct",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [],
+   "operations": [
+    {
+     "id": "OP.02.01",
+     "name": "Accept the parcel",
+     "function": "C1.1",
+     "function_name": "Take the parcel and print its label",
+     "writes": [
+      "DE.01"
+     ],
+     "other_classes": [],
+     "reads": [],
+     "use_cases": [
+      "uc01"
+     ],
+     "precondition": "The sender has a business account.",
+     "postcondition": "The parcel has a printed label.",
+     "behavior": "UC01",
+     "estimate": []
+    }
+   ],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.03",
+   "name": "City address",
+   "name_source": "record city_addresses",
+   "definition": "One address of the city address register that the intake checks a delivery address against.",
+   "kind": "reference",
+   "identity": "One per register entry.",
+   "lifecycle": "Loaded from the city register. The pilot never writes it.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "city_addresses"
+   ],
+   "use_cases": [
+    "uc01"
+   ],
+   "flows": {
+    "writes": [],
+    "reads": [
+     "DE.04"
+    ]
+   },
+   "functions": [],
+   "attributes": [],
+   "content_kinds": [],
+   "operations": [],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.04",
+   "name": "Delivery",
+   "name_source": "record deliveries",
+   "definition": "The proof that a recipient took one parcel: signature, time and place.",
+   "kind": "event",
+   "identity": "One per delivered parcel.",
+   "lifecycle": "Written once when the recipient signs.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "deliveries"
+   ],
+   "use_cases": [
+    "uc02",
+    "uc03"
+   ],
+   "flows": {
+    "writes": [
+     "DE.03"
+    ],
+    "reads": [
+     "DE.06"
+    ]
+   },
+   "functions": [
+    "C3.2"
+   ],
+   "attributes": [
+    {
+     "id": "AT.04.01",
+     "name": "signature",
+     "domain_type": "Binary",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.03"
+     ],
+     "pii_class": "direct",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.04.02",
+     "name": "signed_at",
+     "domain_type": "Timestamp",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.03"
+     ],
+     "pii_class": "direct",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.04.03",
+     "name": "place",
+     "domain_type": "Text",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.03"
+     ],
+     "pii_class": "direct",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [],
+   "operations": [
+    {
+     "id": "OP.04.01",
+     "name": "Record the delivery",
+     "function": "C3.2",
+     "function_name": "Record proof of delivery",
+     "writes": [
+      "DE.03"
+     ],
+     "other_classes": [
+      {
+       "class": "CL.06",
+       "writes": [
+        "DE.06"
+       ]
+      }
+     ],
+     "reads": [
+      "DE.06"
+     ],
+     "use_cases": [
+      "uc02"
+     ],
+     "precondition": "The parcel is labelled and sorted.",
+     "postcondition": "The proof of delivery is stored.",
+     "behavior": "UC02",
+     "estimate": []
+    }
+   ],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.05",
+   "name": "Route",
+   "name_source": "record routes",
+   "definition": "The delivery route of one parcel and its stop order on that route.",
+   "kind": "entity",
+   "identity": "One per parcel and route.",
+   "lifecycle": "Written when the sorter assigns the parcel to a route.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "routes"
+   ],
+   "use_cases": [
+    "uc01",
+    "uc02"
+   ],
+   "flows": {
+    "writes": [
+     "DE.07"
+    ],
+    "reads": [
+     "DE.02"
+    ]
+   },
+   "functions": [
+    "C2.1"
+   ],
+   "attributes": [
+    {
+     "id": "AT.05.01",
+     "name": "route_id",
+     "domain_type": "Identifier",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.07"
+     ],
+     "pii_class": "indirect",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.05.02",
+     "name": "stop_order",
+     "domain_type": "Number",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.07"
+     ],
+     "pii_class": "indirect",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [],
+   "operations": [
+    {
+     "id": "OP.05.01",
+     "name": "Assign the route",
+     "function": "C2.1",
+     "function_name": "Route the parcel",
+     "writes": [
+      "DE.07"
+     ],
+     "other_classes": [],
+     "reads": [],
+     "use_cases": [
+      "uc01",
+      "uc02"
+     ],
+     "precondition": "The sender has a business account.",
+     "postcondition": "The parcel has a printed label.",
+     "behavior": "UC01",
+     "estimate": []
+    }
+   ],
+   "open_writer_flows": [],
+   "design_gap": null
+  },
+  {
+   "id": "CL.06",
+   "name": "Invoice",
+   "name_source": "record invoices",
+   "definition": "What the sender owes for the parcels that were delivered.",
+   "kind": "entity",
+   "identity": "One per delivered parcel line.",
+   "lifecycle": "Opened by the proof of delivery, sent to the sender in the monthly batch.",
+   "status": "proposed",
+   "built_tables": [],
+   "records": [
+    "invoices"
+   ],
+   "use_cases": [
+    "uc02",
+    "uc03"
+   ],
+   "flows": {
+    "writes": [
+     "DE.06"
+    ],
+    "reads": [
+     "DE.05"
+    ]
+   },
+   "functions": [
+    "C3.2"
+   ],
+   "attributes": [
+    {
+     "id": "AT.06.01",
+     "name": "delivered_at",
+     "domain_type": "Timestamp",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.06"
+     ],
+     "pii_class": "indirect",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    },
+    {
+     "id": "AT.06.02",
+     "name": "place",
+     "domain_type": "Text",
+     "multiplicity": "1",
+     "required": true,
+     "derived": false,
+     "de_ids": [
+      "DE.06"
+     ],
+     "pii_class": "indirect",
+     "built_column": null,
+     "rule": null,
+     "source": null,
+     "estimate": []
+    }
+   ],
+   "content_kinds": [],
+   "operations": [],
+   "open_writer_flows": [],
+   "design_gap": null
+  }
+ ],
+ "associations": [
+  {
+   "id": "AS.01",
+   "from": "CL.02",
+   "to": "CL.01",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "sender"
+   ],
+   "flows": [
+    "DE.01#sender_id"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "uc01"
+   ],
+   "source": null,
+   "distinct_reason": null
+  },
+  {
+   "id": "AS.02",
+   "from": "CL.04",
+   "to": "CL.02",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "parcel"
+   ],
+   "flows": [
+    "DE.03#parcel_id"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "uc02"
+   ],
+   "source": null,
+   "distinct_reason": null
+  },
+  {
+   "id": "AS.03",
+   "from": "CL.05",
+   "to": "CL.02",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "parcel"
+   ],
+   "flows": [
+    "DE.07#parcel_id"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "uc01",
+    "uc02"
+   ],
+   "source": null,
+   "distinct_reason": null
+  },
+  {
+   "id": "AS.04",
+   "from": "CL.06",
+   "to": "CL.02",
+   "from_mult": "*",
+   "to_mult": "1",
+   "kind": "association",
+   "roles": [
+    "parcel"
+   ],
+   "flows": [
+    "DE.06#parcel_id"
+   ],
+   "built_columns": [],
+   "use_cases": [
+    "uc02",
+    "uc03"
+   ],
+   "source": null,
+   "distinct_reason": null
+  }
+ ],
+ "enums": [],
+ "value_objects": [],
+ "vocabulary": [
+  {
+   "id": "WD.01",
+   "word": "Depot",
+   "meaning": "The one building where a parcel is taken in, sorted and handed to a route.",
+   "rejected_meanings": [
+    "Warehouse"
+   ],
+   "basis": "The trigger of the send-a-parcel use case.",
+   "use_cases": [
+    "UC01"
+   ],
+   "flows": []
+  }
+ ],
+ "naming_rules": [
+  {
+   "id": "NR.01",
+   "rule": "A weight attribute names its unit, as in weight_kg.",
+   "flows": [
+    "DE.01"
+   ],
+   "use_cases": [],
+   "built_columns": [],
+   "source": null,
+   "estimate": []
+  },
+  {
+   "id": "NR.02",
+   "rule": "An association role names the other end. It never ends in _ref or _id.",
+   "flows": [],
+   "use_cases": [],
+   "built_columns": [],
+   "source": null,
+   "estimate": [
+    "cite"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,226 @@
+{
+  "_schema": "module-5.phase-1-form-taxonomy.v1",
+  "_output_path": "phase-1-form-taxonomy-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 1,
+    "phase_slug": "phase-1-form-taxonomy",
+    "phase_name": "Phase 1, form taxonomy",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd form-function stage",
+    "revision": 0
+  },
+  "glossary_refs": [
+    {
+      "phase": "phase-1-form-inventory",
+      "artifact": "form-function-map-v1-20260110.json",
+      "relationship": "sourced_from"
+    }
+  ],
+  "form_entities": [
+    {
+      "object_id": "FORM.0",
+      "name": "Parcel service",
+      "decomposition_level": 0,
+      "parent_entity_id": null,
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "physical"
+        }
+      },
+      "formal_relationships": [],
+      "is_physical": true,
+      "decomposability": "discrete"
+    },
+    {
+      "object_id": "FORM.1",
+      "name": "Label printer station",
+      "decomposition_level": 1,
+      "parent_entity_id": "FORM.0",
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "physical"
+        }
+      },
+      "formal_relationships": [
+        {
+          "target_entity_id": "FORM.2",
+          "kind": "connection",
+          "label": "sends the address to the check",
+          "is_physical": false
+        },
+        {
+          "target_entity_id": "FORM.3",
+          "kind": "connection",
+          "label": "hands the labelled parcel to the belt",
+          "is_physical": false
+        }
+      ],
+      "is_physical": true,
+      "decomposability": "integral"
+    },
+    {
+      "object_id": "FORM.2",
+      "name": "Address checking service",
+      "decomposition_level": 1,
+      "parent_entity_id": "FORM.0",
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "logical"
+        }
+      },
+      "formal_relationships": [],
+      "is_physical": false,
+      "decomposability": "discrete"
+    },
+    {
+      "object_id": "FORM.3",
+      "name": "Sort belt with scanner",
+      "decomposition_level": 1,
+      "parent_entity_id": "FORM.0",
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "physical"
+        }
+      },
+      "formal_relationships": [
+        {
+          "target_entity_id": "FORM.4",
+          "kind": "connection",
+          "label": "gives the route to the handheld",
+          "is_physical": false
+        }
+      ],
+      "is_physical": true,
+      "decomposability": "discrete"
+    },
+    {
+      "object_id": "FORM.4",
+      "name": "Courier handheld app",
+      "decomposition_level": 1,
+      "parent_entity_id": "FORM.0",
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "logical"
+        }
+      },
+      "formal_relationships": [
+        {
+          "target_entity_id": "FORM.6",
+          "kind": "connection",
+          "label": "reads and writes the parcel record",
+          "is_physical": false
+        }
+      ],
+      "is_physical": false,
+      "decomposability": "discrete"
+    },
+    {
+      "object_id": "FORM.5",
+      "name": "Billing service",
+      "decomposition_level": 1,
+      "parent_entity_id": "FORM.0",
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "logical"
+        }
+      },
+      "formal_relationships": [
+        {
+          "target_entity_id": "FORM.6",
+          "kind": "connection",
+          "label": "reads the proof of delivery",
+          "is_physical": false
+        }
+      ],
+      "is_physical": false,
+      "decomposability": "discrete"
+    },
+    {
+      "object_id": "FORM.6",
+      "name": "Parcel database",
+      "decomposition_level": 1,
+      "parent_entity_id": "FORM.0",
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "logical"
+        }
+      },
+      "formal_relationships": [],
+      "is_physical": false,
+      "decomposability": "discrete"
+    },
+    {
+      "object_id": "FORM.1.1",
+      "name": "Print queue",
+      "decomposition_level": 2,
+      "parent_entity_id": "FORM.1",
+      "attributes": {
+        "size": {
+          "states": [
+            "small"
+          ],
+          "category": "logical"
+        }
+      },
+      "formal_relationships": [
+        {
+          "target_entity_id": "FORM.6",
+          "kind": "connection",
+          "label": "reads the parcel record",
+          "is_physical": false
+        }
+      ],
+      "is_physical": false,
+      "decomposability": "discrete"
+    }
+  ],
+  "interfaces": [
+    {
+      "interface_id": "IFC.1",
+      "boundary_side_entity_id": "FORM.2",
+      "external_entity_id": "EXT.1",
+      "formal_relationship_ref": "r1",
+      "description": "The service looks up each delivery address in the city address register."
+    }
+  ],
+  "accompanying_systems": [
+    {
+      "entity_id": "EXT.1",
+      "name": "City address register",
+      "role": "Holds the delivery addresses of the city"
+    }
+  ],
+  "use_context_entities": [
+    {
+      "entity_id": "CTX.1",
+      "name": "Depot",
+      "establishes": "place"
+    }
+  ]
+}

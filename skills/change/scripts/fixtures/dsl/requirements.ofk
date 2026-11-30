@@ -1,0 +1,9 @@
+flowchart down
+title: Functional requirements, 2 in 2 frames
+icons: off
+group g1 = "functional" [outline] {
+  g1n0 = "FR-1"
+}
+group g2 = "performance" [outline] {
+  g2n0 = "FR-2"
+}

@@ -1,0 +1,13 @@
+{
+ "_about": "A requirement with no test row and no disposition. The disposition of FR-2 is gone.",
+ "fails": "AS.R3",
+ "evidence": [
+  "FR-2"
+ ],
+ "edits": [
+  {
+   "op": "remove",
+   "pointer": "/dispositions/0"
+  }
+ ]
+}

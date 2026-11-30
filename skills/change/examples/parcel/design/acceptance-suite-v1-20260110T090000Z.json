@@ -1,0 +1,359 @@
+{
+ "_schema": "prd.acceptance-suite.v1",
+ "_about": "Written by hand for the Parcel example. One test row for each requirement, NFR and interface, or a disposition with its reason.",
+ "project": "Parcel service",
+ "test_rows": [
+  {
+   "id": "TR-1",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0001"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "An accepted parcel has a printed label.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-2",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0002"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A delivery address that is not in the city address register is refused at the counter.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-3",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0003"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "Each labelled parcel has a delivery route.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-4",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0004"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A parcel marked damaged is held and gets no route.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-5",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0005"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The recipient gets a delivery notice with a time window.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-6",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0006"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The signature, time and place of a delivery are stored.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-7",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0007"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The sender gets an invoice line for each delivered parcel.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-8",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-001"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The delivery notice is sent within 5 minutes of route assignment.",
+    "values": {
+     "notice_lead_minutes": {
+      "stage": "requirements",
+      "id": "PAR-004",
+      "value": 5
+     }
+    }
+   }
+  },
+  {
+   "id": "TR-9",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-002"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The proof of delivery is stored within 10 seconds of the signature.",
+    "values": {
+     "proof_store_seconds": {
+      "stage": "requirements",
+      "id": "PAR-005",
+      "value": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "TR-10",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-005"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A stored signature is deleted 90 days after the delivery.",
+    "values": {
+     "signature_retention_days": {
+      "stage": "requirements",
+      "id": "PAR-007",
+      "value": 90
+     }
+    }
+   }
+  },
+  {
+   "id": "TR-11",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-007"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A labelled parcel is visible to the sort belt within 30 seconds of its label print.",
+    "values": {
+     "sort_visible_seconds": {
+      "stage": "requirements",
+      "id": "PAR-009",
+      "value": 30
+     }
+    }
+   }
+  },
+  {
+   "id": "TR-12",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-008"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A routed parcel is listed on its courier's handheld within 2 minutes of route assignment.",
+    "values": {
+     "route_list_minutes": {
+      "stage": "requirements",
+      "id": "PAR-010",
+      "value": 2
+     }
+    }
+   }
+  },
+  {
+   "id": "TR-13",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-009"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The sender is told of a returned parcel within 24 hours of the return.",
+    "values": {
+     "return_notice_hours": {
+      "stage": "requirements",
+      "id": "PAR-011",
+      "value": 24
+     }
+    }
+   }
+  },
+  {
+   "id": "TR-14",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "IF-01"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A labelled parcel reaches Sort with the result of its address check.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-15",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "IF-03"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "A routed parcel reaches Deliver with its route and stop order.",
+    "values": {}
+   }
+  },
+  {
+   "id": "TR-16",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "IF-05"
+    }
+   ],
+   "level": "TL-3",
+   "pass_condition": {
+    "text": "The proof of delivery reaches Bill with its signature time and place.",
+    "values": {}
+   }
+  }
+ ],
+ "dispositions": [
+  {
+   "id": "TD-2",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-003"
+    }
+   ],
+   "reason": "Availability over the depot hours is measured in the pilot with the depot manager's log. No test row can state it before the pilot runs."
+  },
+  {
+   "id": "TD-3",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-004"
+    }
+   ],
+   "reason": "The load of one depot is proved by the load test of the pilot week. Gate TG-3 of the test strategy runs the levels that hold the capacity paths."
+  },
+  {
+   "id": "TD-4",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-006"
+    }
+   ],
+   "reason": "The share of invoice lines in error is measured on the first monthly invoice run. Flow TF-3 of the test strategy proves each line end to end."
+  },
+  {
+   "id": "TD-5",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "IF-02"
+    }
+   ],
+   "reason": "The rejected address returns to Accept inside the service. Flow TF-1 of the test strategy proves the refusal at the counter."
+  },
+  {
+   "id": "TD-6",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "IF-04"
+    }
+   ],
+   "reason": "A failed delivery returns to Sort inside the service. Flow TF-2 of the test strategy ends at the proof of delivery, and the re-route has no flow yet."
+  },
+  {
+   "id": "TD-7",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "EXT-01"
+    }
+   ],
+   "reason": "The sender hands the parcel over from outside the system. Flow TF-1 of the test strategy sends one parcel."
+  },
+  {
+   "id": "TD-8",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "EXT-02"
+    }
+   ],
+   "reason": "The delivery notice goes out to the recipient. Row TR-8 reads its send time."
+  },
+  {
+   "id": "TD-9",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "EXT-03"
+    }
+   ],
+   "reason": "The recipient signs on the courier handheld. Flow TF-2 of the test strategy takes one signature."
+  },
+  {
+   "id": "TD-10",
+   "cites": [
+    {
+     "stage": "interface-matrix",
+     "id": "EXT-04"
+    }
+   ],
+   "reason": "The invoice goes out to the sender. Flow TF-3 of the test strategy reads the invoice lines."
+  }
+ ]
+}

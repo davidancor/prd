@@ -1,0 +1,1230 @@
+{
+ "_schema": "prd.data-schema.v1",
+ "produced_by": "skills/data-schema/scripts/data_schema.py build",
+ "produced_at": "20261117T000000Z",
+ "requested_by": "The shop owner: the tables of the booking, repair and invoice records.",
+ "spec_sha256": "7659faf043d48d93446544ce6f38e8d7e6bf36262f5323cbf60fb3b8b5490f27",
+ "upstream": {
+  "class-model": "d4b94ff124183b271539fcca9e6b2bfcc59a1e4ef39773f3d9b659f5fe224f57",
+  "requirements": "4f861e74f93dd82399f52debe637a16eb6a38ff78a937cc4088c184f7de4e5c0",
+  "fmea": "f9dc05a38b594ebdb4e986684f8b0709febcf2cb503851af029c7202d8f5e6e4",
+  "decision-network": "541df8ebc970dd9430546853ce2904cc30aaf6628d907048b80735ff9a693755",
+  "form-function": "57826de349287d9f91b4cb656961b5b637d80102522a5693cee0b2092ac6eb25"
+ },
+ "built_inventory": {
+  "sha256": "facbb547024ea4e1db6f75104014584635ce8ab165c829a201e0a36c5574b90d",
+  "head": "0000000"
+ },
+ "tooling": {
+  "sha256": "49703e2a7731eb930a5f2f3de38bf816e4d44779c270d7f379b367fd056a4bf2"
+ },
+ "databases": [
+  {
+   "id": "DB.shop",
+   "name": "shop",
+   "engine": "postgres",
+   "personal_data": true,
+   "note": "The shop database: customers, bookings, repairs and invoices.",
+   "tooling": [
+    "TL-1"
+   ],
+   "decisions": [
+    "DN.01"
+   ],
+   "forms": [
+    "FR.01"
+   ],
+   "estimate": []
+  },
+  {
+   "id": "DB.notify",
+   "name": "notify",
+   "engine": "postgres",
+   "personal_data": false,
+   "note": "The database of the message sender. It holds no name and no email.",
+   "tooling": [
+    "TL-1"
+   ],
+   "decisions": [
+    "DN.01"
+   ],
+   "forms": [
+    "FR.02"
+   ],
+   "estimate": []
+  }
+ ],
+ "standard_rules": [
+  {
+   "id": "SR.01",
+   "name": "row id",
+   "rule": "A table with no natural key takes id bigint, made by the database. The primary key is (id).",
+   "role": null,
+   "requirements": [],
+   "decisions": [
+    "DN.01"
+   ],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": [],
+   "column": {
+    "name": "id",
+    "sql_type": "bigint",
+    "nullable": false,
+    "identity": true,
+    "applies": "key"
+   }
+  },
+  {
+   "id": "SR.02",
+   "name": "created time",
+   "rule": "Every table of a class carries created_at timestamptz not null default now(). A junction table carries its two keys only.",
+   "role": null,
+   "requirements": [],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [
+    "customers.created_at"
+   ],
+   "estimate": [],
+   "column": {
+    "name": "created_at",
+    "sql_type": "timestamptz",
+    "nullable": false,
+    "default": "now()",
+    "applies": "all"
+   }
+  },
+  {
+   "id": "SR.03",
+   "name": "changed time",
+   "rule": "A table whose rows change carries updated_at timestamptz not null default now().",
+   "role": null,
+   "requirements": [],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": [
+    "cite"
+   ],
+   "column": {
+    "name": "updated_at",
+    "sql_type": "timestamptz",
+    "nullable": false,
+    "default": "now()",
+    "applies": "changes"
+   }
+  },
+  {
+   "id": "SR.04",
+   "name": "one request, one row",
+   "rule": "A table that a command writes carries request_id text, unique. A repeated request writes no second row.",
+   "role": null,
+   "requirements": [
+    "FR-0003"
+   ],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [
+    "FM.002"
+   ],
+   "built": [],
+   "estimate": [],
+   "column": {
+    "name": "request_id",
+    "sql_type": "text",
+    "nullable": false,
+    "applies": "command"
+   },
+   "index": {
+    "columns": [
+     "request_id"
+    ],
+    "unique": true,
+    "applies": "command"
+   }
+  },
+  {
+   "id": "SR.05",
+   "name": "key column",
+   "rule": "A key column is the target table in the singular plus _id. A key to a natural key column keeps that column's name. The association role names it only when two keys of one table reach one target, or when a table points at itself.",
+   "role": "key_column",
+   "requirements": [],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": [
+    "cite"
+   ]
+  },
+  {
+   "id": "SR.06",
+   "name": "money unit",
+   "rule": "A money column ends in _minor and holds whole cents as bigint.",
+   "role": "money_unit",
+   "requirements": [],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [
+    "invoices.amount_minor"
+   ],
+   "estimate": []
+  },
+  {
+   "id": "SR.07",
+   "name": "key alias",
+   "rule": "A built column that already holds the key of an association keeps its built name. A key alias names it, with a reason.",
+   "role": "fk_alias",
+   "requirements": [],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [
+    "invoices.work_order_id"
+   ],
+   "estimate": []
+  },
+  {
+   "id": "SR.08",
+   "name": "keep restrict",
+   "rule": "Foreign keys use on delete restrict, so a parent delete never removes a booking, repair or invoice.",
+   "role": "on_delete",
+   "requirements": [
+    "NFR-001"
+   ],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": [],
+   "on_delete": "restrict"
+  },
+  {
+   "id": "SR.09",
+   "name": "key index",
+   "rule": "Every foreign key column set leads an index.",
+   "role": "fk_index",
+   "requirements": [
+    "NFR-002"
+   ],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [],
+   "estimate": []
+  },
+  {
+   "id": "SR.10",
+   "name": "built column kept",
+   "rule": "A built column with no class attribute stays as built. Its file and line are the cite.",
+   "role": "built_column",
+   "requirements": [],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [
+    "customers",
+    "invoices",
+    "messages"
+   ],
+   "estimate": []
+  },
+  {
+   "id": "SR.11",
+   "name": "list as text check",
+   "rule": "An enum is a text column with check (column in (...)), as the built invoices table does. No enum type.",
+   "role": "enum_check",
+   "requirements": [],
+   "decisions": [],
+   "forms": [],
+   "failure_modes": [],
+   "built": [
+    "invoices.state"
+   ],
+   "estimate": []
+  }
+ ],
+ "money_minor_suffix": "_minor",
+ "fk_alias": {
+  "invoices": {
+   "repair": "work_order_id"
+  }
+ },
+ "key_aliases": [
+  {
+   "id": "KA.01",
+   "table": "invoices",
+   "role": "repair",
+   "column": "work_order_id",
+   "association_ref": "AS.03",
+   "reason": "The built invoices table already holds the repair key in work_order_id, the shop's old word for a repair.",
+   "standard_rule": "SR.07"
+  }
+ ],
+ "enums": [
+  {
+   "id": "EV.invoice_state",
+   "enum_ref": "EN.invoice_state",
+   "values": [
+    "open",
+    "paid"
+   ],
+   "standard_rule": "SR.11"
+  },
+  {
+   "id": "EV.message_kind",
+   "enum_ref": "EN.message_kind",
+   "values": [
+    "booking_confirmation",
+    "payment_reminder",
+    "pickup_notice"
+   ],
+   "standard_rule": "SR.11"
+  }
+ ],
+ "tables": [
+  {
+   "id": "TB.01",
+   "name": "customers",
+   "db": "shop",
+   "class_refs": [
+    "CL.01"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "built",
+   "at": "db/0001_customers.sql:1",
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": false,
+   "columns": [
+    {
+     "id": "CO.01.01",
+     "name": "id",
+     "sql_type": "serial",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/0001_customers.sql:2"
+    },
+    {
+     "id": "CO.01.02",
+     "name": "name",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": "AT.01.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": [],
+     "at": "db/0001_customers.sql:3"
+    },
+    {
+     "id": "CO.01.03",
+     "name": "email",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": "AT.01.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "direct",
+     "estimate": [],
+     "at": "db/0001_customers.sql:4",
+     "unique": true
+    },
+    {
+     "id": "CO.01.04",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/0001_customers.sql:5"
+    },
+    {
+     "id": "CO.01.05",
+     "name": "updated_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "addition",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [],
+   "indexes": [
+    {
+     "id": "IX.01.01",
+     "name": "customers_email_key",
+     "columns": [
+      "email"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "DE.02"
+     ],
+     "status": "built",
+     "at": "db/0001_customers.sql:4",
+     "inline": true
+    }
+   ],
+   "retention": {
+    "rule": "Keep a customer while the customer has a booking or an unpaid invoice.",
+    "requirements": [
+     "FR-0002"
+    ],
+    "failure_modes": []
+   },
+   "personal_data": {
+    "handling": "Delete the name and the email on the customer's erasure request.",
+    "requirements": [
+     "FR-0002"
+    ],
+    "failure_modes": [
+     "FM.001"
+    ]
+   },
+   "estimate": []
+  },
+  {
+   "id": "TB.02",
+   "name": "bookings",
+   "db": "shop",
+   "class_refs": [
+    "CL.02"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": false,
+   "columns": [
+    {
+     "id": "CO.02.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.02.02",
+     "name": "bike_model",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.02.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": []
+    },
+    {
+     "id": "CO.02.03",
+     "name": "wanted_on",
+     "sql_type": "date",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.02.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": []
+    },
+    {
+     "id": "CO.02.04",
+     "name": "problem",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.02.03",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": []
+    },
+    {
+     "id": "CO.02.05",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.02.06",
+     "name": "updated_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.02.07",
+     "name": "request_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.04",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.02.08",
+     "name": "customer_id",
+     "sql_type": "integer",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": "AS.01",
+     "standard_rule": "SR.05",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [
+    {
+     "id": "FK.02.01",
+     "association_ref": "AS.01",
+     "columns": [
+      "customer_id"
+     ],
+     "references": {
+      "table": "customers",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.08",
+     "one_to_one": false,
+     "status": "proposed"
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.02.01",
+     "name": "bookings_request_id_key",
+     "columns": [
+      "request_id"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "FR-0003"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.04"
+    },
+    {
+     "id": "IX.02.02",
+     "name": "bookings_by_wanted_on",
+     "columns": [
+      "wanted_on"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "NFR-002"
+     ],
+     "status": "proposed",
+     "standard_rule": null,
+     "why": "The day list reads the bookings of one wanted date."
+    },
+    {
+     "id": "IX.02.03",
+     "name": "bookings_by_customer_id",
+     "columns": [
+      "customer_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.03"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.09"
+    }
+   ],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": null,
+   "estimate": [
+    "retention"
+   ]
+  },
+  {
+   "id": "TB.03",
+   "name": "repairs",
+   "db": "shop",
+   "class_refs": [
+    "CL.03"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "proposed",
+   "at": null,
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.03.01",
+     "name": "id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "identity": true
+    },
+    {
+     "id": "CO.03.02",
+     "name": "work_done",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.03.01",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": []
+    },
+    {
+     "id": "CO.03.03",
+     "name": "labour_minutes",
+     "sql_type": "integer",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": "AT.03.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": []
+    },
+    {
+     "id": "CO.03.04",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.03.05",
+     "name": "request_id",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.04",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    },
+    {
+     "id": "CO.03.06",
+     "name": "booking_id",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "proposed",
+     "attribute_ref": null,
+     "association_ref": "AS.02",
+     "standard_rule": "SR.05",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [
+    {
+     "id": "FK.03.01",
+     "association_ref": "AS.02",
+     "columns": [
+      "booking_id"
+     ],
+     "references": {
+      "table": "bookings",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.08",
+     "one_to_one": false,
+     "status": "proposed"
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.03.01",
+     "name": "repairs_request_id_key",
+     "columns": [
+      "request_id"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "FR-0003"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.04"
+    },
+    {
+     "id": "IX.03.02",
+     "name": "repairs_by_booking_id",
+     "columns": [
+      "booking_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.05"
+     ],
+     "status": "proposed",
+     "standard_rule": "SR.09"
+    }
+   ],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": null,
+   "estimate": [
+    "retention"
+   ]
+  },
+  {
+   "id": "TB.04",
+   "name": "invoices",
+   "db": "shop",
+   "class_refs": [
+    "CL.04"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "built",
+   "at": "db/0002_invoices.sql:1",
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": false,
+   "columns": [
+    {
+     "id": "CO.04.01",
+     "name": "id",
+     "sql_type": "serial",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/0002_invoices.sql:2"
+    },
+    {
+     "id": "CO.04.02",
+     "name": "number",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.10",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/0002_invoices.sql:3",
+     "unique": true
+    },
+    {
+     "id": "CO.04.03",
+     "name": "amount_minor",
+     "sql_type": "bigint",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": "AT.04.01",
+     "association_ref": null,
+     "standard_rule": "SR.06",
+     "pii_class": "none",
+     "estimate": [],
+     "at": "db/0002_invoices.sql:4"
+    },
+    {
+     "id": "CO.04.04",
+     "name": "state",
+     "sql_type": "text",
+     "nullable": false,
+     "default": "'open'",
+     "status": "built",
+     "attribute_ref": "AT.04.04",
+     "association_ref": null,
+     "standard_rule": "SR.11",
+     "pii_class": null,
+     "estimate": [
+      "pii_class"
+     ],
+     "at": "db/0002_invoices.sql:5",
+     "check": {
+      "values": [
+       "open",
+       "paid"
+      ],
+      "enum": "EV.invoice_state",
+      "at": "db/0002_invoices.sql:5"
+     }
+    },
+    {
+     "id": "CO.04.05",
+     "name": "work_order_id",
+     "sql_type": "bigint",
+     "nullable": true,
+     "default": null,
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": "AS.03",
+     "standard_rule": "SR.07",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/0002_invoices.sql:6"
+    },
+    {
+     "id": "CO.04.06",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/0002_invoices.sql:7"
+    },
+    {
+     "id": "CO.04.07",
+     "name": "currency",
+     "sql_type": "text",
+     "nullable": true,
+     "default": null,
+     "status": "addition",
+     "attribute_ref": "AT.04.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": [],
+     "backfill": "The class model says AT.04.02 is required. Built rows hold no value, so the column is added nullable. Add not null only after every row is backfilled."
+    },
+    {
+     "id": "CO.04.08",
+     "name": "issued_at",
+     "sql_type": "timestamptz",
+     "nullable": true,
+     "default": null,
+     "status": "addition",
+     "attribute_ref": "AT.04.03",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": [],
+     "backfill": "The class model says AT.04.03 is required. Built rows hold no value, so the column is added nullable. Add not null only after every row is backfilled."
+    },
+    {
+     "id": "CO.04.09",
+     "name": "updated_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "addition",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.03",
+     "pii_class": null,
+     "estimate": [],
+     "identity": false
+    }
+   ],
+   "checks": [
+    {
+     "id": "CK.04.01",
+     "expr": "amount_minor >= 0",
+     "status": "built",
+     "at": "db/0002_invoices.sql:8",
+     "standard_rule": null,
+     "attribute_refs": [],
+     "requirements": []
+    },
+    {
+     "id": "CK.04.02",
+     "expr": "length(number) between 1 and 20",
+     "status": "built",
+     "at": "db/0003_invoice_number.sql:1",
+     "standard_rule": null,
+     "attribute_refs": [],
+     "requirements": []
+    }
+   ],
+   "foreign_keys": [
+    {
+     "id": "FK.04.01",
+     "association_ref": "AS.03",
+     "columns": [
+      "work_order_id"
+     ],
+     "references": {
+      "table": "repairs",
+      "columns": [
+       "id"
+      ]
+     },
+     "on_delete": "restrict",
+     "on_delete_reason": "SR.08",
+     "one_to_one": false,
+     "status": "addition",
+     "needs_backfill": "repairs is a new empty table and invoices already holds rows. Before this key, insert one repairs row for each distinct (work_order_id) of invoices."
+    }
+   ],
+   "indexes": [
+    {
+     "id": "IX.04.01",
+     "name": "invoices_by_state",
+     "columns": [
+      "state"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.06"
+     ],
+     "status": "built",
+     "at": "db/0002_invoices.sql:10"
+    },
+    {
+     "id": "IX.04.02",
+     "name": "invoices_number_key",
+     "columns": [
+      "number"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "DE.06"
+     ],
+     "status": "built",
+     "at": "db/0002_invoices.sql:3",
+     "inline": true
+    },
+    {
+     "id": "IX.04.03",
+     "name": "invoices_by_work_order_id",
+     "columns": [
+      "work_order_id"
+     ],
+     "unique": false,
+     "where": null,
+     "serves": [
+      "DE.07"
+     ],
+     "status": "addition",
+     "standard_rule": "SR.09"
+    }
+   ],
+   "retention": {
+    "rule": "Keep each invoice for seven years.",
+    "requirements": [
+     "NFR-001"
+    ],
+    "failure_modes": []
+   },
+   "personal_data": null,
+   "estimate": []
+  },
+  {
+   "id": "TB.05",
+   "name": "messages",
+   "db": "notify",
+   "class_refs": [
+    "CL.05"
+   ],
+   "junction_of": [],
+   "serves": [],
+   "status": "built",
+   "at": "db/notify/0001_messages.sql:1",
+   "scoped": false,
+   "primary_key": [
+    "id"
+   ],
+   "discriminator": null,
+   "write_once": true,
+   "columns": [
+    {
+     "id": "CO.05.01",
+     "name": "id",
+     "sql_type": "serial",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.01",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/notify/0001_messages.sql:2"
+    },
+    {
+     "id": "CO.05.02",
+     "name": "kind",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": "AT.05.01",
+     "association_ref": null,
+     "standard_rule": "SR.11",
+     "pii_class": "none",
+     "estimate": [],
+     "at": "db/notify/0001_messages.sql:3",
+     "check": {
+      "values": [
+       "pickup_notice",
+       "payment_reminder",
+       "booking_confirmation"
+      ],
+      "enum": "EV.message_kind",
+      "at": "db/notify/0001_messages.sql:7"
+     }
+    },
+    {
+     "id": "CO.05.03",
+     "name": "sent_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": "AT.05.02",
+     "association_ref": null,
+     "standard_rule": null,
+     "pii_class": "none",
+     "estimate": [],
+     "at": "db/notify/0001_messages.sql:4"
+    },
+    {
+     "id": "CO.05.04",
+     "name": "provider_ref",
+     "sql_type": "text",
+     "nullable": false,
+     "default": null,
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.10",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/notify/0001_messages.sql:5"
+    },
+    {
+     "id": "CO.05.05",
+     "name": "created_at",
+     "sql_type": "timestamptz",
+     "nullable": false,
+     "default": "now()",
+     "status": "built",
+     "attribute_ref": null,
+     "association_ref": null,
+     "standard_rule": "SR.02",
+     "pii_class": null,
+     "estimate": [],
+     "at": "db/notify/0001_messages.sql:6"
+    },
+    {
+     "id": "CO.05.06",
+     "name": "customer_id",
+     "sql_type": "integer",
+     "nullable": true,
+     "default": null,
+     "status": "addition",
+     "attribute_ref": null,
+     "association_ref": "AS.04",
+     "standard_rule": "SR.05",
+     "pii_class": null,
+     "estimate": [],
+     "backfill": "The class model says AS.04 gives exactly one customers row. Built rows hold no value, so the column is added nullable. Add not null only after every row is backfilled."
+    },
+    {
+     "id": "CO.05.07",
+     "name": "booking_id",
+     "sql_type": "bigint",
+     "nullable": true,
+     "default": null,
+     "status": "addition",
+     "attribute_ref": null,
+     "association_ref": "AS.05",
+     "standard_rule": "SR.05",
+     "pii_class": null,
+     "estimate": []
+    }
+   ],
+   "checks": [],
+   "foreign_keys": [],
+   "indexes": [
+    {
+     "id": "IX.05.01",
+     "name": "messages_provider_ref",
+     "columns": [
+      "provider_ref"
+     ],
+     "unique": true,
+     "where": null,
+     "serves": [
+      "DE.09",
+      "DE.10",
+      "DE.12"
+     ],
+     "status": "built",
+     "at": "db/notify/0001_messages.sql:9"
+    }
+   ],
+   "retention": {
+    "rule": null,
+    "requirements": [],
+    "failure_modes": []
+   },
+   "personal_data": null,
+   "estimate": [
+    "retention"
+   ]
+  }
+ ],
+ "cross_store_links": [
+  {
+   "id": "XL.01",
+   "association_ref": "AS.04",
+   "table": "messages",
+   "database": "notify",
+   "columns": [
+    "customer_id"
+   ],
+   "references": {
+    "table": "customers",
+    "database": "shop",
+    "columns": [
+     "id"
+    ]
+   },
+   "replaced_by": "The message sender asks the shop API whether the customer exists before it stores a message.",
+   "estimate": []
+  },
+  {
+   "id": "XL.02",
+   "association_ref": "AS.05",
+   "table": "messages",
+   "database": "notify",
+   "columns": [
+    "booking_id"
+   ],
+   "references": {
+    "table": "bookings",
+    "database": "shop",
+    "columns": [
+     "id"
+    ]
+   },
+   "replaced_by": null,
+   "estimate": [
+    "replaced_by"
+   ]
+  }
+ ],
+ "derived_links": [],
+ "not_stored": [],
+ "_about": "Hand-made negative: bookings.created_at cites no attribute, association or standard rule."
+}

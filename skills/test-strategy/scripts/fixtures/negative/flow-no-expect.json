@@ -1,0 +1,13 @@
+{
+ "_about": "A flow with a command and no expected result.",
+ "fails": "TS.R4",
+ "evidence": [
+  "TF-2"
+ ],
+ "edits": [
+  {
+   "op": "remove",
+   "pointer": "/flows/1/expect"
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+  "_schema": "module-2.phase-0-ingest.v1",
+  "_output_path": "requirements-ingest-20260110.json",
+  "_phase_status": "complete",
+  "metadata": {
+    "phase_number": 0,
+    "phase_slug": "phase-0-ingest",
+    "phase_name": "Phase 0, ingest of the scope",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd requirements stage",
+    "revision": 0
+  },
+  "intake_summary": "A parcel delivery pilot in one city with one depot. About 300 parcels a day from 40 business senders. Each recipient gets a delivery notice and signs on delivery. Each sender gets an invoice.",
+  "carried_constants": [
+    {
+      "name": "PARCELS_PER_DAY",
+      "value": 300,
+      "unit": "parcels per day"
+    },
+    {
+      "name": "BUSINESS_SENDERS",
+      "value": 40,
+      "unit": "senders"
+    },
+    {
+      "name": "DEPOT_COUNT",
+      "value": 1,
+      "unit": "depots"
+    }
+  ]
+}

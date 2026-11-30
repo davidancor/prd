@@ -1,0 +1,507 @@
+[
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/engineering_characteristics/rows",
+  "id_key": "ec_id",
+  "ids": "^\\d+$",
+  "if_present": true,
+  "_new": true,
+  "_record_id": "<n>, a bare EC number. The record lands in the rows of the phase 2 artifact. The body is the EC row without ec_id.",
+  "_example": {
+   "id": "2",
+   "action": "revise",
+   "up": [
+    "CR-1",
+    "DN.02"
+   ],
+   "body": {
+    "name": "Measure number 2, revised",
+    "unit": "count",
+    "direction_of_change": "↓",
+    "derivation": {
+     "kind": "decision-node",
+     "decision_node_id": "DN.02",
+     "property_path": "/measurable_properties/0"
+    },
+    "importance": {
+     "positive": 0.25,
+     "negative": 0.125,
+     "total": 0.375
+    }
+   }
+  },
+  "_note": "if_present: the hoq.v1 place is written when the file has it, and the old target below it otherwise."
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/engineering_characteristics",
+  "id_key": "ec_id",
+  "ids": "^\\d+$",
+  "_new": false,
+  "_shape": "old",
+  "_record_id": "<n>, a bare EC number, in the older file shape. The EC list is /engineering_characteristics.",
+  "_example": {
+   "id": "11",
+   "action": "revise",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Rate-limit headroom",
+    "unit": "fraction",
+    "direction_of_change": "up",
+    "primary_pc_ids": [
+     "PC.05"
+    ],
+    "technical_difficulty": 3,
+    "estimated_cost": 2,
+    "estimate_state": "provisional ordinal engineering estimate"
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/engineering_characteristics/rows",
+  "id_key": "ec_id",
+  "ids": "^EC\\.\\d+$",
+  "strip_prefix": "EC.",
+  "if_present": true,
+  "_new": true,
+  "_record_id": "EC.<n>. The element ec_id is the integer n.",
+  "_example": {
+   "id": "EC.6",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "DN.06"
+   ],
+   "body": {
+    "name": "Measure number 6",
+    "unit": "count",
+    "direction_of_change": "↑",
+    "derivation": {
+     "kind": "decision-node",
+     "decision_node_id": "DN.06",
+     "property_path": "/measurable_properties/0"
+    },
+    "importance": {
+     "positive": 0.25,
+     "negative": 0.125,
+     "total": 0.375
+    }
+   }
+  },
+  "_note": "if_present: the hoq.v1 place is written when the file has it, and the old target below it otherwise."
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/engineering_characteristics",
+  "id_key": "ec_id",
+  "ids": "^EC\\.\\d+$",
+  "strip_prefix": "EC.",
+  "_new": false,
+  "_shape": "old",
+  "_record_id": "EC.<n>, in the older file shape.",
+  "_example": {
+   "id": "EC.27",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "DN.13"
+   ],
+   "body": {
+    "name": "Pickup point coverage",
+    "unit": "fraction",
+    "direction_of_change": "up",
+    "primary_pc_ids": [
+     "PC.03"
+    ],
+    "measurement": "Count the addresses within 1 km of a pickup point.",
+    "technical_difficulty": 2,
+    "estimated_cost": 2
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/customer_requirements/rows",
+  "id_key": "pc_id",
+  "ids": "^PC\\.\\d+$",
+  "if_present": true,
+  "_new": true,
+  "_record_id": "PC.<n>. The body is the PC row without pc_id. A change that adds a PC also carries BP.<PC>, REL, the revised weights and WGT.sum.",
+  "_example": {
+   "id": "PC.04",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "NFR.01"
+   ],
+   "body": {
+    "full_attribute": "The system shall keep goal 4 within its limit.",
+    "short_name": "Goal 4 limit",
+    "relative_importance": 0.2,
+    "direction_of_change": "↑",
+    "nfr_refs": [
+     "NFR.01"
+    ],
+    "derivation_note": "NFR.01 anchors this row, so the weight is 0.2."
+   }
+  },
+  "_note": "if_present: the hoq.v1 place is written when the file has it, and the old target below it otherwise."
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/performance_criteria",
+  "id_key": "pc_id",
+  "ids": "^PC\\.\\d+$",
+  "_new": false,
+  "_shape": "old",
+  "_record_id": "PC.<n>, in the older file shape. The PC list is /performance_criteria.",
+  "_example": {
+   "id": "PC.18",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "NFR-052"
+   ],
+   "body": {
+    "name": "Held parcels shown at the counter",
+    "nfr_refs": [
+     "NFR-052",
+     "NFR-053"
+    ],
+    "raw_importance": 4,
+    "weight_state": "proposed",
+    "weight_basis": "A missed pickup costs a second delivery.",
+    "direction_of_change": "up",
+    "criterion": "Each held parcel is in the pickup queue."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/interpretations",
+  "ids": "^INT-\\d+$",
+  "_new": false,
+  "_record_id": "INT-<n>. No hoq.v1 place holds it. No rule reads it.",
+  "_example": {
+   "id": "INT-06",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "source_ids": [
+     "PAR-001"
+    ],
+    "interpretation": "The adopted policy selects business days.",
+    "before": "Unresolved.",
+    "after": "Business days."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/relationship_matrix/nonzero_cells",
+  "ids": "^REL\\.",
+  "keys": [
+   "pc_id",
+   "ec_id"
+  ],
+  "_new": false,
+  "_record_id": "REL.<PC>.<EC>, such as REL.PC.04.EC.1. The element is the nonzero_cells record. hoq.v1 holds cells in rows[].cells, which no merge form writes.",
+  "_example": {
+   "id": "REL.PC.04.EC.1",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "PC.04"
+   ],
+   "body": {
+    "pc_id": "PC.04",
+    "ec_id": 1,
+    "value": 1,
+    "rationale": "The new goal depends on boundary checks."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/target_values/rows",
+  "id_key": "ec_id",
+  "ids": "^TGT\\.EC\\.\\d+$",
+  "strip_prefix": "TGT.EC.",
+  "_new": true,
+  "_record_id": "TGT.EC.<n>. One target row per EC, as hoq.v1 phase 5 holds it. The element ec_id is the integer n.",
+  "_example": {
+   "id": "TGT.EC.6",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "EC.6"
+   ],
+   "body": {
+    "unit": "count",
+    "target": 60,
+    "external_threshold": "—",
+    "technical_difficulty": 1,
+    "estimated_cost": 1,
+    "constant_ref": null,
+    "derivation_note": "Target 6 follows the decision."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/architecture_targets",
+  "ids": "^TGT\\.",
+  "keys": [
+   "decision_node_id",
+   "ec_id"
+  ],
+  "_new": false,
+  "_record_id": "TGT.<DN>.<EC>, such as TGT.DN.19.EC.28. Lands in a container of the older file shape that hoq.v1 has no place for, and no rule reads it. apply still judges the body with the target row rules.",
+  "_example": {
+   "id": "TGT.DN.19.EC.28",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "DN.19"
+   ],
+   "body": {
+    "decision_node_id": "DN.19",
+    "ec_id": 28,
+    "unit": "count",
+    "target": 1,
+    "external_threshold": "—",
+    "technical_difficulty": 1,
+    "estimated_cost": 1,
+    "constant_ref": null,
+    "derivation_note": "The decision node fixes the target."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/competitive_benchmarks/basement_competitors",
+  "id_key": "ec_id",
+  "ids": "^BASE\\.EC\\.\\d+$",
+  "strip_prefix": "BASE.EC.",
+  "_new": true,
+  "_record_id": "BASE.EC.<n>. The basement row of an EC. HOQ.R069 and HOQ.R070 count a new EC against the rows of phase 5 and phase 6.",
+  "_example": {
+   "id": "BASE.EC.6",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "EC.6"
+   ],
+   "body": {
+    "competitor_values": {
+     "C.1": "120 ms Est.",
+     "C.2": "N/A"
+    }
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/competitive_benchmarks/back_porch",
+  "id_key": "pc_id",
+  "ids": "^BP\\.PC\\.\\d+$",
+  "strip_prefix": "BP.",
+  "_new": true,
+  "_record_id": "BP.PC.<n>. The back porch row of a PC. HOQ.R084 and HOQ.R096 need every competitor to rate every PC, so a new PC needs this row.",
+  "_example": {
+   "id": "BP.PC.04",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "PC.04"
+   ],
+   "body": {
+    "a_low": 2,
+    "a_high": 4,
+    "a_target": 3,
+    "competitor_ratings": {
+     "C.1": 5,
+     "C.2": 2
+    },
+    "rationale": "Customers rate the new goal on the 1 to 5 scale."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/customer_requirements/weights_check",
+  "ids": "^WGT\\.(sum|passes|tolerance)$",
+  "strip_prefix": "WGT.",
+  "value_key": "value",
+  "_new": true,
+  "_record_id": "WGT.sum, WGT.passes or WGT.tolerance. Always action revise. The body holds value. A change that adds or revises a weight sets sum, as HOQ.R019 compares it with the computed sum.",
+  "_example": {
+   "id": "WGT.sum",
+   "action": "revise",
+   "up": [
+    "CR-1",
+    "PC.04"
+   ],
+   "body": {
+    "value": 1.0
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/relationship_matrix/stats",
+  "ids": "^MSTAT\\.(total_cells|nonzero_cells|sparsity_pct|meets_sparsity_threshold|rows_without_nonzero|cols_without_nonzero)$",
+  "strip_prefix": "MSTAT.",
+  "value_key": "value",
+  "_new": true,
+  "_record_id": "MSTAT.<stats field>. Always action revise. The body holds value. A change that adds a nonzero cell inside pc_order and ec_order sets nonzero_cells and sparsity_pct, as HOQ.R039 and HOQ.R040 compare them with the computed ones.",
+  "_example": {
+   "id": "MSTAT.nonzero_cells",
+   "action": "revise",
+   "up": [
+    "CR-1",
+    "REL.PC.04.EC.1"
+   ],
+   "body": {
+    "value": 7
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/relationship_matrix/ec_order",
+  "ids": "^ORDER\\.EC\\.\\d+$",
+  "strip_prefix": "ORDER.EC.",
+  "mode": "list_item",
+  "as": "int",
+  "_new": true,
+  "_record_id": "ORDER.EC.<n>. Adds the integer n to ec_order, or retires it. Add or retire only. The body of an add is free text.",
+  "_example": {
+   "id": "ORDER.EC.6",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "EC.6"
+   ],
+   "body": {
+    "why": "The new EC is a column of the matrix."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/relationship_matrix/pc_order",
+  "ids": "^ORDER\\.PC\\.\\d+$",
+  "strip_prefix": "ORDER.",
+  "mode": "list_item",
+  "_new": true,
+  "_record_id": "ORDER.PC.<n>. Adds the string PC.<n> to pc_order, or retires it. Add or retire only. A PC in pc_order needs a row in rows, as HOQ.R036 says.",
+  "_example": {
+   "id": "ORDER.PC.04",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "PC.04"
+   ],
+   "body": {
+    "why": "The new PC is a row of the matrix."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/relationship_matrix/rows",
+  "id_key": "pc_id",
+  "ids": "^ROW\\.PC\\.\\d+$",
+  "strip_prefix": "ROW.",
+  "_new": true,
+  "_record_id": "ROW.PC.<n>, such as ROW.PC.04. The element is a matrix row, pc_id from the ID. Add, revise or retire. The body is {\"cells\": {\"EC1\": v, ...}}, whole on a revise. A row in rows needs its PC in pc_order, as HOQ.R036 says, and a changed cell needs its REL record for the rationale.",
+  "_example": {
+   "id": "ROW.PC.04",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "PC.04"
+   ],
+   "body": {
+    "cells": {
+     "EC1": 1,
+     "EC2": 0,
+     "EC3": 0,
+     "EC4": 0,
+     "EC5": 0
+    }
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/roof_correlations/ec_axis",
+  "ids": "^RAXIS\\.EC\\.\\d+$",
+  "strip_prefix": "RAXIS.EC.",
+  "mode": "list_item",
+  "as": "int",
+  "_new": true,
+  "_record_id": "RAXIS.EC.<n>. Adds the integer n to the roof ec_axis, or retires it. Add or retire only. The ID differs from AXIS.F.<n> of the n2 stage. An EC need not be on ec_axis. If it is, HOQ.R053 and HOQ.R102 need the ROOF pair and RSTAT records.",
+  "_example": {
+   "id": "RAXIS.EC.6",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "EC.6"
+   ],
+   "body": {
+    "why": "The new EC is on the roof."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/roof_correlations/pairs",
+  "id_key": "pair_key",
+  "ids": "^ROOF\\.",
+  "strip_prefix": "ROOF.",
+  "_new": true,
+  "_record_id": "ROOF.EC<i>_EC<j>, such as ROOF.EC2_EC6. The element is a roof pair, pair_key from the ID. Add, revise or retire. The body is i, j, symbol, integer_value and rationale. apply takes only IDs of the form EC<i>_EC<j>.",
+  "_example": {
+   "id": "ROOF.EC2_EC6",
+   "action": "add",
+   "up": [
+    "CR-1",
+    "EC.6"
+   ],
+   "body": {
+    "i": 2,
+    "j": 6,
+    "symbol": "+",
+    "integer_value": 1,
+    "rationale": "The new measure shares work with measure 2."
+   }
+  }
+ },
+ {
+  "artifact": "house-of-quality-*.json",
+  "pointer": "/roof_correlations/stats",
+  "ids": "^RSTAT\\.",
+  "strip_prefix": "RSTAT.",
+  "value_key": "value",
+  "_new": true,
+  "_record_id": "RSTAT.<roof stats field>. Always action revise. The body holds value. The fields are total_lower_triangle_pairs, nonzero_pairs, nonzero_pct and tradeoffs_flagged_for_design_targets, as HOQ.R053 compares them with the computed ones.",
+  "_example": {
+   "id": "RSTAT.nonzero_pairs",
+   "action": "revise",
+   "up": [
+    "CR-1",
+    "ROOF.EC2_EC6"
+   ],
+   "body": {
+    "value": 2
+   }
+  }
+ }
+]

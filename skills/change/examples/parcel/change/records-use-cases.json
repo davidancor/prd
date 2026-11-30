@@ -1,0 +1,96 @@
+[
+  {
+    "id": "uc-04",
+    "action": "add",
+    "kind": "use_case",
+    "up": [
+      "CR-1"
+    ],
+    "body": {
+      "name": "Collect a parcel at a pickup point",
+      "description": "When nobody is home, the system diverts the parcel to the pickup point that the recipient chose. The recipient collects it there.",
+      "actor": "Recipient",
+      "trigger": "A delivery attempt fails because nobody is home.",
+      "outcome": "The recipient holds the parcel and the collection is recorded.",
+      "preconditions": [
+        "The recipient chose a pickup point.",
+        "One delivery attempt failed."
+      ],
+      "postconditions": [
+        "The collection record is stored.",
+        "The recipient holds the parcel."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "actor": "System",
+          "action": "diverts the parcel to the pickup point that the recipient chose",
+          "systemResponse": "hands the parcel to the pickup point"
+        },
+        {
+          "stepNumber": 2,
+          "actor": "Pickup point",
+          "action": "holds the parcel for the recipient"
+        },
+        {
+          "stepNumber": 3,
+          "actor": "Recipient",
+          "action": "collects the parcel at the pickup point"
+        },
+        {
+          "stepNumber": 4,
+          "actor": "Pickup point",
+          "action": "sends a collection record"
+        },
+        {
+          "stepNumber": 5,
+          "actor": "System",
+          "action": "stores the collection record"
+        }
+      ],
+      "alternativeFlows": [],
+      "acceptanceCriteria": [
+        "After one failed attempt, the parcel goes to the pickup point that the recipient chose.",
+        "A collection record exists for each collected parcel."
+      ],
+      "priority": "should",
+      "status": "draft",
+      "uc_id": "UC04",
+      "goal": "The recipient gets the parcel at a pickup point when nobody is home.",
+      "precondition": "The recipient chose a pickup point.",
+      "postcondition": "The collection record is stored.",
+      "source": "stakeholder_request",
+      "secondary_actors": [
+        "Pickup point"
+      ],
+      "includes": [],
+      "extends": [
+        "uc-02"
+      ],
+      "business_importance": 3,
+      "business_importance_rationale": "The owner asked for it, and it saves a second delivery attempt.",
+      "user_frequency": 2,
+      "user_frequency_rationale": "It happens only when nobody is home.",
+      "functional_uniqueness": 4,
+      "functional_uniqueness_rationale": "It is the only use case that involves a pickup point.",
+      "priority_score": 9,
+      "priority_math": {
+        "formula": "business importance + user frequency + functional uniqueness",
+        "inputs": {
+          "business_importance": 3,
+          "user_frequency": 2,
+          "functional_uniqueness": 4
+        },
+        "kb_source": "sum of three scores, each from 1 to 5"
+      },
+      "selected_for_first_pass": true
+    },
+    "canvas": {
+      "path": "change/parcel-change-CR-1-2026-01-12.openflow.json",
+      "page": "parcel-change-cr-1:page-1",
+      "frame": "dsl-tow72n",
+      "group_frame": "g-uc04",
+      "node": "uc-04"
+    }
+  }
+]

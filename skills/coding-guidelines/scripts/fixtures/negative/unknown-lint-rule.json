@@ -1,0 +1,15 @@
+{
+  "_about": "A linter rule whose rule_name is not in the supplied rule catalog. The c1v guidelines output had this defect: only 6 of 43 forbidden rows named a configured lint rule. The config is built again from the bad rule, so only the catalog rule fails.",
+  "fails": "CG.R3",
+  "evidence": ["CG-14"],
+  "edits": [
+    {"file": "coding-guidelines", "op": "append", "pointer": "/rules", "value": {
+      "id": "CG-14", "area": "naming", "text": "A folder name shall be kebab-case.",
+      "cites": [{"convention": "CV-1"}], "values": {},
+      "enforcement": {"kind": "linter", "tool": "biome", "rule_name": "style/useKebabCaseFolderNames", "config_path": "biome.json", "level": "error"},
+      "applies_to": ["**"], "exceptions": []
+    }},
+    {"file": "lint-config", "op": "set", "pointer": "/config/linter/rules/style/useKebabCaseFolderNames", "value": "error"},
+    {"file": "lint-config", "op": "set", "pointer": "/rule_ids/style~1useKebabCaseFolderNames", "value": ["CG-14"]}
+  ]
+}

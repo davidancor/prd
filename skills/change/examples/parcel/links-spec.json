@@ -1,0 +1,279 @@
+{
+ "_schema": "prd.change-links-spec.v1",
+ "project": "parcel",
+ "written_at": "20260110T090000Z",
+ "note": "Binding of the parcel service design to the prd stage graph. Every path is relative to this file. baseline.py verifies each sha256 pin against the live bytes. A link with no pin field is inferred, and its note names the field that records it, if any.",
+ "root": "change",
+ "stages": {
+  "context-diagram": [
+   {"path": "design/parcel-design-2026-01-10.openflow.json", "pages": ["parcel-design:page-1"], "note": "Page 1 of the design canvas holds the context diagram."}
+  ],
+  "use-cases": [
+   {"path": "design/parcel-design-2026-01-10.openflow.json", "pages": ["parcel-design:page-2", "parcel-design:page-3"], "note": "Page 2 holds the use case inventory, one frame per actor. Page 3 holds the use case diagram."}
+  ],
+  "data-flows": [
+   {"path": "design/data-flows-v1-2026-01-10.json"},
+   {"path": "design/data-flows-runtime-envelope-2026-01-10.json", "note": "The classification decisions of the flows. The merge target of CLS records."}
+  ],
+  "decomposition": [
+   {"path": "design/decomposition-plane-v1-2026-01-10.json"},
+   {"path": "design/decomposition-functions-v1-2026-01-10.json"}
+  ],
+  "ffbd": [
+   {"path": "design/ffbd-v1-2026-01-10.json"}
+  ],
+  "n2": [
+   {"path": "design/n2-spec-2026-01-10.json"},
+   {"path": "design/n2-chart-2026-01-10.json"}
+  ],
+  "use-case-behavior": [
+   {"path": "design/use-case-behaviors-2026-01-10.json"}
+  ],
+  "fmea": [
+   {"path": "design/fmea-spec-2026-01-10.json"}
+  ],
+  "requirements": [
+   {"path": "design/requirements-20260110.json"},
+   {"path": "design/constants-20260110.json"},
+   {"path": "design/budgets-20260110.json"},
+   {"path": "design/decisions-20260110.json"},
+   {"path": "design/requirements-ingest-20260110.json", "note": "Phase 0 ingest summary. The check finds it by its schema tag."},
+   {"path": "design/requirements-context-summary-20260110.json", "note": "System context summary. The check finds it by its schema tag."},
+   {"path": "design/requirements-handoff-packet-uc01-20260110.json", "note": "Phase 12 handoff packet of UC01. The check finds it by its schema tag."},
+   {"path": "design/requirements-handoff-20260110.json", "note": "FFBD handoff document. The check finds it by its schema tag."},
+   {"path": "design/requirements-needs-goals-20260110.json", "note": "Beneficiaries, needs and goals. The check finds it by its schema tag."}
+  ],
+  "form-function": [
+   {"path": "design/form-function-map-v1-20260110.json"},
+   {"path": "design/requirement-allocation-20260110.json"},
+   {"path": "design/phase-1-form-taxonomy-20260110.json", "note": "Phase 1 form taxonomy. The check finds it by its root keys."},
+   {"path": "design/phase-2-function-taxonomy-20260110.json", "note": "Phase 2 function taxonomy. The check finds it by its root keys."},
+   {"path": "design/phase-3-form-function-concept-20260110.json", "note": "Phase 3 form and function concept. The check finds it by its root keys."},
+   {"path": "design/phase-4-solution-neutral-concept-20260110.json", "note": "Phase 4 solution-neutral concept. The check finds it by its root keys."},
+   {"path": "design/phase-5-concept-expansion-20260110.json", "note": "Phase 5 concept expansion. The check finds it by its root keys."}
+  ],
+  "decision-network": [
+   {"path": "design/decision-network-20260110.json"},
+   {"path": "design/decision-dsm-20260110.json"},
+   {"path": "design/architecture-vectors-20260110.json", "note": "Side document of the decision network. The check finds it by its schema marker."},
+   {"path": "design/frontier-mining-20260110.json", "note": "Side document of the decision network. The check finds it by its schema marker."},
+   {"path": "design/tradespace-20260110.json", "note": "Side document of the decision network. The check finds it by its schema marker."},
+   {"path": "design/optimization-patterns-20260110.json", "note": "Side document of the decision network. The check finds it by its schema marker."}
+  ],
+  "decision-triage": [
+   {"path": "design/decision-triage-20260110.json"}
+  ],
+  "house-of-quality": [
+   {"path": "design/house-of-quality-20260110.json"}
+  ],
+  "class-model": [
+   {"path": "design/class-model-v1-2026-01-10.json"}
+  ],
+  "interface-matrix": [
+   {"path": "design/interface-specs-v1-20260110T090000Z.json"}
+  ],
+  "data-schema": [
+   {"path": "design/data-schema-v1-2026-01-10.json"}
+  ],
+  "api-design": [
+   {"path": "design/api-design-v1-20260110T090000Z.json"}
+  ],
+  "coding-guidelines": [
+   {"path": "design/coding-guidelines-v1-20260110T090000Z.json"},
+   {"path": "design/lint-config-biome-20260110T090000Z.json", "note": "The linter config that build writes from the rules of the coding guidelines file."}
+  ],
+  "test-strategy": [
+   {"path": "design/test-strategy-v1-20260110T090000Z.json"}
+  ],
+  "acceptance-suite": [
+   {"path": "design/acceptance-suite-v1-20260110T090000Z.json"}
+  ],
+  "architecture-handoff": [
+   {"path": "design/architecture-handoff-20260110.json"}
+  ],
+  "slice-plans": [
+   {"path": "design/slices/slice-1.md"},
+   {"path": "design/slices/slice-2.md"},
+   {"path": "design/slices/slice-3.md"}
+  ]
+ },
+ "links": [
+  {"from": "context-diagram", "to": "use-cases", "class": "inferred",
+   "note": "No file records this link. Both stages live on one canvas, and the use case frames name the externals of the context diagram as actors."},
+  {"from": "context-diagram", "to": "data-flows", "class": "inferred",
+   "note": "The data flows file names the canvas by its bare file name in _upstream_refs/context_diagram. It holds no hash."},
+  {"from": "context-diagram", "to": "ffbd", "class": "inferred",
+   "note": "The ffbd file names the canvas by its bare file name in _upstream_refs/context_diagram. It holds no hash."},
+  {"from": "data-flows", "to": "decomposition", "class": "inferred",
+   "note": "The decomposition functions file names the data flows file by its bare file name in upstream/data_flows. It holds no hash."},
+  {"from": "data-flows", "to": "ffbd", "class": "inferred",
+   "note": "The ffbd file names the data flows file by its bare file name in _upstream_refs/data_flows. It holds no hash."},
+  {"from": "decomposition", "to": "ffbd", "class": "inferred",
+   "note": "The ffbd file names no decomposition file. Its build input design/inputs/ffbd-spec-20260110.json names the plane in upstream/decomposition."},
+  {"from": "decomposition", "to": "n2", "class": "pinned", "evidence": [
+   {"artifact": "design/n2-spec-2026-01-10.json", "pointer": "/source_hashes/functions", "kind": "sha256"},
+   {"artifact": "design/n2-spec-2026-01-10.json", "pointer": "/source_hashes/decomposition", "kind": "sha256"},
+   {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/source_hashes/functions", "kind": "sha256"},
+   {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/source_hashes/decomposition", "kind": "sha256"}]},
+  {"from": "ffbd", "to": "n2", "class": "pinned", "evidence": [
+   {"artifact": "design/n2-spec-2026-01-10.json", "pointer": "/source_hashes/ffbd", "kind": "sha256"},
+   {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/source_hashes/ffbd", "kind": "sha256"},
+   {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/provenance/ffbd_sha", "kind": "sha256"}]},
+  {"from": "data-flows", "to": "n2", "class": "pinned", "evidence": [
+   {"artifact": "design/n2-spec-2026-01-10.json", "pointer": "/source_hashes/flows", "kind": "sha256"},
+   {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/source_hashes/flows", "kind": "sha256"},
+   {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/provenance/data_flows_sha", "kind": "sha256"}]},
+  {"from": "use-cases", "to": "use-case-behavior", "class": "inferred",
+   "note": "The behaviors file names no canvas and pins no hash. Its uc_id values UC01 to UC03 match the use cases drawn on the canvas."},
+  {"from": "n2", "to": "fmea", "class": "pinned", "evidence": [
+   {"artifact": "design/fmea-spec-2026-01-10.json", "pointer": "/source_hashes/n2", "kind": "sha256"}]},
+  {"from": "ffbd", "to": "fmea", "class": "pinned", "evidence": [
+   {"artifact": "design/fmea-spec-2026-01-10.json", "pointer": "/source_hashes/ffbd", "kind": "sha256"}]},
+  {"from": "data-flows", "to": "fmea", "class": "pinned", "evidence": [
+   {"artifact": "design/fmea-spec-2026-01-10.json", "pointer": "/source_hashes/flows", "kind": "sha256"}]},
+  {"from": "use-cases", "to": "requirements", "class": "pinned",
+   "note": "The pin holds the hash of the whole canvas file, which also holds the context diagram page.",
+   "evidence": [
+   {"artifact": "design/requirements-20260110.json", "pointer": "/metadata/sources/0/sha256", "kind": "sha256"}]},
+  {"from": "use-case-behavior", "to": "requirements", "class": "pinned", "evidence": [
+   {"artifact": "design/requirements-20260110.json", "pointer": "/metadata/sources/1/sha256", "kind": "sha256"}]},
+  {"from": "fmea", "to": "requirements", "class": "pinned", "evidence": [
+   {"artifact": "design/requirements-20260110.json", "pointer": "/metadata/sources/2/sha256", "kind": "sha256"}]},
+  {"from": "n2", "to": "requirements", "class": "pinned", "evidence": [
+   {"artifact": "design/requirements-20260110.json", "pointer": "/metadata/sources/3/sha256", "kind": "sha256"}]},
+  {"from": "data-flows", "to": "requirements", "class": "pinned", "evidence": [
+   {"artifact": "design/requirements-20260110.json", "pointer": "/metadata/sources/4/sha256", "kind": "sha256"}]},
+  {"from": "ffbd", "to": "form-function", "class": "inferred",
+   "note": "The form-function map names the ffbd file by its bare file name in _upstream_refs/ffbd. It holds no hash."},
+  {"from": "fmea", "to": "form-function", "class": "inferred",
+   "note": "The form-function map names the fmea spec by its bare file name in _upstream_refs/fmea_early. It holds no hash."},
+  {"from": "requirements", "to": "form-function", "class": "inferred",
+   "note": "The form-function map names the requirements and constants files by bare file name in _upstream_refs/nfrs and _upstream_refs/constants. It holds no hash."},
+  {"from": "requirements", "to": "decision-network", "class": "pinned", "evidence": [
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/0/sha256", "kind": "sha256"},
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/1/sha256", "kind": "sha256"},
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/2/sha256", "kind": "sha256"},
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/3/sha256", "kind": "sha256"}]},
+  {"from": "form-function", "to": "decision-network", "class": "pinned", "evidence": [
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/4/sha256", "kind": "sha256"},
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/5/sha256", "kind": "sha256"}]},
+  {"from": "n2", "to": "decision-network", "class": "pinned", "evidence": [
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/6/sha256", "kind": "sha256"}]},
+  {"from": "ffbd", "to": "decision-network", "class": "pinned", "evidence": [
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/7/sha256", "kind": "sha256"}]},
+  {"from": "data-flows", "to": "decision-network", "class": "pinned", "evidence": [
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/8/sha256", "kind": "sha256"}]},
+  {"from": "fmea", "to": "decision-network", "class": "pinned", "evidence": [
+   {"artifact": "design/decision-network-20260110.json", "pointer": "/sources/9/sha256", "kind": "sha256"}]},
+  {"from": "decision-network", "to": "decision-triage", "class": "pinned", "evidence": [
+   {"artifact": "design/decision-triage-20260110.json", "pointer": "/source_context/released_m4_sha256", "kind": "sha256"}]},
+  {"from": "decision-network", "to": "house-of-quality", "class": "pinned", "evidence": [
+   {"artifact": "design/house-of-quality-20260110.json", "pointer": "/upstream_release/sha256", "kind": "sha256"}]},
+  {"from": "decision-network", "to": "architecture-handoff", "class": "pinned", "evidence": [
+   {"artifact": "design/architecture-handoff-20260110.json", "pointer": "/upstream/decision_network/sha256", "kind": "sha256"}]},
+  {"from": "house-of-quality", "to": "architecture-handoff", "class": "pinned", "evidence": [
+   {"artifact": "design/architecture-handoff-20260110.json", "pointer": "/upstream/house_of_quality/sha256", "kind": "sha256"}]},
+  {"from": "decision-triage", "to": "architecture-handoff", "class": "pinned", "evidence": [
+   {"artifact": "design/architecture-handoff-20260110.json", "pointer": "/upstream/decision_triage/sha256", "kind": "sha256"}]},
+  {"from": "architecture-handoff", "to": "slice-plans", "class": "inferred",
+   "note": "Each slice plan links the handoff by a relative path. The markdown-link evidence of baseline.py matches only the absolute path of the handoff, so this link is inferred."},
+  {"from": "data-flows", "to": "class-model", "class": "inferred",
+   "note": "The class-model file pins the data-flows copy at /upstream/data-flows with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "decomposition", "to": "class-model", "class": "inferred",
+   "note": "The class-model file pins the decomposition copy at /upstream/decomposition with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "ffbd", "to": "class-model", "class": "inferred",
+   "note": "The class-model file pins the ffbd copy at /upstream/ffbd with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "use-cases", "to": "class-model", "class": "inferred",
+   "note": "The class-model file pins the use-cases copy at /upstream/use-cases with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "use-case-behavior", "to": "class-model", "class": "inferred",
+   "note": "The class-model file pins the use-case-behavior copy at /upstream/use-case-behavior with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "n2", "to": "interface-matrix", "class": "inferred",
+   "note": "The interface specs file pins the n2 copy in its upstream list with copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "form-function", "to": "interface-matrix", "class": "inferred",
+   "note": "The interface specs file pins the form-function copy in its upstream list with copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "data-flows", "to": "interface-matrix", "class": "inferred",
+   "note": "The interface specs file pins the data-flows copy in its upstream list with copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "requirements", "to": "interface-matrix", "class": "inferred",
+   "note": "The interface specs file pins the requirements copy in its upstream list with copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "decision-network", "to": "interface-matrix", "class": "inferred",
+   "note": "The interface specs file pins the decision-network copy in its upstream list with copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "class-model", "to": "data-schema", "class": "inferred",
+   "note": "The data-schema file pins the class-model copy at /upstream/class-model with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "requirements", "to": "data-schema", "class": "inferred",
+   "note": "The data-schema file pins the requirements copy at /upstream/requirements with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "fmea", "to": "data-schema", "class": "inferred",
+   "note": "The data-schema file pins the fmea copy at /upstream/fmea with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "decision-network", "to": "data-schema", "class": "inferred",
+   "note": "The data-schema file pins the decision-network copy at /upstream/decision-network with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "form-function", "to": "data-schema", "class": "inferred",
+   "note": "The data-schema file pins the form-function copy at /upstream/form-function with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "interface-matrix", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the interface-matrix copy at /upstream/interface-matrix with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "class-model", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the class-model copy at /upstream/class-model with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "use-cases", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the use-cases copy at /upstream/use-cases with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "data-flows", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the data-flows copy at /upstream/data-flows with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "decomposition", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the decomposition copy at /upstream/decomposition with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "n2", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the n2 copy at /upstream/n2 with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "fmea", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the fmea copy at /upstream/fmea with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "requirements", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the requirements copy at /upstream/requirements with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "decision-network", "to": "api-design", "class": "inferred",
+   "note": "The api-design file pins the decision-network copy at /upstream/decision-network with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "requirements", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite requirements records by stage and ID, such as FR-0002, NFR-002, PAR-005."},
+  {"from": "fmea", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite fmea records by stage and ID, such as FM.02, FM.06, FM.07."},
+  {"from": "decision-network", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite decision-network records by stage and ID, such as DN.04."},
+  {"from": "data-flows", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite data-flows records by stage and ID, such as DE.04, DE.03."},
+  {"from": "form-function", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite form-function records by stage and ID, such as FR.02, FR.04, FR.05."},
+  {"from": "n2", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite n2 records by stage and ID, such as IF-01."},
+  {"from": "coding-guidelines", "to": "architecture-handoff", "class": "inferred",
+   "note": "The handoff file holds no pin and no cite of the coding-guidelines file. The edge makes the handoff stale when the coding-guidelines stage changes."},
+  {"from": "class-model", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite class-model records by stage and ID, such as /naming_rules/0."},
+  {"from": "data-schema", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite data-schema records by stage and ID, such as SR.01, SR.03."},
+  {"from": "api-design", "to": "coding-guidelines", "class": "inferred",
+   "note": "The coding-guidelines file holds no pin. Its records cite api-design records by stage and ID, such as ERR.01, /errors, /max_static_depth."},
+  {"from": "requirements", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin. Its records cite requirements records by stage and ID, such as BUD-002, NFR-002, BUD-001."},
+  {"from": "use-cases", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin and cites no use-cases record. The check of test-strategy reads the use-cases copy."},
+  {"from": "fmea", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin and cites no fmea record. The check of test-strategy reads the fmea copy."},
+  {"from": "decision-network", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin. Its records cite decision-network records by stage and ID, such as DN.04."},
+  {"from": "n2", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin and cites no n2 record. The check of test-strategy reads the n2 copy."},
+  {"from": "test-strategy", "to": "architecture-handoff", "class": "inferred",
+   "note": "The handoff file holds no pin and no cite of the test-strategy file. The edge makes the handoff stale when the test-strategy stage changes."},
+  {"from": "interface-matrix", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin. Its records cite interface-matrix records by stage and ID, such as IF-05."},
+  {"from": "coding-guidelines", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin. Its records cite coding-guidelines records by stage and ID, such as CG-1, CG-2, CG-3."},
+  {"from": "api-design", "to": "test-strategy", "class": "inferred",
+   "note": "The test-strategy file holds no pin. Its records cite api-design records by stage and ID, such as API.001."},
+  {"from": "requirements", "to": "acceptance-suite", "class": "inferred",
+   "note": "The acceptance-suite file holds no pin. Its records cite requirements records by stage and ID, such as FR-0001, FR-0002, FR-0003."},
+  {"from": "n2", "to": "acceptance-suite", "class": "inferred",
+   "note": "The acceptance-suite file holds no pin and cites no n2 record. The check of acceptance-suite reads the n2 copy."},
+  {"from": "test-strategy", "to": "acceptance-suite", "class": "inferred",
+   "note": "The acceptance-suite file holds no pin. Each test row names a level of the test-strategy file in its level field, such as TL-3."},
+  {"from": "acceptance-suite", "to": "architecture-handoff", "class": "inferred",
+   "note": "The handoff file holds no pin and no cite of the acceptance-suite file. The edge makes the handoff stale when the acceptance-suite stage changes."},
+  {"from": "interface-matrix", "to": "acceptance-suite", "class": "inferred",
+   "note": "The acceptance-suite file holds no pin. Its records cite interface-matrix records by stage and ID, such as IF-01, IF-03, IF-05."},
+  {"from": "api-design", "to": "acceptance-suite", "class": "inferred",
+   "note": "The acceptance-suite file holds no pin and cites no api-design record. The check of acceptance-suite reads the api-design copy."}
+ ]
+}

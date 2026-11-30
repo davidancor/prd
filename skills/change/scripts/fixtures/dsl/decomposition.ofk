@@ -1,0 +1,24 @@
+%% ofk 1
+flowchart right
+title: Parcel shop decomposition
+icons: off
+
+group c1 = "C1 Take the order" [outline] {
+  c1-1 = "C1.1 Receive an order" [rect]
+  c1-2 = "C1.2 Check the stock" [rect]
+}
+group c2 = "C2 Ship the order" [outline] {
+  c2-1 = "C2.1 Pack the parcel" [rect]
+  c2-2 = "C2.2 Send the parcel" [rect]
+}
+group c3 = "C3 Bill the order" [outline] {
+  c3-1 = "C3.1 Issue the invoice" [rect]
+}
+group c4 = "C4 Support the buyer" [outline] {
+  c4-1 = "C4.1 Answer a question" [rect]
+}
+group c5 = "C5 Report on sales" [outline] {
+  c5-1 = "C5.1 Total the sales" [rect]
+}
+c1-2 -> c2-1 : "DE.02"
+c1-2 -> c2-1 : "DE.08"

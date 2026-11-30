@@ -1,0 +1,61 @@
+{
+  "_schema": "prd.decomposition-functions.v1",
+  "system_name": "Parcel service",
+  "cut_approved": true,
+  "cut_approval_quote": "Use these four groups.",
+  "groups": [
+    {
+      "id": "F.1",
+      "name": "Accept"
+    },
+    {
+      "id": "F.2",
+      "name": "Sort"
+    },
+    {
+      "id": "F.3",
+      "name": "Deliver"
+    },
+    {
+      "id": "F.4",
+      "name": "Bill"
+    }
+  ],
+  "functions": [
+    {
+      "id": "F.1.1",
+      "name": "Take the parcel and print its label",
+      "group": "F.1"
+    },
+    {
+      "id": "F.1.2",
+      "name": "Check the address",
+      "group": "F.1"
+    },
+    {
+      "id": "F.2.1",
+      "name": "Route the parcel",
+      "group": "F.2"
+    },
+    {
+      "id": "F.2.2",
+      "name": "Hold a damaged parcel",
+      "group": "F.2"
+    },
+    {
+      "id": "F.3.1",
+      "name": "Deliver the parcel",
+      "group": "F.3"
+    },
+    {
+      "id": "F.3.2",
+      "name": "Record proof of delivery",
+      "group": "F.3"
+    },
+    {
+      "id": "F.4.1",
+      "name": "Invoice the sender",
+      "group": "F.4"
+    }
+  ]
+}

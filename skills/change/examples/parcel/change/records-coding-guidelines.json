@@ -1,0 +1,51 @@
+[
+ {
+  "id": "CGD-5",
+  "action": "add",
+  "kind": "disposition",
+  "up": [
+   "NFR-010",
+   "NFR-011"
+  ],
+  "body": {
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-010"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-011"
+    }
+   ],
+   "reason": "A time target between two events of the running service, the hold request and the collection record. It is a test of the running service in the test strategy, not a rule for the code."
+  }
+ },
+ {
+  "id": "CGD-6",
+  "action": "add",
+  "kind": "disposition",
+  "up": [
+   "FM.17",
+   "FM.18",
+   "FM.19"
+  ],
+  "body": {
+   "cites": [
+    {
+     "stage": "fmea",
+     "id": "FM.17"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.18"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.19"
+    }
+   ],
+   "reason": "A failure at the pickup point: the wrong point, the wrong collect-by date or the wrong person. The slice 2 controls and tests prevent it, not a rule for the code."
+  }
+ }
+]

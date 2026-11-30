@@ -1,0 +1,7 @@
+{
+  "_note": "Made-up fixture for the interface-matrix tests.",
+  "budgets": [
+    {"id": "BUD-001", "name": "LATENCY", "requirement_ids": ["NFR-001"], "parameter_names": ["LATENCY_TARGET_MS"], "value": null},
+    {"id": "BUD-002", "name": "AVAILABILITY", "requirement_ids": ["NFR-002"], "parameter_names": ["AVAILABILITY_TARGET_RATIO"], "value": null}
+  ]
+}

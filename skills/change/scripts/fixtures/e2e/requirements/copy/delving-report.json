@@ -1,0 +1,1 @@
+{"_schema": "delving_report.v1", "contractor_test_gaps": [{"original_scenario": "s", "gap": "g", "new_requirements": ["UC01.R02"]}], "lens_gaps": [], "category_gaps": [], "new_requirements_added": [], "new_constants_needed": [], "ucbd_updates_needed": []}

@@ -1,0 +1,7 @@
+{
+ "_about": "Hand-made fixture for the made-up bike repair shop.",
+ "forms": [
+  {"id": "FR.01", "name": "Shop database", "kind": "store"},
+  {"id": "FR.02", "name": "Message sender", "kind": "service"}
+ ]
+}

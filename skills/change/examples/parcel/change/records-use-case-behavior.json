@@ -1,0 +1,70 @@
+[
+  {
+    "id": "UC04",
+    "action": "add",
+    "kind": "use_case_behavior",
+    "up": [
+      "uc-04"
+    ],
+    "body": {
+      "uc_name": "Collect a parcel at a pickup point",
+      "actor": "Recipient",
+      "trigger": "A delivery attempt fails because nobody is home.",
+      "priority": "should",
+      "actor_goal": "The recipient gets the parcel at a pickup point when nobody is home.",
+      "preconditions": [
+        {
+          "clause": "The recipient chose a pickup point.",
+          "source": "CR-1"
+        },
+        {
+          "clause": "One delivery attempt failed.",
+          "source": "CR-1"
+        }
+      ],
+      "postconditions": [
+        {
+          "clause": "The collection record is stored.",
+          "source": "CR-1"
+        },
+        {
+          "clause": "The recipient holds the parcel.",
+          "source": "CR-1"
+        }
+      ],
+      "exit_criteria": [
+        "A collection record exists for the parcel."
+      ],
+      "steps": [
+        {
+          "step_number": 1,
+          "actor": "system",
+          "action": "The system shall divert the parcel to the pickup point that the recipient chose."
+        },
+        {
+          "step_number": 2,
+          "actor": "system",
+          "action": "The system shall hand the parcel to the pickup point."
+        },
+        {
+          "step_number": 3,
+          "actor": "external",
+          "action": "The pickup point holds the parcel for the recipient."
+        },
+        {
+          "step_number": 4,
+          "actor": "actor",
+          "action": "Collects the parcel at the pickup point."
+        },
+        {
+          "step_number": 5,
+          "actor": "system",
+          "action": "The system shall store the collection record that the pickup point sends."
+        }
+      ],
+      "notes": [
+        "1. This behavior starts after one failed delivery attempt."
+      ]
+    }
+  }
+]

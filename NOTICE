@@ -1,0 +1,13 @@
+Third-party notices
+
+OpenAPI 3.1 JSON Schema
+Copyright The Linux Foundation.
+
+This product includes an unmodified OpenAPI 3.1 JSON Schema from the OpenAPI Initiative.
+Bundled file: skills/api-design/references/oas-3.1-schema-2022-10-07.json
+Source: https://spec.openapis.org/oas/3.1/schema/2022-10-07
+
+Licensed under the Apache License, Version 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+
+The upstream license and copyright notices apply to this schema.

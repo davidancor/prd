@@ -1,0 +1,54 @@
+[
+ {
+  "id": "EX.07",
+  "action": "add",
+  "kind": "exclusion",
+  "up": [
+   "DE.20"
+  ],
+  "body": {
+   "flow": "DE.20",
+   "class": "outside",
+   "reason": "P.3 to EXT.03 does not pass parcel-api."
+  }
+ },
+ {
+  "id": "EX.08",
+  "action": "add",
+  "kind": "exclusion",
+  "up": [
+   "DE.21"
+  ],
+  "body": {
+   "flow": "DE.21",
+   "class": "outside",
+   "reason": "EXT.03 to P.3 does not pass parcel-api."
+  }
+ },
+ {
+  "id": "NA.08",
+  "action": "add",
+  "kind": "non_api_interface",
+  "up": [
+   "IM.EXT-05"
+  ],
+  "body": {
+   "interface": "EXT-05",
+   "transport": "The hold request to the pickup point, sent by Deliver.",
+   "reason": "Deliver sends the parcel for pickup. The flow does not touch P.1."
+  }
+ },
+ {
+  "id": "NA.09",
+  "action": "add",
+  "kind": "non_api_interface",
+  "up": [
+   "IM.EXT-06"
+  ],
+  "body": {
+   "interface": "EXT-06",
+   "transport": "The collection record from the pickup point, read by Deliver.",
+   "reason": "The pickup point reports the collection to Deliver. The flow does not touch P.1."
+  }
+ }
+]

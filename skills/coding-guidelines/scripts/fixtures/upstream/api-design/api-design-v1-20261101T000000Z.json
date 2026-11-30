@@ -1,0 +1,16 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "paths": {
+    "_rule": "Every route is /v2/<resource>. A supplier system posts to /v2/hooks/<source>.",
+    "hook_prefix": "/v2/hooks"
+  },
+  "resource_names": {
+    "RS.01": "stock-items",
+    "RS.02": "suppliers"
+  },
+  "errors": [
+    {"id": "ERR.01", "http_status": 400, "code": "bad_input"},
+    {"id": "ERR.02", "http_status": 409, "code": "stock_conflict"}
+  ],
+  "max_static_depth": 2
+}

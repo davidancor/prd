@@ -1,0 +1,211 @@
+[
+ {
+  "artifact": "fmea-spec-*.json",
+  "pointer": "/rows",
+  "ids": "^FM\\.\\d+$",
+  "_new": false,
+  "_record_id": "FM.<n>, such as FM.90. A row of the early register. Today's target, kept.",
+  "_example": {
+   "id": "FM.90",
+   "action": "add",
+   "kind": "failure_mode",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "target": {
+     "kind": "function",
+     "ref": "F.1.1"
+    },
+    "failure_mode": "The label printer is offered a parcel with no address.",
+    "potential_cause": "The address check is skipped when the order comes from the depot terminal.",
+    "local_effect": "Print receives an order with an empty address block.",
+    "potential_effect": "A parcel leaves with a blank label and the sender pays for a second shipment.",
+    "detection_method": "Count labels with an empty address block in the day's print log.",
+    "cause_source": "Method",
+    "mmmme": "Method",
+    "failure_effects": [
+     "Print receives an order with an empty address block.",
+     "A parcel leaves with a blank label and the sender pays for a second shipment."
+    ],
+    "candidate_mitigation": [
+     {
+      "summary": "Refuse the print when the address block is empty."
+     }
+    ],
+    "severity": 3,
+    "likelihood": 2,
+    "detectability": 3,
+    "severity_basis": "S3: a parcel goes out with no way to reach the recipient, which the scale puts in band 3.",
+    "likelihood_basis": "L2: about 1 order in 400 comes from the depot terminal, and the skip needs a missing field there.",
+    "detectability_basis": "D3: the empty block shows in the print log, which the depot reviews each day.",
+    "adjusted_severity": 3,
+    "adjusted_likelihood": 1,
+    "adjusted_basis": "The refusal removes every print with an empty address block, so only a wrong address remains.",
+    "corrective_action_effort": "6 hrs, estimate",
+    "troubleshooting": "Open the print log, find the label by order number, and print it again after the address is entered."
+   }
+  },
+  "_revise_example": {
+   "id": "FM.01",
+   "action": "revise",
+   "kind": "failure_mode",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "target": {
+     "kind": "function",
+     "ref": "F.1.1"
+    },
+    "failure_mode": "Failure 0 of F.1.1.",
+    "potential_cause": "Cause number 0 for this target.",
+    "local_effect": "Local effect 0.",
+    "potential_effect": "Business effect 0.",
+    "detection_method": "Compare record 0 with its source.",
+    "cause_source": "Man",
+    "candidate_mitigation": [
+     {
+      "summary": "Mitigation 0."
+     }
+    ],
+    "severity": 1,
+    "likelihood": 1,
+    "detectability": 2,
+    "severity_basis": "S1 because effect 0 matches that band of the scale.",
+    "likelihood_basis": "L1 because trigger 0 needs a defect in step 0.",
+    "detectability_basis": "D2 because the daily review of record 0 shows it.",
+    "adjusted_severity": 1,
+    "adjusted_likelihood": 1,
+    "adjusted_basis": "Mitigation 0 removes one of the two conditions the failure needs.",
+    "corrective_action_effort": "4 hrs, estimate",
+    "troubleshooting": "Open the record of FM.01, compare it with its source, then rerun the step by hand and note the run in the log.",
+    "failure_effects": [
+     "Local effect 0.",
+     "Business effect 0."
+    ],
+    "mmmme": "Man"
+   }
+  }
+ },
+ {
+  "artifact": "fmea-spec-*.json",
+  "pointer": "/reviews",
+  "ids": "^REV\\.\\d+$",
+  "_new": true,
+  "_record_id": "REV.<n>. An independent review that names the rows it read in row_ids. A new row needs one, or rule FMEA.K11 rises by one in a design where every row has a review. The reviewer is not the author of the row.",
+  "_example": {
+   "id": "REV.1",
+   "action": "add",
+   "kind": "review",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "kind": "independent",
+    "reviewer": "fresh reader",
+    "date": "2026-11-15",
+    "row_ids": [
+     "FM.90"
+    ],
+    "changed": [],
+    "summary": "Read FM.90 against the chart. No change."
+   }
+  }
+ },
+ {
+  "artifact": "fmea-residual-risks-*.json",
+  "pointer": "/failure_modes",
+  "ids": "^RES\\.FM\\.\\d+$",
+  "strip_prefix": "RES.",
+  "_new": true,
+  "_record_id": "RES.FM.<n>, such as RES.FM.03. A row of the residual register. The prefix keeps it from the early target, which matches FM.<n> first. The element ID is FM.<n>, which may repeat an early row ID, as the residual schema allows.",
+  "_example": {
+   "id": "RES.FM.03",
+   "action": "add",
+   "kind": "residual_failure_mode",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "predecessor_ref": "FM.01",
+    "target_ref": {
+     "kind": "function",
+     "ref": "F.1.1"
+    },
+    "form_refs": [
+     {
+      "form_id": "FR.02",
+      "role": "secondary"
+     }
+    ],
+    "failure_mode": "The label queue replays a print job after a restart.",
+    "potential_cause": "The worker restarts before it records the job as done.",
+    "potential_effect": "A parcel gets two labels and is sent twice.",
+    "severity": 2,
+    "likelihood": 2,
+    "detectability": 2,
+    "recoverability": 2,
+    "rpn": 4,
+    "weighted_rpn": 200.0,
+    "criticality_category": "MEDIUM LOW",
+    "flagged_high_rpn": true,
+    "mitigation_status": "committed",
+    "landed_controls": [
+     {
+      "kind": "interface_contract",
+      "ref": "IF.02",
+      "summary": "The worker records the job before it prints."
+     }
+    ],
+    "open_residual_risk": "A crash during the print still repeats one job."
+   }
+  },
+  "_revise_example": {
+   "id": "RES.FM.01",
+   "action": "revise",
+   "kind": "residual_failure_mode",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "predecessor_ref": "new",
+    "target_ref": {
+     "kind": "function",
+     "ref": "F.1.1"
+    },
+    "form_refs": [
+     {
+      "form_id": "FR.01",
+      "role": "primary"
+     }
+    ],
+    "decision_anchor": {
+     "decision_node_id": "DN.01",
+     "alternative_id": "alt-a",
+     "architecture_vector_id": "AV.01"
+    },
+    "failure_mode": "The queue drops a parcel event.",
+    "potential_cause": "The consumer acknowledges before it writes.",
+    "potential_effect": "A parcel has no scan.",
+    "severity": 3,
+    "likelihood": 2,
+    "detectability": 3,
+    "recoverability": 2,
+    "rpn": 6,
+    "weighted_rpn": 200.0,
+    "criticality_category": "MEDIUM",
+    "flagged_high_rpn": true,
+    "mitigation_status": "partial",
+    "landed_controls": [
+     {
+      "kind": "form",
+      "ref": "FR.01",
+      "summary": "The consumer writes first."
+     }
+    ],
+    "open_residual_risk": "A crash between write and acknowledge repeats one event, and the operator sees it in the next review."
+   }
+  }
+ }
+]

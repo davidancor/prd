@@ -1,0 +1,8 @@
+{
+ "_schema": "prd.decision-network.v1",
+ "_about": "Hand-made fixture. Two decisions of the made-up plant nursery.",
+ "decisions": [
+  {"id": "DN.01", "name": "Interface style", "choice": "HTTPS with JSON bodies for every caller of the nursery API."},
+  {"id": "DN.02", "name": "Caller proof", "choice": "A session for staff and customers, a run token for the stock agent, a signed body for the payment provider."}
+ ]
+}

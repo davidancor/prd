@@ -1,0 +1,20 @@
+{
+  "_schema": "prd.decomposition-functions.v1",
+  "system_name": "Mini system",
+  "cut_approved": true,
+  "cut_approval_quote": "The cut is approved.",
+  "flow_rules": {"hub_process": "P.1", "external_prefix": "EXT"},
+  "upstream": {"data_flows": "data-flows-v1-mini.json"},
+  "path_order": ["C1", "C2"],
+  "groups": [
+    {"id": "C1", "name": "Take the order"},
+    {"id": "C2", "name": "Ship the order"}
+  ],
+  "functions": [
+    {"id": "C1.1", "name": "Read the order", "use_cases": [1], "flows": ["DE.01"]},
+    {"id": "C1.2", "name": "Price the order", "use_cases": [1, 2], "flows": ["DE.02"]},
+    {"id": "C2.1", "name": "Pack the order", "use_cases": [3], "flows": ["DE.03"]}
+  ],
+  "direct_flows": [{"flow": "DE.02", "from": "C1.2", "to": "C2.1"}],
+  "loop_back": {"from": "C2", "to": "C1"}
+}

@@ -1,0 +1,29 @@
+{
+  "_schema": "module-1.phase-2-5-data-flows.v1",
+  "_note": "Made-up fixture for the interface-matrix tests.",
+  "system_name": "Tool library",
+  "entries": [
+    {"id": "DE.01", "name": "Sign-up form", "source": "EXT.01", "sink": "P.1", "criticality": "high",
+     "notes": "{\"flow_class\": \"user_facing_sync\", \"p95_steps_ms\": [{\"step\": \"phone to the desk app\", \"ms\": 200, \"tag\": \"ESTIMATE: fixture\"}, {\"step\": \"one database write\", \"ms\": 100, \"tag\": \"MEASURED: fixture\"}], \"p95_chain_ms\": 300}"},
+    {"id": "DE.02", "name": "Member approved", "source": "P.1", "sink": "P.2", "criticality": "medium",
+     "notes": "{\"flow_class\": \"background_async\"}"},
+    {"id": "DE.03", "name": "Loan record", "source": "P.2", "sink": "P.3", "criticality": "high",
+     "notes": "{\"flow_class\": \"user_facing_sync\", \"p95_steps_ms\": [{\"step\": \"desk app to the loan service\", \"ms\": 250, \"tag\": \"ESTIMATE: fixture\"}, {\"step\": \"one database write\", \"ms\": 150, \"tag\": \"MEASURED: fixture\"}], \"p95_chain_ms\": 400}"},
+    {"id": "DE.04", "name": "Loan receipt", "source": "P.2", "sink": "EXT.01", "criticality": "medium",
+     "notes": "{\"flow_class\": \"user_facing_sync\", \"p95_steps_ms\": [{\"step\": \"loan service to the phone\", \"ms\": 150, \"tag\": \"ESTIMATE: fixture\"}, {\"step\": \"one database read\", \"ms\": 100, \"tag\": \"MEASURED: fixture\"}], \"p95_chain_ms\": 250}"},
+    {"id": "DE.05", "name": "Return scan", "source": "P.3", "sink": "P.2", "criticality": "medium",
+     "notes": "{\"flow_class\": \"user_facing_sync\", \"p95_steps_ms\": [{\"step\": \"shelf scanner to the loan service\", \"ms\": 200, \"tag\": \"MEASURED: fixture\"}, {\"step\": \"one database write\", \"ms\": 150, \"tag\": \"MEASURED: fixture\"}], \"p95_chain_ms\": 350}"},
+    {"id": "DE.06", "name": "Repair done", "source": "P.3", "sink": "P.2", "criticality": "low",
+     "notes": "{\"flow_class\": \"background_async\"}"},
+    {"id": "DE.07", "name": "Late fee", "source": "P.2", "sink": "P.1", "criticality": "low",
+     "notes": "{\"flow_class\": \"batch\"}"},
+    {"id": "DE.08", "name": "Repair report", "source": "EXT.02", "sink": "P.3", "criticality": "low",
+     "notes": "{\"flow_class\": \"background_async\"}"}
+  ],
+  "flow_classifications": {
+    "DE.01": "user_facing_sync", "DE.02": "background_async", "DE.03": "user_facing_sync", "DE.04": "user_facing_sync",
+    "DE.05": "user_facing_sync", "DE.06": "background_async", "DE.07": "batch", "DE.08": "background_async"
+  },
+  "processes": {"P.1": "Member desk", "P.2": "Loan service", "P.3": "Repair bench"},
+  "externals": {"EXT.01": "Member", "EXT.02": "Repair shop"}
+}

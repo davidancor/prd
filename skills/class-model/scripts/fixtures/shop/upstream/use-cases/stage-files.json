@@ -1,0 +1,10 @@
+{
+ "_schema": "prd.stage-files.v1",
+ "stage": "use-cases",
+ "artifacts": [],
+ "records": [
+  {"id": "UC01", "kind": "use_case", "action": "add", "body": {"name": "Customer books a repair"}},
+  {"id": "UC02", "kind": "use_case", "action": "add", "body": {"name": "Mechanic records the repair work"}},
+  {"id": "UC03", "kind": "use_case", "action": "add", "body": {"name": "Customer pays the invoice"}}
+ ]
+}

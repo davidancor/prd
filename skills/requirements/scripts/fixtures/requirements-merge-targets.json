@@ -1,0 +1,205 @@
+[
+ {
+  "artifact": "requirements-[0-9]*.json",
+  "pointer": "/functional_requirements",
+  "ids": "^FR-\\d+$",
+  "and_next": true,
+  "_new": false,
+  "_record_id": "FR-<n>. The element keeps this ID as `id`. The c1v module fields `req_id`, `text` and `requirement_class` sit beside it in the body. Only `and_next` is added, so the record also reaches `/rows`.",
+  "_example": {
+   "id": "FR-3",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "req_id": "UC01.R03",
+    "text": "The system shall list each goal for the Operator.",
+    "requirement_class": "functional",
+    "source_ucbd": {
+     "phase": "phase-5-ucbd-step-flow",
+     "artifact": "UC01.S04",
+     "relationship": "sourced_from"
+    },
+    "also_appears_in": [],
+    "abstract_function_name": "list_goals",
+    "audit_pass": true,
+    "violations": [],
+    "delve_notes": [],
+    "rewrite_history": [],
+    "fix_applied": "none"
+   }
+  }
+ },
+ {
+  "artifact": "requirements-[0-9]*.json",
+  "pointer": "/rows",
+  "ids": "^FR-\\d+$",
+  "if_present": true,
+  "_new": true,
+  "_record_id": "FR-<n>, the same record as the target before. `/rows` is the c1v name of the phase 6 list (R031). The target has `if_present`, so a file without this array gets no write and no merge error.",
+  "_example": {
+   "id": "FR-3",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "req_id": "UC01.R03",
+    "text": "The system shall list each goal for the Operator.",
+    "requirement_class": "functional",
+    "source_ucbd": {
+     "phase": "phase-5-ucbd-step-flow",
+     "artifact": "UC01.S04",
+     "relationship": "sourced_from"
+    },
+    "also_appears_in": [],
+    "abstract_function_name": "list_goals",
+    "audit_pass": true,
+    "violations": [],
+    "delve_notes": [],
+    "rewrite_history": [],
+    "fix_applied": "none"
+   }
+  }
+ },
+ {
+  "artifact": "requirements-[0-9]*.json",
+  "pointer": "/nonfunctional_requirements",
+  "ids": "^NFR-\\d+$",
+  "and_next": true,
+  "_new": false,
+  "_record_id": "NFR-<n>. The element keeps this ID as `id`. `req_id` (NFR.NN), `text` and the other c1v fields sit beside it. Only `and_next` is added.",
+  "_example": {
+   "id": "NFR-4",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "req_id": "NFR.04",
+    "text": "The system shall record each failed request.",
+    "requirement_class": "reliability",
+    "derived_from": {
+     "type": "fmea",
+     "ref": "FM.02"
+    },
+    "verification_method": "test",
+    "rationale": "The upstream demand.",
+    "status": "Final",
+    "audit_pass": true,
+    "violations": [],
+    "delve_notes": [],
+    "rewrite_history": []
+   }
+  }
+ },
+ {
+  "artifact": "requirements-[0-9]*.json",
+  "pointer": "/nfrs",
+  "ids": "^NFR-\\d+$",
+  "if_present": true,
+  "_new": true,
+  "_record_id": "NFR-<n>, the same record as the target before. `/nfrs` is the c1v name of the NFR list (R043). The target has `if_present`, so a file without this array gets no write and no merge error.",
+  "_example": {
+   "id": "NFR-4",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "req_id": "NFR.04",
+    "text": "The system shall record each failed request.",
+    "requirement_class": "reliability",
+    "derived_from": {
+     "type": "fmea",
+     "ref": "FM.02"
+    },
+    "verification_method": "test",
+    "rationale": "The upstream demand.",
+    "status": "Final",
+    "audit_pass": true,
+    "violations": [],
+    "delve_notes": [],
+    "rewrite_history": []
+   }
+  }
+ },
+ {
+  "artifact": "constants-*.json",
+  "pointer": "/parameters",
+  "ids": "^PAR-\\d+$",
+  "_new": false,
+  "_record_id": "PAR-<n>. The element keeps this ID as `id`. `req_id` (CC.Rnn), `text`, `requirement_class`, `constant_name` and `value` sit beside it. A constant names no requirement of its own, so a change that adds one adds the FR or NFR that names it.",
+  "_example": {
+   "id": "PAR-4",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "req_id": "CC.R04",
+    "text": "Idle session limit.",
+    "requirement_class": "functional",
+    "constant_name": "SESSION_TTL_MINUTES",
+    "value": 30,
+    "unit": "minutes",
+    "estimate_final": "Estimate",
+    "date_update": "2026-11-15",
+    "final_date": "",
+    "source": "Owner ruling",
+    "owned_by": "Engineering Lead",
+    "notes": "Starting point.",
+    "referenced_by": [
+     "UC01.R04"
+    ],
+    "needs_user_input": true
+   }
+  }
+ },
+ {
+  "artifact": "budgets-*.json",
+  "pointer": "/budgets",
+  "ids": "^BUD-\\d+$",
+  "_new": false,
+  "_record_id": "BUD-<n>. No c1v schema, so no field is added.",
+  "_example": {
+   "id": "BUD-2",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "THROUGHPUT",
+    "requirement_ids": [
+     "NFR-2"
+    ],
+    "formula": "qps <= limit",
+    "value": null,
+    "status": "limits defined",
+    "runtime_state": "not measured"
+   }
+  }
+ },
+ {
+  "artifact": "decisions-*.json",
+  "pointer": "",
+  "ids": "^DEC-\\d+$",
+  "_new": false,
+  "_record_id": "DEC-<n>. No c1v schema, so no field is added. The file is a root list, so the pointer is empty.",
+  "_example": {
+   "id": "DEC-2",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "name": "Retention",
+    "question": "How long is personal data kept?",
+    "status": "pending",
+    "owner": "David",
+    "requirement_ids": []
+   }
+  }
+ }
+]

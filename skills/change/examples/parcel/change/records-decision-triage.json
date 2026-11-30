@@ -1,0 +1,25 @@
+[
+  {
+    "id": "TRI.DEC-005",
+    "action": "add",
+    "kind": "triage_row",
+    "up": [
+      "DN.05",
+      "EDGE-4",
+      "AUD.DN.05.0",
+      "AUD.DN.05.1",
+      "AUD.DN.05.2",
+      "AUD.DN.05.3",
+      "P15N.DN.05",
+      "DSMN.DN.05"
+    ],
+    "body": {
+      "decision_id": "DN.05",
+      "impact_score": 0.3,
+      "sensitivity_score": 0.2,
+      "quadrant": "q4_low_impact_low_sensitivity",
+      "decide_order": 5,
+      "rationale": "The two options differ by 0.08 in utility, and a pilot of 40 senders sends few parcels to a pickup point."
+    }
+  }
+]

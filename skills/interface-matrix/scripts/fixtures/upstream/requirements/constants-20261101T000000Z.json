@@ -1,0 +1,9 @@
+{
+  "_note": "Made-up fixture for the interface-matrix tests. PAR-001 holds its value as JSON text, as the requirements stage may write it.",
+  "parameters": [
+    {"id": "PAR-001", "name": "LATENCY_TARGET_MS", "unit": "ms", "value": "{\"p95_ms\": 1500, \"p99_ms\": 3000}", "requirement_ids": ["NFR-001"], "decision_ids": ["DEC-001"]},
+    {"id": "PAR-002", "name": "AVAILABILITY_TARGET_RATIO", "unit": "ratio", "value": 0.99, "requirement_ids": ["NFR-002"], "decision_ids": []},
+    {"id": "PAR-003", "name": "LOAN_RETRY_POLICY", "unit": "attempt and delay rule", "value": {"total_attempts": 3, "wait_seconds": [2, 20]}, "requirement_ids": ["FR-0002"], "decision_ids": []},
+    {"id": "PAR-004", "name": "MEMBER_COST_CAP", "unit": "minor currency units", "value": "unresolved", "requirement_ids": ["NFR-002"], "decision_ids": []}
+  ]
+}

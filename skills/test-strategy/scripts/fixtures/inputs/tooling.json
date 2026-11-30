@@ -1,0 +1,9 @@
+{
+  "_schema": "prd.tooling.v1",
+  "_about": "Hand-made fixture. The project input named tooling stands in for a tech stack stage. Its row IDs are TOOL-n here, so they never read like the test levels TL-n.",
+  "rows": [
+    {"id": "TOOL-1", "category": "linter", "product": "biome", "version": "2.6.8"},
+    {"id": "TOOL-2", "category": "test_framework", "product": "vitest", "version": "3.2.0"},
+    {"id": "TOOL-3", "category": "stack", "product": "docker compose", "version": "2.40.0"}
+  ]
+}

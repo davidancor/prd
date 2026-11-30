@@ -1,0 +1,19 @@
+[
+ {
+  "id": "EFF.n2.CR-1",
+  "action": "add",
+  "kind": "stage_effect",
+  "up": [
+   "F.3.3",
+   "F.3.2",
+   "C3.3",
+   "C3.2",
+   "DE.20",
+   "DE.21",
+   "EXT.03"
+  ],
+  "body": {
+   "note": "The chart is built again from the merged upstream copies. It gains F.3.3 under Deliver and two boundary rows, EXT-05 for DE.20 and EXT-06 for DE.21. The four cells, the routes and the loop do not change."
+  }
+ }
+]

@@ -1,0 +1,6 @@
+{
+  "_about": "Hand-made fixture. One time budget for the checks a change passes before it lands.",
+  "budgets": [
+    {"id": "BUD-1", "name": "CHECK_TIME", "requirement_ids": ["NFR-2"], "parameter_names": ["PRE_COMMIT_CHECK_SECONDS", "MERGE_CHECK_MINUTES"], "formula": "the time of each check at or under its constant"}
+  ]
+}

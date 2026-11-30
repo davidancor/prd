@@ -1,0 +1,80 @@
+{
+  "_schema": "module-2.phase-12-ffbd-handoff.v1",
+  "_output_path": "requirements-handoff-packet-uc01-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 12,
+    "phase_slug": "phase-12-ffbd-handoff",
+    "phase_name": "Phase 12, FFBD handoff packet",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd requirements stage",
+    "revision": 0
+  },
+  "uc_id": "UC01",
+  "operational_primitives": {
+    "actions_per_uc": {
+      "value": 1,
+      "unit": "actions",
+      "math_derivation": {
+        "formula": "count of actor steps in UC01",
+        "inputs": {
+          "actor_steps": 1
+        },
+        "kb_source": "inline"
+      }
+    },
+    "bytes_in_per_action": {
+      "value": 600,
+      "unit": "bytes",
+      "math_derivation": {
+        "formula": "estimate of the parcel team for one parcel record with its address",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    "bytes_out_per_action": {
+      "value": 1500,
+      "unit": "bytes",
+      "math_derivation": {
+        "formula": "estimate of the parcel team for one label",
+        "inputs": {},
+        "kb_source": "inline"
+      }
+    },
+    "freq_per_dau": {
+      "value": 7.5,
+      "unit": "events/day",
+      "math_derivation": {
+        "formula": "PARCELS_PER_DAY / BUSINESS_SENDERS",
+        "inputs": {
+          "PARCELS_PER_DAY": 300,
+          "BUSINESS_SENDERS": 40
+        },
+        "kb_source": "inline",
+        "result": 7.5
+      }
+    },
+    "session_shape": {
+      "duration_s": 120,
+      "actions_count": 1,
+      "burstiness": "bursty",
+      "think_time_s": 10
+    },
+    "data_objects": [
+      {
+        "name": "Parcel record",
+        "avg_size_bytes": 600,
+        "persistence": "durable"
+      },
+      {
+        "name": "Label",
+        "avg_size_bytes": 1500,
+        "persistence": "ephemeral"
+      }
+    ]
+  }
+}

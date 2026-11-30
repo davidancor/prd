@@ -1,0 +1,194 @@
+{
+ "_schema": "prd.data-schema-spec.v1",
+ "_about": "Written by hand for the Parcel example.",
+ "requested_by": "The parcel pilot team: the tables of the parcel, delivery, route and invoice records.",
+ "databases": [
+  {
+   "name": "parcel",
+   "tooling": [
+    "TOOL-1"
+   ],
+   "personal_data": true,
+   "note": "The parcel register. Every record of the pilot lives here, as the store field of every data flow says.",
+   "decisions": [
+    "DN.01"
+   ],
+   "forms": [
+    "FR.06"
+   ]
+  }
+ ],
+ "money_minor_suffix": "_minor",
+ "sql_types": {
+  "Identifier": "text",
+  "Text": "text",
+  "Number": "numeric",
+  "Timestamp": "timestamptz",
+  "Binary": "bytea"
+ },
+ "standard_rules": [
+  {
+   "id": "SR.01",
+   "name": "row id",
+   "rule": "A table with no natural key takes id bigint, made by the database. The primary key is (id).",
+   "column": {
+    "name": "id",
+    "sql_type": "bigint",
+    "nullable": false,
+    "identity": true,
+    "applies": "key"
+   },
+   "decisions": [
+    "DN.01"
+   ]
+  },
+  {
+   "id": "SR.02",
+   "name": "created time",
+   "rule": "Every table of a class carries created_at timestamptz not null default now().",
+   "column": {
+    "name": "created_at",
+    "sql_type": "timestamptz",
+    "nullable": false,
+    "default": "now()",
+    "applies": "all"
+   },
+   "requirements": [
+    "NFR-002"
+   ]
+  },
+  {
+   "id": "SR.03",
+   "name": "key column",
+   "role": "key_column",
+   "rule": "A key column is the target table in the singular plus _id. The association role names it only when two keys of one table reach one target.",
+   "decisions": [
+    "DN.01"
+   ]
+  },
+  {
+   "id": "SR.04",
+   "name": "one request, one row",
+   "rule": "A table that a command writes carries request_id text, unique. A repeated request writes no second row.",
+   "column": {
+    "name": "request_id",
+    "sql_type": "text",
+    "nullable": false,
+    "applies": "command"
+   },
+   "index": {
+    "columns": [
+     "request_id"
+    ],
+    "unique": true,
+    "applies": "command"
+   },
+   "requirements": [
+    "FR-0003"
+   ],
+   "failure_modes": [
+    "FM.06"
+   ]
+  },
+  {
+   "id": "SR.05",
+   "name": "keep restrict",
+   "role": "on_delete",
+   "on_delete": "restrict",
+   "rule": "Foreign keys use on delete restrict, so a parent delete never removes a parcel, delivery or invoice.",
+   "requirements": [
+    "FR-0007"
+   ]
+  },
+  {
+   "id": "SR.06",
+   "name": "key index",
+   "role": "fk_index",
+   "rule": "Every foreign key column set leads an index.",
+   "requirements": [
+    "NFR-007"
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "class": "CL.01",
+   "table": "senders",
+   "db": "parcel",
+   "key": [
+    "id"
+   ]
+  },
+  {
+   "class": "CL.02",
+   "table": "parcels",
+   "db": "parcel",
+   "key": [
+    "id"
+   ],
+   "command": true
+  },
+  {
+   "class": "CL.03",
+   "table": "city_addresses",
+   "db": "parcel",
+   "key": [
+    "id"
+   ]
+  },
+  {
+   "class": "CL.04",
+   "table": "deliveries",
+   "db": "parcel",
+   "key": [
+    "id"
+   ],
+   "retention": {
+    "rule": "Delete the stored signature 90 days after delivery.",
+    "requirements": [
+     "NFR-005"
+    ],
+    "failure_modes": [
+     "FM.15"
+    ]
+   },
+   "personal_data": {
+    "handling": "The signature is direct personal data. Delete it when the retention time ends.",
+    "requirements": [
+     "NFR-005"
+    ],
+    "failure_modes": [
+     "FM.15"
+    ]
+   },
+   "command": true
+  },
+  {
+   "class": "CL.05",
+   "table": "routes",
+   "db": "parcel",
+   "key": [
+    "id"
+   ],
+   "index": [
+    {
+     "columns": [
+      "route_id"
+     ],
+     "serves": "NFR-008",
+     "why": "The courier handheld lists the parcels of one route."
+    }
+   ],
+   "command": true
+  },
+  {
+   "class": "CL.06",
+   "table": "invoices",
+   "db": "parcel",
+   "key": [
+    "id"
+   ],
+   "command": true
+  }
+ ]
+}

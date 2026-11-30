@@ -1,0 +1,125 @@
+[
+  {
+    "id": "EXT.03",
+    "action": "add",
+    "kind": "external",
+    "up": [
+      "pickup-point"
+    ],
+    "body": {
+      "name": "Pickup point"
+    }
+  },
+  {
+    "id": "DE.20",
+    "action": "add",
+    "kind": "data_flow",
+    "up": [
+      "pickup-point",
+      "IFX.pickup-point.1"
+    ],
+    "body": {
+      "name": "Parcel for pickup",
+      "description": "The parcel and the pickup point the recipient chose, after one failed delivery attempt",
+      "source": "P.3",
+      "sink": "EXT.03",
+      "payload_shape": {
+        "name": "PickupHandover",
+        "fields": [
+          {
+            "name": "parcel_id",
+            "type": "ref<parcels>",
+            "optional": false
+          },
+          {
+            "name": "pickup_point_id",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "collect_by",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
+      "criticality": "high",
+      "encryption_at_rest_required": true,
+      "encryption_in_transit_required": true,
+      "pii_class": "indirect",
+      "notes": {
+        "use_cases": [
+          "UC04"
+        ],
+        "store": "Parcel register",
+        "flow_class": "background_async",
+        "reads": [
+          "routes"
+        ],
+        "writes": []
+      },
+      "flow_classification": "background_async",
+      "data_element_assignment": {
+        "store": "Parcel register",
+        "writer": "P.3",
+        "reader": "EXT.03"
+      }
+    }
+  },
+  {
+    "id": "DE.21",
+    "action": "add",
+    "kind": "data_flow",
+    "up": [
+      "pickup-point",
+      "IFX.pickup-point.2"
+    ],
+    "body": {
+      "name": "Collection record",
+      "description": "The pickup point reports who collected the parcel and when",
+      "source": "EXT.03",
+      "sink": "P.3",
+      "payload_shape": {
+        "name": "CollectionRecord",
+        "fields": [
+          {
+            "name": "parcel_id",
+            "type": "ref<parcels>",
+            "optional": false
+          },
+          {
+            "name": "collected_at",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "collected_by",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
+      "criticality": "high",
+      "encryption_at_rest_required": true,
+      "encryption_in_transit_required": true,
+      "pii_class": "direct",
+      "notes": {
+        "use_cases": [
+          "UC04"
+        ],
+        "store": "Parcel register",
+        "flow_class": "background_async",
+        "reads": [],
+        "writes": [
+          "deliveries"
+        ]
+      },
+      "flow_classification": "background_async",
+      "data_element_assignment": {
+        "store": "Parcel register",
+        "writer": "EXT.03",
+        "reader": "P.3"
+      }
+    }
+  }
+]

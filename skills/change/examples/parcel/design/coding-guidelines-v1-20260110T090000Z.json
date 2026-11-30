@@ -1,0 +1,516 @@
+{
+ "_schema": "prd.coding-guidelines.v1",
+ "_about": "Written by hand for the Parcel example. The parcel service is a small TypeScript service for one depot.",
+ "project": "parcel",
+ "tooling": [
+  {
+   "id": "TOOL.linter",
+   "tool": "biome",
+   "version": "2.6.8",
+   "config_path": "biome.json",
+   "base_config": {
+    "files": {
+     "includes": [
+      "src/**",
+      "tests/**"
+     ]
+    },
+    "formatter": {
+     "enabled": false
+    }
+   },
+   "cites": [
+    {
+     "input": "tooling",
+     "id": "TOOL-2"
+    }
+   ]
+  },
+  {
+   "id": "TOOL.test_framework",
+   "tool": "vitest",
+   "version": "3.2.0",
+   "cites": [
+    {
+     "input": "tooling",
+     "id": "TOOL-3"
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "id": "CG-1",
+   "area": "naming",
+   "text": "A source file name shall be kebab-case ASCII.",
+   "cites": [
+    {
+     "convention": "CV-1"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "linter",
+    "tool": "biome",
+    "rule_name": "style/useFilenamingConvention",
+    "config_path": "biome.json",
+    "level": "error",
+    "options": {
+     "requireAscii": true,
+     "filenameCases": [
+      "kebab-case"
+     ]
+    }
+   },
+   "applies_to": [
+    "**"
+   ],
+   "exceptions": [],
+   "breaks": {
+    "count": null,
+    "basis": "Estimate"
+   },
+   "tracking": "fixed"
+  },
+  {
+   "id": "CG-2",
+   "area": "forbidden",
+   "text": "Code shall not use the explicit `any` type.",
+   "cites": [
+    {
+     "convention": "CV-5"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "linter",
+    "tool": "biome",
+    "rule_name": "suspicious/noExplicitAny",
+    "config_path": "biome.json",
+    "level": "error"
+   },
+   "applies_to": [
+    "**"
+   ],
+   "exceptions": [],
+   "breaks": {
+    "count": null,
+    "basis": "Estimate"
+   },
+   "tracking": "fixed"
+  },
+  {
+   "id": "CG-3",
+   "area": "forbidden",
+   "text": "Product code shall not call `console.log`.",
+   "cites": [
+    {
+     "convention": "CV-8"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "linter",
+    "tool": "biome",
+    "rule_name": "suspicious/noConsole",
+    "config_path": "biome.json",
+    "level": "error",
+    "options": {
+     "allow": [
+      "error",
+      "warn"
+     ]
+    }
+   },
+   "applies_to": [
+    "src/**"
+   ],
+   "exceptions": [],
+   "breaks": {
+    "count": null,
+    "basis": "Estimate"
+   },
+   "tracking": "fixed"
+  },
+  {
+   "id": "CG-4",
+   "area": "boundary",
+   "text": "A delivery address shall be checked against the city address register before a label prints.",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "FR-0002"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.02"
+    },
+    {
+     "stage": "data-flows",
+     "id": "DE.04"
+    },
+    {
+     "stage": "form-function",
+     "id": "FR.02"
+    },
+    {
+     "stage": "n2",
+     "id": "IF-01"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- address-check",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "src/intake/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-5",
+   "area": "boundary",
+   "text": "A proof of delivery shall be stored against the parcel that the recipient signed for.",
+   "cites": [
+    {
+     "stage": "fmea",
+     "id": "FM.06"
+    },
+    {
+     "stage": "data-flows",
+     "id": "DE.03"
+    },
+    {
+     "stage": "form-function",
+     "id": "FR.04"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- proof-parcel",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "src/delivery/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-6",
+   "area": "boundary",
+   "text": "A proof of delivery shall be stored within 10 seconds of the signature.",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-002"
+    },
+    {
+     "stage": "requirements",
+     "id": "PAR-005"
+    }
+   ],
+   "values": {
+    "proof_store_seconds": {
+     "stage": "requirements",
+     "id": "PAR-005",
+     "value": 10
+    }
+   },
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- proof-store-time",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "src/delivery/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-7",
+   "area": "security",
+   "text": "A stored signature shall be deleted 90 days after the delivery.",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-005"
+    },
+    {
+     "stage": "requirements",
+     "id": "PAR-007"
+    }
+   ],
+   "values": {
+    "signature_retention_days": {
+     "stage": "requirements",
+     "id": "PAR-007",
+     "value": 90
+    }
+   },
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- signature-retention",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "src/delivery/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-8",
+   "area": "boundary",
+   "text": "The billing run shall create one invoice line for each delivered parcel.",
+   "cites": [
+    {
+     "stage": "fmea",
+     "id": "FM.07"
+    },
+    {
+     "stage": "form-function",
+     "id": "FR.05"
+    },
+    {
+     "stage": "decision-network",
+     "id": "DN.04"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- invoice-once",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "src/billing/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-9",
+   "area": "naming",
+   "text": "An association field shall follow the naming rules of the class model.",
+   "cites": [
+    {
+     "stage": "class-model",
+     "pointer": "/naming_rules/0"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "review",
+    "why_not_mechanical": "The class model names each association role, and only a reader can match a field to its role."
+   },
+   "applies_to": [
+    "src/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-10",
+   "area": "boundary",
+   "text": "An error answer shall use a code from the error list of the API design.",
+   "cites": [
+    {
+     "stage": "api-design",
+     "id": "ERR.01"
+    },
+    {
+     "stage": "api-design",
+     "pointer": "/errors"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- error-codes",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "src/routes/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-11",
+   "area": "naming",
+   "text": "A column name shall follow the standard rules SR.01 and SR.03 of the data schema.",
+   "cites": [
+    {
+     "stage": "data-schema",
+     "id": "SR.01"
+    },
+    {
+     "stage": "data-schema",
+     "id": "SR.03"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- schema-names",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "db/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-12",
+   "area": "structure",
+   "text": "A route shall hold at most 3 static segments after its version.",
+   "cites": [
+    {
+     "stage": "api-design",
+     "pointer": "/max_static_depth"
+    }
+   ],
+   "values": {
+    "max_static_segments": {
+     "stage": "api-design",
+     "pointer": "/max_static_depth",
+     "value": 3
+    }
+   },
+   "enforcement": {
+    "kind": "test",
+    "command": "npm test -- route-depth",
+    "expect_exit": 0
+   },
+   "applies_to": [
+    "src/routes/**"
+   ],
+   "exceptions": []
+  },
+  {
+   "id": "CG-13",
+   "area": "structure",
+   "text": "Every module shall compile with strict type checks.",
+   "cites": [
+    {
+     "convention": "CV-5"
+    }
+   ],
+   "values": {},
+   "enforcement": {
+    "kind": "compiler",
+    "option": "strict",
+    "config_path": "tsconfig.json"
+   },
+   "applies_to": [
+    "**"
+   ],
+   "exceptions": []
+  }
+ ],
+ "dispositions": [
+  {
+   "id": "CGD-1",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-001"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-007"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-008"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-009"
+    }
+   ],
+   "reason": "A time target between two events of the running service. It is a test of the running service in the test strategy, not a rule for the code."
+  },
+  {
+   "id": "CGD-2",
+   "cites": [
+    {
+     "stage": "requirements",
+     "id": "NFR-003"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-004"
+    },
+    {
+     "stage": "requirements",
+     "id": "NFR-006"
+    }
+   ],
+   "reason": "A capacity, availability or error-rate target of the running service. No rule for the code decides it."
+  },
+  {
+   "id": "CGD-3",
+   "cites": [
+    {
+     "stage": "fmea",
+     "id": "FM.01"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.03"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.04"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.05"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.08"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.09"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.10"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.11"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.12"
+    }
+   ],
+   "reason": "A failure of the depot floor or of a hand-over between two function groups. The test strategy covers it as a flow of the running service."
+  },
+  {
+   "id": "CGD-4",
+   "cites": [
+    {
+     "stage": "fmea",
+     "id": "FM.13"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.14"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.15"
+    },
+    {
+     "stage": "fmea",
+     "id": "FM.16"
+    }
+   ],
+   "reason": "A failure at the edge, such as a wrong phone number or a wrong signer. A process step of the depot prevents it, not a rule for the code."
+  }
+ ]
+}

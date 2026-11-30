@@ -1,0 +1,14 @@
+{
+  "_schema": "module-5.form-function-map.v1",
+  "_note": "Made-up fixture for the interface-matrix tests.",
+  "system_name": "Tool library",
+  "phase_1_form_inventory": {
+    "phase": 1,
+    "forms": [
+      {"id": "FR.01", "name": "Member desk app", "realizes_functions": ["F.1.1"]},
+      {"id": "FR.02", "name": "Loan service", "realizes_functions": ["F.2.1", "F.2.2"]},
+      {"id": "FR.03", "name": "Shelf scanner", "realizes_functions": ["F.3.1"]},
+      {"id": "FR.04", "name": "Repair log", "realizes_functions": ["F.3.1"]}
+    ]
+  }
+}

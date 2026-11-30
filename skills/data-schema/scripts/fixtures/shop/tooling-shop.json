@@ -1,0 +1,7 @@
+{
+ "_schema": "prd.tooling.v1",
+ "_about": "Hand-made fixture. The project input named tooling stands in for a tech stack stage, which prd does not have yet.",
+ "rows": [
+  {"id": "TL-1", "category": "database", "product": "postgres", "version": "16", "source": "Decision DN.01 picks Postgres for both databases."}
+ ]
+}

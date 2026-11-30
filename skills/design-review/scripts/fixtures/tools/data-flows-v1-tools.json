@@ -1,0 +1,135 @@
+{
+  "_schema": "data_flows.v1",
+  "system_name": "Tool library",
+  "_note": "Hand-made fixture of the design review.",
+  "entries": [
+    {
+      "id": "DE.01",
+      "name": "Member sign-up",
+      "source": "EXT.01",
+      "sink": "P.1",
+      "pii_class": "none",
+      "payload_shape": {
+        "name": "Member",
+        "fields": [
+          {
+            "name": "email",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "member_since",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
+      "notes": "{\"use_cases\": [], \"reads\": [], \"writes\": [\"members\"]}"
+    },
+    {
+      "id": "DE.02",
+      "name": "Loan list",
+      "source": "P.1",
+      "sink": "EXT.01",
+      "pii_class": "none",
+      "payload_shape": {
+        "name": "LoanList",
+        "fields": [
+          {
+            "name": "loans",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
+      "notes": "{\"use_cases\": [], \"reads\": [\"loans\"], \"writes\": []}"
+    },
+    {
+      "id": "DE.03",
+      "name": "Loan checkout",
+      "source": "EXT.01",
+      "sink": "P.1",
+      "pii_class": "none",
+      "payload_shape": {
+        "name": "Checkout",
+        "fields": [
+          {
+            "name": "tool_ref",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "due_on",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "remind_at",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "deposit",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
+      "notes": "{\"use_cases\": [], \"reads\": [], \"writes\": [\"loans\"]}"
+    },
+    {
+      "id": "DE.04",
+      "name": "Late fee charge",
+      "source": "P.1",
+      "sink": "P.1",
+      "pii_class": "none",
+      "payload_shape": {
+        "name": "LateFee",
+        "fields": [
+          {
+            "name": "loan_ref",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "fee",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
+      "notes": "{\"use_cases\": [], \"reads\": [], \"writes\": [\"loans\"]}"
+    },
+    {
+      "id": "DE.05",
+      "name": "Repair report",
+      "source": "EXT.02",
+      "sink": "P.2",
+      "pii_class": "none",
+      "payload_shape": {
+        "name": "Repair",
+        "fields": [
+          {
+            "name": "tool_ref",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "fault",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
+      "notes": "{\"use_cases\": [], \"reads\": [], \"writes\": [\"tool_repairs\"]}"
+    }
+  ],
+  "processes": {
+    "P.1": "Library API",
+    "P.2": "Repair log"
+  },
+  "externals": {
+    "EXT.01": "Member",
+    "EXT.02": "Workshop"
+  }
+}

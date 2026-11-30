@@ -1,0 +1,619 @@
+{
+ "_schema": "prd.fmea-spec.v1",
+ "project_id": "parcel",
+ "system_name": "Parcel service",
+ "inputs": {
+  "n2": "n2-chart-2026-01-10.json",
+  "ffbd": "ffbd-v1-2026-01-10.json",
+  "flows": "data-flows-v1-2026-01-10.json",
+  "scales": "inputs/rating-scales-20260110.json"
+ },
+ "rulings_file": "inputs/rulings-20260110.md",
+ "baseline": "Pilot in one city. About 300 parcels a day, 40 business senders, one depot. Label printing, address check and signature capture are built and tested. Nothing else is assumed.",
+ "rows": [
+  {
+   "id": "FM.01",
+   "target": {
+    "kind": "function",
+    "ref": "F.1.1"
+   },
+   "failure_mode": "The label is printed with another parcel's tracking code.",
+   "potential_cause": "Two intake stations share one print queue.",
+   "cause_source": "Machine",
+   "local_effect": "Two parcels in the depot carry the same code.",
+   "potential_effect": "Two parcels carry one code and one of them cannot be traced.",
+   "detection_method": "Compare the print log with the scan log at the end of each shift.",
+   "candidate_mitigation": [
+    {
+     "summary": "Give each intake station its own print queue."
+    }
+   ],
+   "severity": 3,
+   "likelihood": 2,
+   "detectability": 3,
+   "severity_basis": "S3: one parcel cannot be traced, which the scale puts in band 3 with a parcel in the wrong place.",
+   "likelihood_basis": "L2: about 300 labels are printed a day on two stations, and a clash needs two prints in the same second, roughly once a month.",
+   "detectability_basis": "D3: a duplicate code shows in the shift-end comparison of the print log with the scan log.",
+   "adjusted_severity": 3,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A queue for each station removes the shared queue, so two prints can no longer clash.",
+   "corrective_action_effort": "8 hrs",
+   "troubleshooting": "Find both parcels by the code, read their print times in the print log and check which station printed them.",
+   "failure_effects": [
+    "Two parcels in the depot carry the same code.",
+    "Two parcels carry one code and one of them cannot be traced."
+   ],
+   "mmmme": "Machine"
+  },
+  {
+   "id": "FM.02",
+   "target": {
+    "kind": "function",
+    "ref": "F.1.2"
+   },
+   "failure_mode": "The address check accepts an address with no street number.",
+   "potential_cause": "The check validates the postcode only.",
+   "cause_source": "Method",
+   "local_effect": "The parcel moves on with an address the courier cannot find.",
+   "potential_effect": "The driver cannot find the door and the parcel returns to the depot.",
+   "detection_method": "Count the parcels returned for a missing house number in the daily return list.",
+   "candidate_mitigation": [
+    {
+     "summary": "Check the street number as well as the postcode."
+    }
+   ],
+   "severity": 2,
+   "likelihood": 3,
+   "detectability": 3,
+   "severity_basis": "S2: the parcel is late and returns, which the scale puts in band 2.",
+   "likelihood_basis": "L3: senders leave out the number on about one parcel in 100, so it happens up to once a week at 300 parcels a day.",
+   "detectability_basis": "D3: the return list of the next day shows the parcel and its reason.",
+   "adjusted_severity": 2,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A street number check stops the parcel at intake, so the driver never gets it.",
+   "corrective_action_effort": "6 hrs",
+   "troubleshooting": "Open the address of the returned parcel and compare it with the address register entry for the postcode.",
+   "failure_effects": [
+    "The parcel moves on with an address the courier cannot find.",
+    "The driver cannot find the door and the parcel returns to the depot."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.03",
+   "target": {
+    "kind": "function",
+    "ref": "F.2.1"
+   },
+   "failure_mode": "A parcel is routed to the wrong depot zone.",
+   "potential_cause": "The zone table is out of date after a boundary change.",
+   "cause_source": "Material",
+   "local_effect": "The parcel sits on the wrong belt lane.",
+   "potential_effect": "The parcel arrives a day late.",
+   "detection_method": "Compare the scan of the belt lane with the zone of the address in the morning check.",
+   "candidate_mitigation": [
+    {
+     "summary": "Load the zone table from the city register each morning."
+    }
+   ],
+   "severity": 2,
+   "likelihood": 2,
+   "detectability": 3,
+   "severity_basis": "S2: the parcel is late by a day, which the scale puts in band 2.",
+   "likelihood_basis": "L2: the city changes a zone boundary about twice a year, and each change misroutes a few parcels in the first weeks.",
+   "detectability_basis": "D3: the morning check of lane against zone shows the parcel before the van leaves.",
+   "adjusted_severity": 2,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A daily load keeps the zone table current, so a boundary change cannot linger.",
+   "corrective_action_effort": "2 days",
+   "troubleshooting": "Read the zone of the address in the register and compare it with the zone in the routing table.",
+   "failure_effects": [
+    "The parcel sits on the wrong belt lane.",
+    "The parcel arrives a day late."
+   ],
+   "mmmme": "Material"
+  },
+  {
+   "id": "FM.04",
+   "target": {
+    "kind": "function",
+    "ref": "F.2.2"
+   },
+   "failure_mode": "A damaged parcel is released for delivery.",
+   "potential_cause": "The hold flag is cleared when the parcel is rescanned.",
+   "cause_source": "Machine",
+   "local_effect": "The parcel leaves the hold shelf and joins a route.",
+   "potential_effect": "The recipient receives broken goods.",
+   "detection_method": "Compare the hold shelf list with the parcels loaded on each van.",
+   "candidate_mitigation": [
+    {
+     "summary": "Keep the hold flag when a parcel is rescanned."
+    }
+   ],
+   "severity": 3,
+   "likelihood": 2,
+   "detectability": 4,
+   "severity_basis": "S3: broken goods reach the recipient, which the scale puts in band 3 with a parcel in the wrong place.",
+   "likelihood_basis": "L2: about one parcel in 300 is damaged and a rescan between hold and load is rare, so a release happens about once a month.",
+   "detectability_basis": "D4: the loading scan does not look at the flag, so only the hold shelf list audit finds the release.",
+   "adjusted_severity": 3,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A flag that survives a rescan removes the cause, so a held parcel stays held.",
+   "corrective_action_effort": "10 hrs",
+   "troubleshooting": "Read the scan history of the parcel and find the rescan that cleared the hold flag.",
+   "failure_effects": [
+    "The parcel leaves the hold shelf and joins a route.",
+    "The recipient receives broken goods."
+   ],
+   "mmmme": "Machine"
+  },
+  {
+   "id": "FM.05",
+   "target": {
+    "kind": "function",
+    "ref": "F.3.1"
+   },
+   "failure_mode": "The driver marks a parcel delivered at the wrong address.",
+   "potential_cause": "The handheld accepts a scan away from the delivery point.",
+   "cause_source": "Machine",
+   "local_effect": "The handheld shows the parcel as delivered.",
+   "potential_effect": "The parcel is lost and the sender disputes it.",
+   "detection_method": "Compare the place of each delivery scan with the address of the parcel.",
+   "candidate_mitigation": [
+    {
+     "summary": "Refuse a delivery scan more than 50 metres from the address."
+    }
+   ],
+   "severity": 4,
+   "likelihood": 2,
+   "detectability": 4,
+   "severity_basis": "S4: the parcel is lost, which the scale puts in band 4.",
+   "likelihood_basis": "L2: a driver makes about 40 stops a day and a scan taken at the wrong door is rare, about once a quarter across the pilot.",
+   "detectability_basis": "D4: the delivery scan looks normal, so a place audit or a call from the sender finds it.",
+   "adjusted_severity": 4,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A distance limit on the scan stops a wrong door from closing the stop.",
+   "corrective_action_effort": "3 days",
+   "troubleshooting": "Read the place of the delivery scan and compare it with the address on the label.",
+   "failure_effects": [
+    "The handheld shows the parcel as delivered.",
+    "The parcel is lost and the sender disputes it."
+   ],
+   "mmmme": "Machine"
+  },
+  {
+   "id": "FM.06",
+   "target": {
+    "kind": "function",
+    "ref": "F.3.2"
+   },
+   "failure_mode": "Proof of delivery is saved against the wrong parcel.",
+   "potential_cause": "The signature screen keeps the previous parcel selected.",
+   "cause_source": "Machine",
+   "local_effect": "The signature belongs to another parcel.",
+   "potential_effect": "The sender cannot prove who received the parcel.",
+   "detection_method": "Compare the parcel code on each saved proof with the code scanned at the door.",
+   "candidate_mitigation": [
+    {
+     "summary": "Clear the selected parcel after each saved signature."
+    }
+   ],
+   "severity": 3,
+   "likelihood": 2,
+   "detectability": 4,
+   "severity_basis": "S3: the proof is on the wrong parcel, which the scale puts in band 3 with a sender billed wrongly.",
+   "likelihood_basis": "L2: the screen keeps the old parcel only when a driver skips the scan, about once a month across the pilot.",
+   "detectability_basis": "D4: a wrong proof looks valid, so only a targeted audit of scan against proof finds it.",
+   "adjusted_severity": 3,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A cleared selection forces a new scan, so the old parcel cannot carry the new signature.",
+   "corrective_action_effort": "6 hrs",
+   "troubleshooting": "Open the proof, read the parcel code and compare it with the scan taken at the same stop.",
+   "failure_effects": [
+    "The signature belongs to another parcel.",
+    "The sender cannot prove who received the parcel."
+   ],
+   "mmmme": "Machine"
+  },
+  {
+   "id": "FM.07",
+   "target": {
+    "kind": "function",
+    "ref": "F.4.1"
+   },
+   "failure_mode": "The sender is invoiced twice for one parcel.",
+   "potential_cause": "A retry after a timeout creates a second invoice.",
+   "cause_source": "Method",
+   "local_effect": "Two invoice lines exist for one parcel.",
+   "potential_effect": "The sender pays twice and asks for a refund.",
+   "detection_method": "Count invoice lines per parcel code in the nightly billing run.",
+   "candidate_mitigation": [
+    {
+     "summary": "Give each invoice line a key made from the parcel code."
+    }
+   ],
+   "severity": 3,
+   "likelihood": 2,
+   "detectability": 3,
+   "severity_basis": "S3: the sender is billed wrongly, which the scale puts in band 3.",
+   "likelihood_basis": "L2: a billing timeout happens about twice a month and only a retry inside the timeout window doubles a line.",
+   "detectability_basis": "D3: the nightly count of lines per parcel shows the second line the next morning.",
+   "adjusted_severity": 3,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A key per parcel code makes a retry write the same line, so no second line appears.",
+   "corrective_action_effort": "1 day",
+   "troubleshooting": "List the invoice lines of the parcel code and read the create time of each line.",
+   "failure_effects": [
+    "Two invoice lines exist for one parcel.",
+    "The sender pays twice and asks for a refund."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.08",
+   "target": {
+    "kind": "interface",
+    "ref": "IF-01"
+   },
+   "exchanges": [
+    "address valid",
+    "DE.04"
+   ],
+   "failure_mode": "Sort receives a labelled parcel whose address check has not finished.",
+   "potential_cause": "The parcel leaves intake when the label prints, before the check returns.",
+   "cause_source": "Method",
+   "local_effect": "Sort holds a labelled parcel with no address result.",
+   "potential_effect": "Sort routes a parcel that may have a bad address.",
+   "detection_method": "List the parcels in Sort that have no address check result at the end of each shift.",
+   "candidate_mitigation": [
+    {
+     "summary": "Release the parcel to Sort only after the address check returns."
+    }
+   ],
+   "severity": 2,
+   "likelihood": 3,
+   "detectability": 3,
+   "severity_basis": "S2: a parcel with a bad address is routed and comes back, which the scale puts in band 2.",
+   "likelihood_basis": "L3: the label prints in under a second and the check takes up to a minute, so the gap opens on a busy hour, up to once a week.",
+   "detectability_basis": "D3: the shift-end list of parcels with no check result shows each one.",
+   "adjusted_severity": 2,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A release after the check closes the gap, so Sort never sees an unchecked parcel.",
+   "corrective_action_effort": "6 hrs",
+   "troubleshooting": "Read the label time and the address check time of the parcel in the register.",
+   "failure_effects": [
+    "Sort holds a labelled parcel with no address result.",
+    "Sort routes a parcel that may have a bad address."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.09",
+   "target": {
+    "kind": "interface",
+    "ref": "IF-02"
+   },
+   "exchanges": [
+    "address rejected"
+   ],
+   "failure_mode": "A rejected address never returns to intake.",
+   "potential_cause": "The rejection is logged in Sort and no task is raised for intake.",
+   "cause_source": "Method",
+   "local_effect": "Sort holds a parcel with a rejected address and no open task.",
+   "potential_effect": "The parcel sits unrouted and the sender is never asked.",
+   "detection_method": "List the parcels in Sort with a rejected address and no open intake task at the end of each shift.",
+   "candidate_mitigation": [
+    {
+     "summary": "Raise an intake task for every rejection that Sort logs."
+    }
+   ],
+   "severity": 3,
+   "likelihood": 2,
+   "detectability": 4,
+   "severity_basis": "S3: the parcel is blocked in a core step, which the scale puts in band 3.",
+   "likelihood_basis": "L2: about 1 address in 100 is rejected and the task is lost only when Sort logs the rejection and no intake task follows, about once a month.",
+   "detectability_basis": "D4: the logged rejection looks handled, so only a targeted audit of rejections against intake tasks finds it.",
+   "adjusted_severity": 3,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A task raised by the rejection removes the silent log entry, so intake always sees it.",
+   "corrective_action_effort": "6 hrs",
+   "troubleshooting": "Read the rejection log of Sort and look for the intake task of the same parcel.",
+   "failure_effects": [
+    "Sort holds a parcel with a rejected address and no open task.",
+    "The parcel sits unrouted and the sender is never asked."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.10",
+   "target": {
+    "kind": "interface",
+    "ref": "IF-03"
+   },
+   "exchanges": [
+    "route assigned",
+    "DE.07",
+    "DE.08"
+   ],
+   "failure_mode": "Deliver receives a route for a parcel that is not on the van.",
+   "potential_cause": "The route is assigned before the loading scan, whether the parcel goes out for delivery or back to the sender.",
+   "cause_source": "Method",
+   "local_effect": "Deliver holds a route for a parcel that is still in the depot.",
+   "potential_effect": "The driver searches for a parcel that is still in the depot.",
+   "detection_method": "Compare the parcels on each route with the loading scans before the van leaves.",
+   "candidate_mitigation": [
+    {
+     "summary": "Assign the route at the loading scan."
+    }
+   ],
+   "severity": 2,
+   "likelihood": 3,
+   "detectability": 2,
+   "severity_basis": "S2: the driver loses time and the parcel is late, which the scale puts in band 2.",
+   "likelihood_basis": "L3: routes are assigned the evening before and loading runs in the morning, so a parcel misses the van up to once a week.",
+   "detectability_basis": "D2: the loading screen of the depot flags a routed parcel with no scan within one minute.",
+   "adjusted_severity": 2,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A route assigned at the scan means every routed parcel is on the van.",
+   "corrective_action_effort": "1 day",
+   "troubleshooting": "Read the route time and the loading scan time of the parcel.",
+   "failure_effects": [
+    "Deliver holds a route for a parcel that is still in the depot.",
+    "The driver searches for a parcel that is still in the depot."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.11",
+   "target": {
+    "kind": "interface",
+    "ref": "IF-04"
+   },
+   "exchanges": [
+    "delivery failed, re-route"
+   ],
+   "failure_mode": "A failed delivery is re-routed to the same closed address.",
+   "potential_cause": "The re-route request carries no reason for the failure.",
+   "cause_source": "Method",
+   "local_effect": "Sort assigns the same route again.",
+   "potential_effect": "The parcel fails again and arrives days late.",
+   "detection_method": "Count parcels with two failed attempts at one address in the daily route report.",
+   "candidate_mitigation": [
+    {
+     "summary": "Send the failure reason with the re-route request."
+    }
+   ],
+   "severity": 2,
+   "likelihood": 3,
+   "detectability": 3,
+   "severity_basis": "S2: the parcel arrives days late, which the scale puts in band 2.",
+   "likelihood_basis": "L3: about 3 parcels in 100 fail the first attempt, and some of them go out again unchanged, up to once a week.",
+   "detectability_basis": "D3: the route report of the next day lists a second failed attempt at the same address.",
+   "adjusted_severity": 2,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A failure reason lets Sort pick a new time, so the same attempt is not repeated.",
+   "corrective_action_effort": "1 day",
+   "troubleshooting": "Read the two attempts of the parcel and compare their routes and reasons.",
+   "failure_effects": [
+    "Sort assigns the same route again.",
+    "The parcel fails again and arrives days late."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.12",
+   "target": {
+    "kind": "interface",
+    "ref": "IF-05"
+   },
+   "exchanges": [
+    "proof recorded",
+    "DE.06"
+   ],
+   "failure_mode": "Billing receives proof of delivery for a parcel that was returned.",
+   "potential_cause": "Proof is sent when the driver closes the stop, whatever the outcome.",
+   "cause_source": "Method",
+   "local_effect": "Billing holds a proof for a parcel that was not delivered.",
+   "potential_effect": "The sender is billed for a delivery that did not happen.",
+   "detection_method": "Compare returned parcels with the proofs that reached Billing in the nightly run.",
+   "candidate_mitigation": [
+    {
+     "summary": "Send a proof only for the outcome delivered."
+    }
+   ],
+   "severity": 3,
+   "likelihood": 2,
+   "detectability": 3,
+   "severity_basis": "S3: the sender is billed wrongly, which the scale puts in band 3.",
+   "likelihood_basis": "L2: about 3 parcels in 100 fail and only a stop closed with a return outcome sends a proof, so it happens about once a month.",
+   "detectability_basis": "D3: the nightly comparison of returned parcels with proofs shows the mismatch.",
+   "adjusted_severity": 3,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A filter on the outcome stops a returned parcel from producing a proof.",
+   "corrective_action_effort": "4 hrs",
+   "troubleshooting": "Read the stop outcome and the proof of the parcel and compare their times.",
+   "failure_effects": [
+    "Billing holds a proof for a parcel that was not delivered.",
+    "The sender is billed for a delivery that did not happen."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.13",
+   "target": {
+    "kind": "external",
+    "ref": "EXT-01"
+   },
+   "failure_mode": "The sender's address is stored against another sender's account.",
+   "potential_cause": "Intake matches the sender by company name, not by account id.",
+   "cause_source": "Method",
+   "local_effect": "The parcel record shows the wrong sender.",
+   "potential_effect": "A parcel and its invoice go to the wrong business.",
+   "detection_method": "Compare the sender account of each parcel with the account that handed it over.",
+   "candidate_mitigation": [
+    {
+     "summary": "Match the sender by account id."
+    }
+   ],
+   "severity": 4,
+   "likelihood": 1,
+   "detectability": 4,
+   "severity_basis": "S4: the personal data of one business reaches another, which the scale puts in band 4.",
+   "likelihood_basis": "L1: only 40 senders use the pilot and two with the same company name would be needed, less than once a quarter.",
+   "detectability_basis": "D4: the wrong account looks valid, so a targeted audit or a call from the sender finds it.",
+   "adjusted_severity": 4,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "An account id match removes the name clash, so the wrong business cannot be picked.",
+   "corrective_action_effort": "6 hrs",
+   "troubleshooting": "Open the parcel record, read the sender id and compare it with the account of the handover.",
+   "failure_effects": [
+    "The parcel record shows the wrong sender.",
+    "A parcel and its invoice go to the wrong business."
+   ],
+   "mmmme": "Method"
+  },
+  {
+   "id": "FM.14",
+   "target": {
+    "kind": "external",
+    "ref": "EXT-02"
+   },
+   "failure_mode": "The delivery notice goes to a previous recipient's phone number.",
+   "potential_cause": "The notice reuses the last number held for that address.",
+   "cause_source": "Material",
+   "local_effect": "The notice reaches a phone that does not belong to the recipient.",
+   "potential_effect": "A stranger learns when a parcel arrives.",
+   "detection_method": "Compare the number on each notice with the number in the sender's order.",
+   "candidate_mitigation": [
+    {
+     "summary": "Take the number from the sender's order for each parcel and never reuse an old number."
+    }
+   ],
+   "severity": 4,
+   "likelihood": 4,
+   "detectability": 4,
+   "severity_basis": "S4: personal data reaches the wrong person, which the scale puts in band 4.",
+   "likelihood_basis": "L4: tenants change at a few addresses every week, and a notice goes out for each parcel, so it happens more than once a week.",
+   "detectability_basis": "D4: the notice looks normal, so only a targeted audit or a call from the stranger finds it.",
+   "adjusted_severity": 4,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "A number taken from the order removes the old number, so a stranger cannot receive it.",
+   "corrective_action_effort": "2 days",
+   "troubleshooting": "Read the number on the notice and compare it with the number in the order of the parcel.",
+   "failure_effects": [
+    "The notice reaches a phone that does not belong to the recipient.",
+    "A stranger learns when a parcel arrives."
+   ],
+   "mmmme": "Material"
+  },
+  {
+   "id": "FM.15",
+   "target": {
+    "kind": "external",
+    "ref": "EXT-03"
+   },
+   "failure_mode": "A signature is accepted from someone who is not the recipient.",
+   "potential_cause": "The handheld takes any mark as a signature.",
+   "cause_source": "Machine",
+   "local_effect": "The proof shows a mark with no name.",
+   "potential_effect": "The parcel is handed to the wrong person.",
+   "detection_method": "Compare the printed name on each proof with the name on the label.",
+   "candidate_mitigation": [
+    {
+     "summary": "Require a printed name next to each signature."
+    }
+   ],
+   "severity": 3,
+   "likelihood": 3,
+   "detectability": 4,
+   "severity_basis": "S3: the parcel goes to the wrong person, which the scale puts in band 3.",
+   "likelihood_basis": "L3: drivers leave parcels with a neighbour on a few stops a week, and the handheld accepts the neighbour's mark.",
+   "detectability_basis": "D4: the proof looks complete, so only a targeted audit of names against labels finds it.",
+   "adjusted_severity": 3,
+   "adjusted_likelihood": 2,
+   "adjusted_basis": "A printed name beside the mark shows who signed, so a neighbour can be told from the recipient.",
+   "corrective_action_effort": "1 day",
+   "troubleshooting": "Open the proof and compare the printed name with the recipient name on the label.",
+   "failure_effects": [
+    "The proof shows a mark with no name.",
+    "The parcel is handed to the wrong person."
+   ],
+   "mmmme": "Machine"
+  },
+  {
+   "id": "FM.16",
+   "target": {
+    "kind": "external",
+    "ref": "EXT-04"
+   },
+   "failure_mode": "The invoice is sent before the parcel is delivered.",
+   "potential_cause": "Invoicing runs on a nightly schedule, not on proof of delivery.",
+   "cause_source": "Method",
+   "local_effect": "The invoice lists a parcel that is still on a van.",
+   "potential_effect": "The sender is charged for work that is not done.",
+   "detection_method": "Compare the parcels on each invoice with the proofs of delivery in the nightly run.",
+   "candidate_mitigation": [
+    {
+     "summary": "Start invoicing from the proof of delivery."
+    }
+   ],
+   "severity": 2,
+   "likelihood": 2,
+   "detectability": 2,
+   "severity_basis": "S2: the sender is asked to pay early and can be refunded within days, which the scale puts in band 2.",
+   "likelihood_basis": "L2: the nightly run starts before the last van returns on a few days a month.",
+   "detectability_basis": "D2: the dashboard of the nightly run flags a line with no proof within one minute.",
+   "adjusted_severity": 2,
+   "adjusted_likelihood": 1,
+   "adjusted_basis": "An invoice that starts from the proof lists only delivered parcels.",
+   "corrective_action_effort": "1 day",
+   "troubleshooting": "Read the invoice lines of the run and find the lines with no proof of delivery.",
+   "failure_effects": [
+    "The invoice lists a parcel that is still on a van.",
+    "The sender is charged for work that is not done."
+   ],
+   "mmmme": "Method"
+  }
+ ],
+ "gaps": [
+  {
+   "kind": "loop",
+   "ref": "CL-1",
+   "reason": "The loop waits for the routing decision, fixed zones or a daily route plan, because the failure depends on how a re-route is chosen."
+  }
+ ],
+ "reviews": [
+  {
+   "id": "REV.01",
+   "kind": "independent",
+   "reviewer": "fresh reader",
+   "date": "2026-01-12",
+   "row_ids": [
+    "FM.01",
+    "FM.02",
+    "FM.03",
+    "FM.04",
+    "FM.05",
+    "FM.06",
+    "FM.07",
+    "FM.08",
+    "FM.09",
+    "FM.10",
+    "FM.11",
+    "FM.12",
+    "FM.13",
+    "FM.14",
+    "FM.15",
+    "FM.16"
+   ],
+   "changed": [],
+   "summary": "Read all 16 rows against the chart, the flows and the scales. No row changed."
+  }
+ ],
+ "source_hashes": {
+  "n2": "dea6fe1a2fb9afe661082934b51a8fa53a7784c6e0bae1968d239f532293fd82",
+  "ffbd": "53df6e4ca40d6bab8eb8be79a8e091fa62b9143182335fc8fe103af2af635486",
+  "flows": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51",
+  "scales": "621c8fe8b79002bdad6851fcf32f4820697a988b4fb1f11d48cac1efeeccd62f"
+ }
+}

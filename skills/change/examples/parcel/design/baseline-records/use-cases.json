@@ -1,0 +1,326 @@
+[
+  {
+    "id": "a-sender",
+    "action": "revise",
+    "kind": "actor",
+    "up": [
+      "CR-0"
+    ],
+    "body": {
+      "label": "Sender",
+      "name": "Sender",
+      "role": "A business that hands parcels to the depot",
+      "source_kind": "stated",
+      "description": "One of the 40 business senders of the pilot. It hands in parcels and pays the invoices.",
+      "goals": [
+        "Get each parcel delivered",
+        "Get a correct invoice"
+      ],
+      "painPoints": [
+        "A parcel that arrives late",
+        "An invoice that does not match the deliveries"
+      ]
+    },
+    "canvas": {
+      "path": "design/parcel-design-2026-01-10.openflow.json",
+      "page": "parcel-design:page-2",
+      "frame": "dsl-17bdyfe",
+      "node": "a-sender"
+    }
+  },
+  {
+    "id": "a-recipient",
+    "action": "revise",
+    "kind": "actor",
+    "up": [
+      "CR-0"
+    ],
+    "body": {
+      "label": "Recipient",
+      "name": "Recipient",
+      "role": "A person who receives a parcel",
+      "source_kind": "stated",
+      "description": "The person at the delivery address.",
+      "goals": [
+        "Know when the parcel comes",
+        "Get the parcel in one attempt"
+      ],
+      "painPoints": [
+        "Waiting at home for a parcel with no time window"
+      ]
+    },
+    "canvas": {
+      "path": "design/parcel-design-2026-01-10.openflow.json",
+      "page": "parcel-design:page-2",
+      "frame": "dsl-17bdyfe",
+      "node": "a-recipient"
+    }
+  },
+  {
+    "id": "uc-01",
+    "action": "revise",
+    "kind": "use_case",
+    "up": [
+      "CR-0"
+    ],
+    "body": {
+      "name": "Send a parcel",
+      "description": "The sender hands a parcel and its delivery address to the depot. The system prints a label and checks the address.",
+      "actor": "Sender",
+      "trigger": "The sender brings a parcel to the depot.",
+      "outcome": "The parcel is labelled, its address is checked and it goes to sorting.",
+      "preconditions": [
+        "The sender has a business account.",
+        "The delivery address is in the city."
+      ],
+      "postconditions": [
+        "The parcel has a label.",
+        "The address check result is stored."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "actor": "Sender",
+          "action": "hands over the parcel and the delivery address",
+          "systemResponse": "prints a label for the parcel"
+        },
+        {
+          "stepNumber": 2,
+          "actor": "System",
+          "action": "checks the delivery address against the city address register",
+          "systemResponse": "accepts the address"
+        },
+        {
+          "stepNumber": 3,
+          "actor": "System",
+          "action": "passes the labelled parcel to sorting"
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "AF1",
+          "name": "Address not found",
+          "branchPoint": 2,
+          "condition": "The address is not in the city address register.",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "actor": "System",
+              "action": "refuses the parcel",
+              "systemResponse": "tells the sender to correct the address"
+            }
+          ],
+          "rejoinsAt": null
+        }
+      ],
+      "acceptanceCriteria": [
+        "Each accepted parcel has a printed label.",
+        "A parcel with an unknown address is refused at the counter."
+      ],
+      "priority": "must",
+      "status": "validated",
+      "uc_id": "UC01",
+      "goal": "The sender gets a parcel accepted and labelled.",
+      "precondition": "The sender has a business account.",
+      "postcondition": "The parcel has a label.",
+      "source": "context_diagram_derived",
+      "secondary_actors": [],
+      "includes": [],
+      "extends": [],
+      "business_importance": 5,
+      "business_importance_rationale": "The pilot cannot start without it.",
+      "user_frequency": 5,
+      "user_frequency_rationale": "Every parcel starts here, about 300 a day.",
+      "functional_uniqueness": 3,
+      "functional_uniqueness_rationale": "It is the only place where the address is checked.",
+      "priority_score": 13,
+      "priority_math": {
+        "formula": "business importance + user frequency + functional uniqueness",
+        "inputs": {
+          "business_importance": 5,
+          "user_frequency": 5,
+          "functional_uniqueness": 3
+        },
+        "kb_source": "sum of three scores, each from 1 to 5"
+      },
+      "selected_for_first_pass": true
+    },
+    "canvas": {
+      "path": "design/parcel-design-2026-01-10.openflow.json",
+      "page": "parcel-design:page-2",
+      "frame": "dsl-17bdyfe",
+      "group_frame": "g-sender",
+      "node": "uc-01"
+    }
+  },
+  {
+    "id": "uc-02",
+    "action": "revise",
+    "kind": "use_case",
+    "up": [
+      "CR-0"
+    ],
+    "body": {
+      "name": "Receive a parcel",
+      "description": "The recipient gets a delivery notice, takes the parcel and signs for it. The system records the proof of delivery.",
+      "actor": "Recipient",
+      "trigger": "The parcel is assigned to a delivery route.",
+      "outcome": "The recipient holds the parcel and the proof of delivery is stored.",
+      "preconditions": [
+        "The parcel is labelled and sorted.",
+        "The parcel has a delivery route."
+      ],
+      "postconditions": [
+        "The proof of delivery is stored.",
+        "The sender can be invoiced for the parcel."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "actor": "System",
+          "action": "sends the recipient a delivery notice with a time window"
+        },
+        {
+          "stepNumber": 2,
+          "actor": "Recipient",
+          "action": "takes the parcel from the courier and signs for it",
+          "systemResponse": "records the signature, time and place"
+        },
+        {
+          "stepNumber": 3,
+          "actor": "System",
+          "action": "sends the proof of delivery to billing"
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "AF1",
+          "name": "Damaged parcel",
+          "branchPoint": 1,
+          "condition": "A depot worker marked the parcel as damaged.",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "actor": "System",
+              "action": "holds the parcel",
+              "systemResponse": "sends no delivery notice"
+            }
+          ],
+          "rejoinsAt": null
+        }
+      ],
+      "acceptanceCriteria": [
+        "The recipient gets a delivery notice with a time window.",
+        "The proof of delivery holds the signature, time and place."
+      ],
+      "priority": "must",
+      "status": "validated",
+      "uc_id": "UC02",
+      "goal": "The recipient gets the parcel in a time window that is known in advance.",
+      "precondition": "The parcel is labelled and sorted.",
+      "postcondition": "The proof of delivery is stored.",
+      "source": "context_diagram_derived",
+      "secondary_actors": [],
+      "includes": [],
+      "extends": [],
+      "business_importance": 5,
+      "business_importance_rationale": "A parcel that is not delivered is a lost sale for the sender.",
+      "user_frequency": 5,
+      "user_frequency_rationale": "Every delivered parcel ends here.",
+      "functional_uniqueness": 4,
+      "functional_uniqueness_rationale": "It is the only place where proof of delivery starts.",
+      "priority_score": 14,
+      "priority_math": {
+        "formula": "business importance + user frequency + functional uniqueness",
+        "inputs": {
+          "business_importance": 5,
+          "user_frequency": 5,
+          "functional_uniqueness": 4
+        },
+        "kb_source": "sum of three scores, each from 1 to 5"
+      },
+      "selected_for_first_pass": true
+    },
+    "canvas": {
+      "path": "design/parcel-design-2026-01-10.openflow.json",
+      "page": "parcel-design:page-2",
+      "frame": "dsl-17bdyfe",
+      "group_frame": "g-recipient",
+      "node": "uc-02"
+    }
+  },
+  {
+    "id": "uc-03",
+    "action": "revise",
+    "kind": "use_case",
+    "up": [
+      "CR-0"
+    ],
+    "body": {
+      "name": "Pay for deliveries",
+      "description": "The sender receives an invoice for the delivered parcels and pays it.",
+      "actor": "Sender",
+      "trigger": "A parcel of the sender is delivered.",
+      "outcome": "The sender holds an invoice that matches the delivered parcels and pays it.",
+      "preconditions": [
+        "The proof of delivery is stored for each parcel on the invoice."
+      ],
+      "postconditions": [
+        "The sender holds an invoice.",
+        "The sender has paid the invoice."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "actor": "System",
+          "action": "invoices the sender for each delivered parcel",
+          "systemResponse": "sends the invoice to the sender"
+        },
+        {
+          "stepNumber": 2,
+          "actor": "Sender",
+          "action": "pays the invoice"
+        }
+      ],
+      "alternativeFlows": [],
+      "acceptanceCriteria": [
+        "The invoice lists each delivered parcel.",
+        "The invoice total equals the sum of its parcels."
+      ],
+      "priority": "should",
+      "status": "validated",
+      "uc_id": "UC03",
+      "goal": "The sender pays for the parcels that were delivered.",
+      "precondition": "The proof of delivery is stored for each parcel on the invoice.",
+      "postcondition": "The sender holds an invoice.",
+      "source": "context_diagram_derived",
+      "secondary_actors": [],
+      "includes": [],
+      "extends": [],
+      "business_importance": 4,
+      "business_importance_rationale": "The pilot earns nothing until senders pay.",
+      "user_frequency": 3,
+      "user_frequency_rationale": "Each sender is invoiced after its deliveries.",
+      "functional_uniqueness": 2,
+      "functional_uniqueness_rationale": "Billing is the only money flow of the system.",
+      "priority_score": 9,
+      "priority_math": {
+        "formula": "business importance + user frequency + functional uniqueness",
+        "inputs": {
+          "business_importance": 4,
+          "user_frequency": 3,
+          "functional_uniqueness": 2
+        },
+        "kb_source": "sum of three scores, each from 1 to 5"
+      },
+      "selected_for_first_pass": true
+    },
+    "canvas": {
+      "path": "design/parcel-design-2026-01-10.openflow.json",
+      "page": "parcel-design:page-2",
+      "frame": "dsl-17bdyfe",
+      "group_frame": "g-sender",
+      "node": "uc-03"
+    }
+  }
+]

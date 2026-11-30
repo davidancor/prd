@@ -1,0 +1,29 @@
+{
+ "_schema": "module-7b.interface-specs.v1",
+ "_about": "Hand-made fixture in the shape the interface-matrix stage writes. Transport, auth and error handling stay empty and marked Estimate, as that stage leaves them.",
+ "produced_at": "20261101T000000Z",
+ "system_name": "Plant nursery",
+ "interfaces": [
+  {"interface_id": "IF-01", "producer": "F.2", "consumer": "F.1", "payload_name": "stock count", "protocol": null, "auth": null,
+   "error_handling": null, "payload": {"flows": ["DE.04"], "records": ["stock_levels"]},
+   "sources": {"payload.flows": [{"stage": "n2", "id": "IF-01"}]}, "estimate": ["protocol", "auth", "error_handling.error_schema_ref", "error_handling.status_codes", "error_handling.idempotency"]},
+  {"interface_id": "IF-02", "producer": "F.1", "consumer": "F.2", "payload_name": "stock view", "protocol": null, "auth": null,
+   "error_handling": null, "payload": {"flows": ["DE.05"], "records": ["stock_levels"]},
+   "sources": {"payload.flows": [{"stage": "n2", "id": "IF-02"}]}, "estimate": ["protocol", "auth", "error_handling.error_schema_ref", "error_handling.status_codes", "error_handling.idempotency"]},
+  {"interface_id": "IF-03", "producer": "F.3", "consumer": "F.1", "payload_name": "order paid", "protocol": null, "auth": null,
+   "error_handling": null, "payload": {"flows": [], "records": []},
+   "sources": {}, "estimate": ["payload.flows", "protocol", "auth", "error_handling.error_schema_ref", "error_handling.status_codes", "error_handling.idempotency"]}
+ ],
+ "external_interfaces": [
+  {"id": "EXT-01", "subsystem": "F.1", "direction": "inbound", "external_actor": "Customer", "name": "Order request", "flow": "DE.01", "protocol": null},
+  {"id": "EXT-02", "subsystem": "F.1", "direction": "inbound", "external_actor": "Customer", "name": "Customer details", "flow": "DE.02", "protocol": null},
+  {"id": "EXT-03", "subsystem": "F.1", "direction": "outbound", "external_actor": "Staff", "name": "Order list", "flow": "DE.03", "protocol": null},
+  {"id": "EXT-04", "subsystem": "F.3", "direction": "outbound", "external_actor": "Payment provider", "name": "Payment request", "flow": "DE.06", "protocol": null},
+  {"id": "EXT-05", "subsystem": "F.3", "direction": "inbound", "external_actor": "Payment provider", "name": "Payment result", "flow": "DE.07", "protocol": null},
+  {"id": "EXT-06", "subsystem": "F.1", "direction": "outbound", "external_actor": "Customer", "name": "Plant list", "flow": "DE.08", "protocol": null},
+  {"id": "EXT-07", "subsystem": "F.2", "direction": "inbound", "external_actor": "Staff", "name": "Plant price change", "flow": "DE.09", "protocol": null},
+  {"id": "EXT-08", "subsystem": "F.2", "direction": "outbound", "external_actor": "Staff", "name": "Restock alert", "flow": "DE.10", "protocol": null}
+ ],
+ "chain_budgets": [],
+ "budget_allocation": []
+}

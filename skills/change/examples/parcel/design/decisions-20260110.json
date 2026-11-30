@@ -1,0 +1,72 @@
+[
+  {
+    "id": "DEC-101",
+    "name": "Notice lead time",
+    "question": "How long after route assignment may the delivery notice go out?",
+    "options": [
+      "5 minutes",
+      "15 minutes"
+    ],
+    "status": "pending",
+    "owner": "Depot manager",
+    "requirement_ids": [
+      "NFR-001"
+    ]
+  },
+  {
+    "id": "DEC-102",
+    "name": "Proof of delivery save time",
+    "question": "How long after the signature may the proof of delivery take to store?",
+    "options": [
+      "10 seconds",
+      "60 seconds"
+    ],
+    "status": "pending",
+    "owner": "Depot manager",
+    "requirement_ids": [
+      "NFR-002"
+    ]
+  },
+  {
+    "id": "DEC-103",
+    "name": "Availability target",
+    "question": "Which share of depot hours must the system be available?",
+    "options": [
+      "99.5 percent",
+      "99.9 percent"
+    ],
+    "status": "pending",
+    "owner": "Depot manager",
+    "requirement_ids": [
+      "NFR-003"
+    ]
+  },
+  {
+    "id": "DEC-104",
+    "name": "Signature retention",
+    "question": "How many days after delivery may a stored signature be kept?",
+    "options": [
+      "90 days",
+      "365 days"
+    ],
+    "status": "pending",
+    "owner": "Depot manager",
+    "requirement_ids": [
+      "NFR-005"
+    ]
+  },
+  {
+    "id": "DEC-105",
+    "name": "Invoice error limit",
+    "question": "Which share of invoice lines may be in error?",
+    "options": [
+      "0.5 percent",
+      "1 percent"
+    ],
+    "status": "pending",
+    "owner": "Depot manager",
+    "requirement_ids": [
+      "NFR-006"
+    ]
+  }
+]

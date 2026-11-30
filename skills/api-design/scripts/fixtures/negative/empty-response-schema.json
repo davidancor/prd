@@ -1,0 +1,23 @@
+{
+ "_about": "The c1v defect: a response schema with no field. API.002 answers 201 with an empty body.",
+ "_rule": "API.R14",
+ "_evidence": [
+  "API.002"
+ ],
+ "target": "stage",
+ "ops": [
+  {
+   "op": "replace",
+   "path": "/operations/1/responses",
+   "value": [
+    {
+     "status": 201,
+     "schema": null,
+     "list": false,
+     "fields": [],
+     "reason": null
+    }
+   ]
+  }
+ ]
+}

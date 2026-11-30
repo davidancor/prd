@@ -1,0 +1,32 @@
+{
+  "_about": "The stage row, edges and merge targets that this skill proposes for skills/change/stages.json. Lane P is the only writer of that file. The test FoldPath lays this file over the row that stages.json holds, in a temp copy, and runs delta, merge and check through it.",
+  "position": "After test-strategy, which proposes n 15, and before architecture-handoff. The n of architecture-handoff becomes 17 and the n of slice-plans becomes 18.",
+  "stage": {
+    "n": 16,
+    "id": "acceptance-suite",
+    "skill": "prd:acceptance-suite",
+    "artifact": "acceptance-suite-v1-*.json",
+    "script": "skills/acceptance-suite/scripts/acceptance_suite.py",
+    "check_command": ["{python}", "{script}", "check", "--copy", "{copy}", "--report", "{report}"],
+    "drawing": false,
+    "inputs": ["markdown"]
+  },
+  "inputs_note": "markdown is the export of the copy. After a change, run build on the merged copy and set the input again with fold.py --stage-input acceptance-suite.markdown=<path>. Without it, rule AS.R7 is not run.",
+  "edges": [
+    {"from": "requirements", "to": "acceptance-suite", "class": "pinned"},
+    {"from": "n2", "to": "acceptance-suite", "class": "pinned"},
+    {"from": "test-strategy", "to": "acceptance-suite", "class": "pinned"},
+    {"from": "acceptance-suite", "to": "architecture-handoff", "class": "pinned"}
+  ],
+  "edges_when_built": [
+    {"from": "interface-matrix", "to": "acceptance-suite", "class": "pinned"},
+    {"from": "api-design", "to": "acceptance-suite", "class": "pinned"}
+  ],
+  "edges_when_built_note": "These two stages are not in stages.json yet. Add each edge with its stage. Until then the check reports AS.R1.<stage> as not run for each cite or value of an absent copy, and AS.R3.interface-matrix as not run. The test-strategy edge needs the test-strategy row first.",
+  "merge_targets": [
+    {"artifact": "acceptance-suite-v1-[0-9]*.json", "pointer": "/test_rows", "ids": "^TR-\\d+$"},
+    {"artifact": "acceptance-suite-v1-[0-9]*.json", "pointer": "/dispositions", "ids": "^ACC\\.TD-\\d+$", "strip_prefix": "ACC."},
+    {"ids": "^EFF\\.acceptance-suite\\.", "effects": true}
+  ],
+  "split_note": "Split of 2026-11-17. The test rows TR-n and the dispositions of requirements, NFRs and interfaces moved here from test-strategy with their IDs. Their dispositions keep the element ID TD-n, which test-strategy also uses for the dispositions of levels. The change record of a disposition here is ACC.TD-n, because check.py T6 allows a record ID once in a change. A test row keeps TR-n."
+}

@@ -1,0 +1,9 @@
+{
+  "rule": "IM.R9",
+  "record": "IF-02",
+  "about": "The SLA of IF-02 cites NFR.04 and the failure mode FM.IF-02. No upstream file holds either ID. Both are built in code, not read from the design.",
+  "patch": [
+    {"op": "add", "path": "/interfaces/1/sla/derivation_sources/-", "value": {"kind": "nfr", "nfr_id": "NFR.04"}},
+    {"op": "add", "path": "/interfaces/1/failure_modes/-", "value": "FM.IF-02"}
+  ]
+}

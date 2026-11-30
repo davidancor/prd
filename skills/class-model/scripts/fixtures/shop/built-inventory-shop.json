@@ -1,0 +1,20 @@
+{
+ "head": "0000000",
+ "tables": {
+  "customers": {"file": "db/0001_customers.sql", "line": 1,
+   "columns": [{"name": "id", "sql_type": "serial", "rest": "primary key"},
+               {"name": "name", "sql_type": "text", "rest": "not null"},
+               {"name": "email", "sql_type": "text", "rest": "not null"}],
+   "constraints": []},
+  "invoices": {"file": "db/0002_invoices.sql", "line": 1,
+   "columns": [{"name": "id", "sql_type": "serial", "rest": "primary key"},
+               {"name": "amount_minor", "sql_type": "integer", "rest": "not null"},
+               {"name": "state", "sql_type": "text", "rest": "not null check (state in ('open', 'paid'))"}],
+   "constraints": []},
+  "messages": {"file": "db/0003_messages.sql", "line": 1,
+   "columns": [{"name": "id", "sql_type": "serial", "rest": "primary key"},
+               {"name": "kind", "sql_type": "text", "rest": "not null"},
+               {"name": "sent_at", "sql_type": "timestamptz", "rest": "not null"}],
+   "constraints": [{"text": "check (kind in ('pickup_notice', 'payment_reminder', 'booking_confirmation'))"}]}
+ }
+}

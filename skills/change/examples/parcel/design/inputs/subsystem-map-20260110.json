@@ -1,0 +1,34 @@
+{
+ "_schema": "prd.subsystem-map.v1",
+ "_note": "Session call. The four N2 function groups are the four subsystems of the parcel pilot, one team and one depot.",
+ "subsystems": [
+  {
+   "id": "SS.1",
+   "name": "Accept",
+   "groups": [
+    "F.1"
+   ]
+  },
+  {
+   "id": "SS.2",
+   "name": "Sort",
+   "groups": [
+    "F.2"
+   ]
+  },
+  {
+   "id": "SS.3",
+   "name": "Deliver",
+   "groups": [
+    "F.3"
+   ]
+  },
+  {
+   "id": "SS.4",
+   "name": "Bill",
+   "groups": [
+    "F.4"
+   ]
+  }
+ ]
+}

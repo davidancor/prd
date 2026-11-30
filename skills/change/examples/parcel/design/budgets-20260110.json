@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "phase": "Constants and budgets review",
+    "project": "Parcel service",
+    "date": "2026-01-10"
+  },
+  "budgets": [
+    {
+      "id": "BUD-001",
+      "name": "NOTICE_LEAD",
+      "requirement_ids": [
+        "NFR-001"
+      ],
+      "formula": "time(notice sent) - time(route assigned) <= NOTICE_LEAD_MINUTES",
+      "value": null,
+      "status": "limits defined",
+      "runtime_state": "not measured"
+    },
+    {
+      "id": "BUD-002",
+      "name": "PROOF_STORE",
+      "requirement_ids": [
+        "NFR-002"
+      ],
+      "formula": "time(proof stored) - time(signature taken) <= PROOF_STORE_SECONDS",
+      "value": null,
+      "status": "limits defined",
+      "runtime_state": "not measured"
+    },
+    {
+      "id": "BUD-003",
+      "name": "DAILY_LOAD",
+      "requirement_ids": [
+        "NFR-004"
+      ],
+      "formula": "PARCELS_PER_DAY / depot hours = parcels per depot hour",
+      "value": null,
+      "status": "limits defined, depot hours still to be fixed",
+      "runtime_state": "not measured"
+    },
+    {
+      "id": "BUD-004",
+      "name": "INVOICE_ERROR",
+      "requirement_ids": [
+        "NFR-006"
+      ],
+      "formula": "invoice lines in error / all invoice lines * 100 <= INVOICE_ERROR_PERCENT",
+      "value": null,
+      "status": "limits defined",
+      "runtime_state": "not measured"
+    }
+  ]
+}

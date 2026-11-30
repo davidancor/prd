@@ -1,0 +1,339 @@
+[
+  {
+    "id": "PC.05",
+    "action": "add",
+    "kind": "customer_requirement",
+    "up": [
+      "FR-0008",
+      "DN.05",
+      "DNRA.CR-1"
+    ],
+    "body": {
+      "full_attribute": "A recipient who is not home still gets the parcel within one day",
+      "short_name": "Gets parcel within a day",
+      "relative_importance": 0.2,
+      "direction_of_change": "↑",
+      "nfr_refs": [
+        "NFR.01"
+      ],
+      "derivation_note": "The team set this weight by judgment. NFR.01 anchors the row, because the recipient must be told where the parcel waits."
+    }
+  },
+  {
+    "id": "BP.PC.05",
+    "action": "add",
+    "kind": "back_porch",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "a_low": 1,
+      "a_high": 4,
+      "a_target": 4,
+      "competitor_ratings": {
+        "C.1": 2,
+        "C.2": 1
+      },
+      "rationale": "Illustrative rating on the 1 to 5 scale. No customer survey was run for this example."
+    }
+  },
+  {
+    "id": "REL.PC.05.EC.1",
+    "action": "add",
+    "kind": "relationship",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "pc_id": "PC.05",
+      "ec_id": 1,
+      "value": 2,
+      "rationale": "Collection at a pickup point the next day is an on-time delivery."
+    }
+  },
+  {
+    "id": "REL.PC.05.EC.3",
+    "action": "add",
+    "kind": "relationship",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "pc_id": "PC.05",
+      "ec_id": 3,
+      "value": 1,
+      "rationale": "The recipient needs the notice to learn where the parcel waits."
+    }
+  },
+  {
+    "id": "PC.01",
+    "action": "revise",
+    "kind": "customer_requirement",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "full_attribute": "The parcel arrives in the promised window",
+      "short_name": "Arrives in window",
+      "relative_importance": 0.3,
+      "direction_of_change": "↑",
+      "nfr_refs": [
+        "NFR.03",
+        "NFR.04"
+      ],
+      "derivation_note": "The team set this weight by judgment. NFR.03 and NFR.04 anchor the row, because a late route needs a system that is up and sized for the load. The change request added PC.05 and the team rebalanced the weights so that they sum to 1."
+    }
+  },
+  {
+    "id": "PC.02",
+    "action": "revise",
+    "kind": "customer_requirement",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "full_attribute": "The recipient knows when the parcel comes",
+      "short_name": "Knows delivery time",
+      "relative_importance": 0.2,
+      "direction_of_change": "↑",
+      "nfr_refs": [
+        "NFR.01"
+      ],
+      "derivation_note": "The team set this weight by judgment. NFR.01 anchors the row. The change request added PC.05 and the team rebalanced the weights so that they sum to 1."
+    }
+  },
+  {
+    "id": "PC.03",
+    "action": "revise",
+    "kind": "customer_requirement",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "full_attribute": "The sender gets a correct invoice",
+      "short_name": "Correct invoice",
+      "relative_importance": 0.2,
+      "direction_of_change": "↑",
+      "nfr_refs": [
+        "NFR.06",
+        "NFR.02"
+      ],
+      "derivation_note": "The team set this weight by judgment. NFR.06 anchors the row, and NFR.02 too, because the invoice rests on the proof of delivery. The change request added PC.05 and the team rebalanced the weights so that they sum to 1."
+    }
+  },
+  {
+    "id": "PC.04",
+    "action": "revise",
+    "kind": "customer_requirement",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "full_attribute": "A damaged parcel is never delivered",
+      "short_name": "No damaged delivery",
+      "relative_importance": 0.1,
+      "direction_of_change": "↑",
+      "nfr_refs": [
+        "NFR.03"
+      ],
+      "derivation_note": "The team set this weight by judgment. No engineering characteristic measures this directly. The only link is the delay that a hold causes. The change request added PC.05 and the team rebalanced the weights so that they sum to 1."
+    }
+  },
+  {
+    "id": "1",
+    "action": "revise",
+    "kind": "engineering_characteristic",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "name": "On-time delivery rate",
+      "unit": "percent",
+      "direction_of_change": "↑",
+      "derivation": {
+        "kind": "decision-node",
+        "decision_node_id": "DN.03",
+        "property_path": "/measurable_properties/0"
+      },
+      "importance": {
+        "positive": 1.2,
+        "negative": 0.1,
+        "total": 1.3,
+        "net": 1.1
+      }
+    }
+  },
+  {
+    "id": "2",
+    "action": "revise",
+    "kind": "engineering_characteristic",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "name": "Address check accuracy",
+      "unit": "percent",
+      "direction_of_change": "↑",
+      "derivation": {
+        "kind": "decision-node",
+        "decision_node_id": "DN.01",
+        "property_path": "/measurable_properties/0"
+      },
+      "importance": {
+        "positive": 0.3,
+        "negative": 0.0,
+        "total": 0.3,
+        "net": 0.3
+      }
+    }
+  },
+  {
+    "id": "3",
+    "action": "revise",
+    "kind": "engineering_characteristic",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "name": "Notice lead time",
+      "unit": "minutes",
+      "direction_of_change": "↓",
+      "derivation": {
+        "kind": "constant",
+        "constant_name": "NOTICE_LEAD_MINUTES"
+      },
+      "importance": {
+        "positive": 0.6,
+        "negative": 0.0,
+        "total": 0.6,
+        "net": 0.6
+      }
+    }
+  },
+  {
+    "id": "4",
+    "action": "revise",
+    "kind": "engineering_characteristic",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "name": "Invoice error rate",
+      "unit": "percent",
+      "direction_of_change": "↓",
+      "derivation": {
+        "kind": "decision-node",
+        "decision_node_id": "DN.04",
+        "property_path": "/measurable_properties/0"
+      },
+      "importance": {
+        "positive": 0.4,
+        "negative": 0.0,
+        "total": 0.4,
+        "net": 0.4
+      }
+    }
+  },
+  {
+    "id": "5",
+    "action": "revise",
+    "kind": "engineering_characteristic",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "name": "Proof of delivery capture time",
+      "unit": "seconds",
+      "direction_of_change": "↓",
+      "derivation": {
+        "kind": "decision-node",
+        "decision_node_id": "DN.02",
+        "property_path": "/measurable_properties/0"
+      },
+      "importance": {
+        "positive": 0.2,
+        "negative": 0.0,
+        "total": 0.2,
+        "net": 0.2
+      }
+    }
+  },
+  {
+    "id": "ORDER.PC.05",
+    "action": "add",
+    "kind": "matrix_axis",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "why": "PC.05 is a row of the relationship matrix."
+    }
+  },
+  {
+    "id": "ROW.PC.05",
+    "action": "add",
+    "kind": "matrix_row",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "cells": {
+        "EC1": 2,
+        "EC2": 0,
+        "EC3": 1,
+        "EC4": 0,
+        "EC5": 0
+      }
+    }
+  },
+  {
+    "id": "MSTAT.total_cells",
+    "action": "revise",
+    "kind": "matrix_stat",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "value": 25
+    }
+  },
+  {
+    "id": "MSTAT.nonzero_cells",
+    "action": "revise",
+    "kind": "matrix_stat",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "value": 9
+    }
+  },
+  {
+    "id": "MSTAT.sparsity_pct",
+    "action": "revise",
+    "kind": "matrix_stat",
+    "up": [
+      "FR-0008",
+      "DN.05"
+    ],
+    "body": {
+      "value": 64.0
+    }
+  }
+]

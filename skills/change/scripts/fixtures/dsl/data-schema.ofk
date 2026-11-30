@@ -1,0 +1,57 @@
+%% ofk 1
+erd
+title: Data schema
+group "DB.shop" {
+tb_01 = "TB.01 customers" {
+  "CO.01.01 id" "serial" pk not-null
+  "CO.01.02 name" "text" not-null
+  "CO.01.03 email" "text" unique not-null
+  "CO.01.04 created_at" "timestamptz" not-null
+  "CO.01.05 updated_at" "timestamptz" not-null
+}
+tb_02 = "TB.02 bookings" {
+  "CO.02.01 id" "bigint" pk not-null
+  "CO.02.02 bike_model" "text" not-null
+  "CO.02.03 wanted_on" "date" not-null
+  "CO.02.04 problem" "text" not-null
+  "CO.02.05 created_at" "timestamptz" not-null
+  "CO.02.06 updated_at" "timestamptz" not-null
+  "CO.02.07 request_id" "text" not-null
+  "CO.02.08 customer_id" "integer" fk not-null
+}
+tb_03 = "TB.03 repairs" {
+  "CO.03.01 id" "bigint" pk not-null
+  "CO.03.02 work_done" "text" not-null
+  "CO.03.03 labour_minutes" "integer" not-null
+  "CO.03.04 created_at" "timestamptz" not-null
+  "CO.03.05 request_id" "text" not-null
+  "CO.03.06 booking_id" "bigint" fk not-null
+}
+tb_04 = "TB.04 invoices" {
+  "CO.04.01 id" "serial" pk not-null
+  "CO.04.02 number" "text" unique not-null
+  "CO.04.03 amount_minor" "bigint" not-null
+  "CO.04.04 state" "text" not-null
+  "CO.04.05 work_order_id" "bigint" fk null
+  "CO.04.06 created_at" "timestamptz" not-null
+  "CO.04.07 currency" "text" null
+  "CO.04.08 issued_at" "timestamptz" null
+  "CO.04.09 updated_at" "timestamptz" not-null
+}
+}
+group "DB.notify" {
+tb_05 = "TB.05 messages" {
+  "CO.05.01 id" "serial" pk not-null
+  "CO.05.02 kind" "text" not-null
+  "CO.05.03 sent_at" "timestamptz" not-null
+  "CO.05.04 provider_ref" "text" not-null
+  "CO.05.05 created_at" "timestamptz" not-null
+  "CO.05.06 customer_id" "integer" fk null
+  "CO.05.07 booking_id" "bigint" fk null
+}
+}
+tb_02 }o--|| tb_01 : "FK.02.01 customer_id"
+tb_03 }o--|| tb_02 : "FK.03.01 booking_id"
+tb_04 }o--o| tb_03 : "FK.04.01 work_order_id"
+tb_05 }o..o| tb_01 : "XL.01 customer_id across databases"
+tb_05 }o..o| tb_02 : "XL.02 booking_id across databases"

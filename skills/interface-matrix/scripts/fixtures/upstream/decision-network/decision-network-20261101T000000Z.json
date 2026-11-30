@@ -1,0 +1,6 @@
+{
+  "_note": "Made-up fixture for the interface-matrix tests.",
+  "decisions": [
+    {"id": "DN.01", "name": "Loan store", "alternatives": [{"id": "A", "name": "One shared database"}]}
+  ]
+}

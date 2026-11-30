@@ -1,0 +1,369 @@
+[
+ {
+  "artifact": "decision-network-[0-9]*.json",
+  "pointer": "/decisions",
+  "ids": "^DN\\.\\d+$",
+  "_new": false,
+  "_record_id": "DN.<n>. A decision in the module-4 shape: foundations fields, phase-14 node fields, engine tree fields. Adding one needs an edge, audit rows and a triage row.",
+  "_example": {
+   "id": "DN.13",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "decision_id": "DN.13",
+    "short_id": "D13",
+    "name": "Decision 13",
+    "title": "Decision number 13",
+    "question": "Which option for decision 13?",
+    "target_field": "decision_network[D-13].chosen_alternative",
+    "variable_type": "categorical",
+    "simon_phase": "choice",
+    "programmed": false,
+    "alternatives": [
+     {
+      "id": "A",
+      "alternative_id": "A",
+      "name": "Option A",
+      "label": "Option A",
+      "description": "Option A of decision 13."
+     },
+     {
+      "id": "B",
+      "alternative_id": "B",
+      "name": "Option B",
+      "label": "Option B",
+      "description": "Option B of decision 13."
+     }
+    ],
+    "criteria": [
+     {
+      "criterion_id": "PC-01",
+      "weight": 0.6,
+      "direction": "maximize"
+     },
+     {
+      "criterion_id": "PC-02",
+      "weight": 0.4,
+      "direction": "minimize"
+     }
+    ],
+    "scores": [
+     {
+      "alternative_id": "A",
+      "criterion_id": "PC-01",
+      "raw_value": 8.0,
+      "normalized_value": 0.8,
+      "empirical_priors": {
+       "source": "inferred",
+       "ref": "ref-1",
+       "provisional": true,
+       "rationale": "A design judgment, no measured sample."
+      },
+      "math_derivation": {
+       "formula": "x = w * s",
+       "inputs": {
+        "w": 0.6,
+        "s": 0.8
+       },
+       "kb_source": "inline",
+       "result_shape": "scalar"
+      }
+     },
+     {
+      "alternative_id": "A",
+      "criterion_id": "PC-02",
+      "raw_value": 5.0,
+      "normalized_value": 0.5,
+      "empirical_priors": {
+       "source": "nfr",
+       "ref": "ref-1",
+       "provisional": false,
+       "sample_size": 12
+      },
+      "math_derivation": {
+       "formula": "x = w * s",
+       "inputs": {
+        "w": 0.6,
+        "s": 0.8
+       },
+       "kb_source": "inline",
+       "result_shape": "scalar"
+      }
+     },
+     {
+      "alternative_id": "B",
+      "criterion_id": "PC-01",
+      "raw_value": 4.0,
+      "normalized_value": 0.4,
+      "empirical_priors": {
+       "source": "nfr",
+       "ref": "ref-1",
+       "provisional": false,
+       "sample_size": 12
+      },
+      "math_derivation": {
+       "formula": "x = w * s",
+       "inputs": {
+        "w": 0.6,
+        "s": 0.8
+       },
+       "kb_source": "inline",
+       "result_shape": "scalar"
+      }
+     },
+     {
+      "alternative_id": "B",
+      "criterion_id": "PC-02",
+      "raw_value": 9.0,
+      "normalized_value": 0.9,
+      "empirical_priors": {
+       "source": "nfr",
+       "ref": "ref-1",
+       "provisional": false,
+       "sample_size": 12
+      },
+      "math_derivation": {
+       "formula": "x = w * s",
+       "inputs": {
+        "w": 0.6,
+        "s": 0.8
+       },
+       "kb_source": "inline",
+       "result_shape": "scalar"
+      }
+     }
+    ],
+    "dependency_edges": [],
+    "utility_vector": {
+     "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
+     "values": [
+      {
+       "alternative_id": "A",
+       "utility": 0.68
+      },
+      {
+       "alternative_id": "B",
+       "utility": 0.6
+      }
+     ],
+     "math_derivation": {
+      "formula": "x = w * s",
+      "inputs": {
+       "w": 0.6,
+       "s": 0.8
+      },
+      "kb_source": "inline",
+      "result_shape": "scalar"
+     }
+    },
+    "provenance": {
+     "atlas_peer_slugs": [
+      "peer-one"
+     ],
+     "fact_match_axes": [
+      "data_shape"
+     ]
+    },
+    "inputs": [
+     {
+      "name": "data_shape",
+      "source": "module-1/data-flows"
+     },
+     {
+      "name": "scale_tier",
+      "source": "module-0/intake-discriminators"
+     },
+     {
+      "name": "atlas_priors",
+      "source": "atlas-priors"
+     }
+    ],
+    "function": {
+     "type": "decision_tree",
+     "rules": [
+      {
+       "rule_id": "dn_persist_pg_supabase",
+       "if": {
+        "data_shape_in": [
+         "relational",
+         "document"
+        ],
+        "scale_tier_in": [
+         "low",
+         "medium"
+        ]
+       },
+       "value": "AV.D01.SUPABASE_PG",
+       "base_confidence": 0.93
+      },
+      {
+       "rule_id": "dn_persist_pg_managed",
+       "if": {
+        "data_shape": "relational",
+        "scale_tier_in": [
+         "high",
+         "extreme"
+        ]
+       },
+       "value": "AV.D01.AURORA_PG",
+       "base_confidence": 0.88
+      },
+      {
+       "default": {
+        "rule_id": "dn_persist_default",
+        "value": "AV.D01.SUPABASE_PG",
+        "base_confidence": 0.7
+       }
+      }
+     ]
+    },
+    "confidence_modifiers": [
+     {
+      "when": "rule_default_branch",
+      "delta": -0.1
+     },
+     {
+      "when": "any_input_is_estimate",
+      "delta": -0.05
+     }
+    ],
+    "auto_fill_threshold": 0.9
+   }
+  }
+ },
+ {
+  "artifact": "decision-network-[0-9]*.json",
+  "pointer": "/constraints",
+  "ids": "^C\\d+$",
+  "_new": false,
+  "_record_id": "C<nn>, two digits as the baseline C01 to C11. The decomposition clusters C1 to C8 have the same shape with one digit.",
+  "_example": {
+   "id": "C04",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "constraint_id": "C04",
+    "kind": "logical",
+    "scope": [
+     "DN.01"
+    ],
+    "forbidden_combination": [
+     "x=y"
+    ]
+   }
+  }
+ },
+ {
+  "artifact": "decision-network-[0-9]*.json",
+  "pointer": "/dependency_edges",
+  "ids": "^EDGE-\\d+$",
+  "_new": false,
+  "_record_id": "EDGE-<n>. Adding one also revises the decision it leaves, because DN.R050 compares that decision's dependency_edges with the outbound edges.",
+  "_example": {
+   "id": "EDGE-12",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "from": "DN.12",
+    "to": "DN.13",
+    "relation": "precedes",
+    "relation_kind": "precedes",
+    "weight": 0.5,
+    "rationale": "Decision order."
+   }
+  }
+ },
+ {
+  "artifact": "decision-network-[0-9]*.json",
+  "pointer": "/requirement_allocations",
+  "ids": "^DNRA\\.",
+  "mode": "set_field",
+  "map": "functions",
+  "field": "functions",
+  "_new": false,
+  "_record_id": "DNRA.<CR>. Patches functions of requirement allocations. No rule reads requirement_allocations.",
+  "_example": {
+   "id": "DNRA.CR-9",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "functions": {
+     "FR-0001": [
+      "F.1",
+      "F.2"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "artifact": "decision-network-[0-9]*.json",
+  "pointer": "/decision_audit",
+  "ids": "^AUD\\.DN\\.\\d+\\.\\d+$",
+  "strip_prefix": "AUD.",
+  "id_key": "row_id",
+  "_new": false,
+  "_record_id": "AUD.DN.<n>.<k>. One audit row for each score of a new decision, DN.R176. The element ID is DN.<n>.<k>. The baseline file must hold decision_audit as a list, empty if need be.",
+  "_example": {
+   "id": "AUD.DN.13.0",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {
+    "decision_node_id": "DN.13",
+    "model_version": "m1",
+    "kb_chunk_ids": [
+     "k1"
+    ],
+    "engine_rule_id": "rule-1",
+    "timestamp": "2026-11-15T00:00:00Z",
+    "hash_chain_prev": "GENESIS",
+    "hash_self": "abc",
+    "provisional": false
+   }
+  }
+ },
+ {
+  "artifact": "decision-network-[0-9]*.json",
+  "pointer": "/phases/phase_15_decision_dependencies/nodes",
+  "ids": "^P15N\\.DN\\.\\d+$",
+  "strip_prefix": "P15N.",
+  "mode": "list_item",
+  "_new": false,
+  "_record_id": "P15N.DN.13, one for each new decision. The element is the string DN.<n>. Add or retire only, and the body is ignored.",
+  "_example": {
+   "id": "P15N.DN.13",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {}
+  }
+ },
+ {
+  "artifact": "decision-dsm-*.json",
+  "pointer": "/nodes",
+  "ids": "^DSMN\\.DN\\.\\d+$",
+  "strip_prefix": "DSMN.",
+  "mode": "list_item",
+  "_new": false,
+  "_record_id": "DSMN.DN.13, one for each new decision. The element is the string DN.<n>. Add or retire only, and the body is ignored.",
+  "_example": {
+   "id": "DSMN.DN.13",
+   "action": "add",
+   "up": [
+    "CR-1"
+   ],
+   "body": {}
+  }
+ }
+]

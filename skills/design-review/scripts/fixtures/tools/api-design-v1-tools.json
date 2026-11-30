@@ -1,0 +1,149 @@
+{
+  "_schema": "prd.api-design.v1",
+  "produced_by": "hand-made fixture of the design review",
+  "produced_at": "20261117T000000Z",
+  "requested_by": "The tool library owner: one API for the member and loan records.",
+  "base_path": "/v1",
+  "auth_schemes": [
+    {
+      "id": "AUTH.01",
+      "name": "session",
+      "type": "http",
+      "scheme": "bearer",
+      "who": "A signed-in member at the counter or on the web."
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR.01",
+      "http_status": 409,
+      "code": "conflict",
+      "meaning": "The request failed."
+    },
+    {
+      "id": "ERR.02",
+      "http_status": 404,
+      "code": "not_found",
+      "meaning": "No loan has this ID. Read the member's loans for the right ID."
+    }
+  ],
+  "operations": [
+    {
+      "id": "API.01",
+      "operation_id": "postLoanWrite",
+      "method": "POST",
+      "path": "/v1/loans",
+      "resource": "CL.02",
+      "resource_name": "Loan",
+      "summary": "Loan write, merged from 3 flows",
+      "callers": [
+        "EXT.01"
+      ],
+      "auth": [
+        "AUTH.01"
+      ],
+      "status": "proposed",
+      "trace": {
+        "use_cases": [
+          "UC02"
+        ],
+        "flows": [
+          "DE.04"
+        ]
+      },
+      "request": {
+        "fields": [
+          {
+            "name": "loan_id",
+            "type": "string",
+            "required": true
+          }
+        ]
+      },
+      "errors": [
+        "ERR.01"
+      ]
+    },
+    {
+      "id": "API.02",
+      "operation_id": "listLoans",
+      "method": "GET",
+      "path": "/v1/loans",
+      "resource": "CL.02",
+      "resource_name": "Loan",
+      "summary": "List the loans of one member",
+      "callers": [
+        "EXT.01"
+      ],
+      "auth": [
+        "AUTH.01"
+      ],
+      "status": "built",
+      "transport": "HTTPS and JSON",
+      "transport_sources": [
+        "DEC-01"
+      ],
+      "trace": {
+        "use_cases": [
+          "UC02"
+        ],
+        "flows": [
+          "DE.02"
+        ]
+      },
+      "request": {
+        "fields": []
+      },
+      "errors": [
+        "ERR.02"
+      ],
+      "built_at": "src/loans/routes.go:12"
+    },
+    {
+      "id": "API.03",
+      "operation_id": "getDebugLoans",
+      "method": "GET",
+      "path": "/v1/debug/loans",
+      "resource": "CL.02",
+      "resource_name": "Loan",
+      "summary": "Dump every loan row",
+      "callers": [],
+      "auth": [],
+      "status": "built",
+      "trace": {
+        "use_cases": [],
+        "flows": []
+      },
+      "request": {
+        "fields": []
+      },
+      "errors": [],
+      "built_at": "src/debug/routes.go:4"
+    }
+  ],
+  "schemas": [
+    {
+      "id": "SC.01",
+      "name": "Loan",
+      "class": "CL.02",
+      "fields": [
+        {
+          "name": "id"
+        },
+        {
+          "name": "due_on"
+        }
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "EX.01",
+      "flow": "DE.05",
+      "class": "outside",
+      "reason": "The repair report goes from the workshop to the repair log and does not pass the API."
+    }
+  ],
+  "adapter_calls": [],
+  "non_api_interfaces": []
+}

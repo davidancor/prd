@@ -1,0 +1,9 @@
+{
+ "_about": "Hand-made fixture for the made-up bike repair shop.",
+ "decisions": [
+  {"id": "DN.01", "name": "Where the shop records live",
+   "alternatives": [{"id": "A", "name": "One Postgres database for the shop, and one for the message sender"},
+                    {"id": "B", "name": "One Postgres database for everything"}],
+   "selected": "A"}
+ ]
+}

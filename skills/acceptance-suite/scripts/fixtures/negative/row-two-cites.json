@@ -1,0 +1,17 @@
+{
+ "_about": "A test row that cites two requirements. FR-2 keeps its disposition, so the coverage rule still passes.",
+ "fails": "AS.R4",
+ "evidence": [
+  "TR-1"
+ ],
+ "edits": [
+  {
+   "op": "append",
+   "pointer": "/test_rows/0/cites",
+   "value": {
+    "stage": "requirements",
+    "id": "FR-2"
+   }
+  }
+ ]
+}

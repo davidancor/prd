@@ -1,0 +1,30 @@
+{
+  "_schema": "prd.lint-config.v1",
+  "tool": "biome",
+  "config_path": "biome.json",
+  "rule_ids": {
+    "style/useFilenamingConvention": ["CG-1"],
+    "suspicious/noExplicitAny": ["CG-2"],
+    "complexity/noExcessiveCognitiveComplexity": ["CG-3"],
+    "suspicious/noConsole": ["CG-5"]
+  },
+  "config": {
+    "files": {"includes": ["src/**", "tests/**"]},
+    "formatter": {"enabled": false},
+    "linter": {
+      "enabled": true,
+      "rules": {
+        "recommended": false,
+        "style": {"useFilenamingConvention": {"level": "error", "options": {"requireAscii": true, "filenameCases": ["kebab-case"]}}},
+        "suspicious": {"noExplicitAny": "error"}
+      }
+    },
+    "overrides": [
+      {"includes": ["src/**"], "linter": {"rules": {
+        "complexity": {"noExcessiveCognitiveComplexity": {"level": "error", "options": {"maxAllowedComplexity": 12}}},
+        "suspicious": {"noConsole": {"level": "error", "options": {"allow": ["error", "warn"]}}}
+      }}},
+      {"includes": ["src/legacy/**"], "linter": {"rules": {"complexity": {"noExcessiveCognitiveComplexity": "off"}}}}
+    ]
+  }
+}

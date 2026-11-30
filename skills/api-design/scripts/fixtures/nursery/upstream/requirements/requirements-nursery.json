@@ -1,0 +1,10 @@
+{
+ "_schema": "prd.requirements.v1",
+ "_about": "Hand-made fixture. Two requirements of the made-up plant nursery.",
+ "functional_requirements": [
+  {"id": "FR-01", "text": "The customer orders plants for a delivery day."}
+ ],
+ "nonfunctional_requirements": [
+  {"id": "NFR-01", "text": "Every caller of the nursery API is known before a record changes."}
+ ]
+}

@@ -1,0 +1,159 @@
+{
+  "_schema": "module-5.phase-2-function-taxonomy.v1",
+  "_output_path": "phase-2-function-taxonomy-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 2,
+    "phase_slug": "phase-2-function-taxonomy",
+    "phase_name": "Phase 2, function taxonomy",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd form-function stage",
+    "revision": 0
+  },
+  "glossary_refs": [
+    {
+      "phase": "phase-1-form-inventory",
+      "artifact": "form-function-map-v1-20260110.json",
+      "relationship": "sourced_from"
+    }
+  ],
+  "primary_external_function": {
+    "operand": "Parcel",
+    "value_related_attribute": "location",
+    "value_related_state": "at the delivery address",
+    "process": "Delivering",
+    "instrument_form_ref": "FORM.4",
+    "boundary_interface_ref": "IFC.1",
+    "replacement_test_answer": "A courier with a paper route list could replace the app, so the function does not name the form."
+  },
+  "secondary_external_functions": [],
+  "internal_functions": [
+    {
+      "function_id": "PR.1",
+      "process": "Accepting",
+      "operand": "Parcel record",
+      "instrument_form_ref": "FORM.1",
+      "blueprint_ref": "none"
+    },
+    {
+      "function_id": "PR.2",
+      "process": "Checking",
+      "operand": "Parcel record",
+      "instrument_form_ref": "FORM.2",
+      "blueprint_ref": "none"
+    },
+    {
+      "function_id": "PR.3",
+      "process": "Sorting",
+      "operand": "Parcel record",
+      "instrument_form_ref": "FORM.3",
+      "blueprint_ref": "none"
+    },
+    {
+      "function_id": "PR.4",
+      "process": "Delivering",
+      "operand": "Parcel record",
+      "instrument_form_ref": "FORM.4",
+      "blueprint_ref": "none"
+    }
+  ],
+  "functional_interactions": [
+    {
+      "interaction_id": "INT.1",
+      "from_process_id": "PR.1",
+      "to_process_id": "PR.2",
+      "shared_operand": "Parcel record",
+      "relationship": "create",
+      "interaction_kind": "data"
+    },
+    {
+      "interaction_id": "INT.2",
+      "from_process_id": "PR.1",
+      "to_process_id": "PR.3",
+      "shared_operand": "Parcel record",
+      "relationship": "affect",
+      "interaction_kind": "control"
+    }
+  ],
+  "po_array": [
+    {
+      "process_id": "PR.1",
+      "cells": {
+        "Parcel record": "c'",
+        "Parcel": "none"
+      }
+    },
+    {
+      "process_id": "PR.2",
+      "cells": {
+        "Parcel record": "a",
+        "Parcel": "c'"
+      }
+    },
+    {
+      "process_id": "PR.3",
+      "cells": {
+        "Parcel record": "I",
+        "Parcel": "none"
+      }
+    },
+    {
+      "process_id": "PR.4",
+      "cells": {
+        "Parcel record": "none",
+        "Parcel": "a"
+      }
+    }
+  ],
+  "po_array_derivation": {
+    "formula": "operands against the four internal processes",
+    "kb_source": "inline",
+    "inputs": {},
+    "result_kind": "matrix",
+    "result_matrix": [
+      [
+        "1",
+        "1"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "1",
+        "1"
+      ]
+    ],
+    "result_shape": [
+      4,
+      2
+    ],
+    "result_is_square": false,
+    "units": "cells",
+    "computed_value": 1,
+    "base_confidence": 0.7,
+    "confidence_modifiers": []
+  },
+  "value_pathway": [
+    {
+      "step_index": 0,
+      "process_id": "PR.1",
+      "operand_id": "Parcel record",
+      "relationship": "create"
+    },
+    {
+      "step_index": 1,
+      "process_id": "PR.2",
+      "operand_id": "Parcel",
+      "relationship": "create"
+    }
+  ]
+}

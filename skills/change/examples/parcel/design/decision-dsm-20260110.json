@@ -1,0 +1,43 @@
+{
+  "_schema": "module-4.decision-dsm.v1",
+  "_output_path": "decision-dsm-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 13,
+    "phase_slug": "decision-dsm",
+    "phase_name": "decision dsm",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "written by hand for the parcel example"
+  },
+  "schema_version": "decision_dsm.v1",
+  "nodes": [
+    "DN.01",
+    "DN.02",
+    "DN.03",
+    "DN.04"
+  ],
+  "cells": [
+    {
+      "from": "DN.01",
+      "to": "DN.03",
+      "weight": 0.8,
+      "relation_kind": "precedes"
+    },
+    {
+      "from": "DN.03",
+      "to": "DN.02",
+      "weight": 0.5,
+      "relation_kind": "informs"
+    },
+    {
+      "from": "DN.02",
+      "to": "DN.04",
+      "weight": 0.9,
+      "relation_kind": "precedes"
+    }
+  ]
+}

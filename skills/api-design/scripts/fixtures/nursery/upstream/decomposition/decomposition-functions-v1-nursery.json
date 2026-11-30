@@ -1,0 +1,13 @@
+{
+ "_schema": "prd.decomposition-functions.v1",
+ "system_name": "Plant nursery",
+ "groups": [{"id": "C1", "name": "Take orders"}, {"id": "C2", "name": "Keep stock"}, {"id": "C3", "name": "Take payment"}],
+ "functions": [
+  {"id": "C1.1", "name": "Take the order", "group": "C1", "use_cases": ["1"], "flows": ["DE.01", "DE.02"]},
+  {"id": "C1.2", "name": "Show the plants", "group": "C1", "use_cases": ["1"], "flows": ["DE.08"]},
+  {"id": "C1.3", "name": "List the orders", "group": "C1", "use_cases": ["2"], "flows": ["DE.03"]},
+  {"id": "C2.1", "name": "Count the stock", "group": "C2", "use_cases": ["2"], "flows": ["DE.04", "DE.05", "DE.10"]},
+  {"id": "C2.2", "name": "Set the plant price", "group": "C2", "use_cases": ["4"], "flows": ["DE.09"]},
+  {"id": "C3.1", "name": "Take the payment", "group": "C3", "use_cases": ["3"], "flows": ["DE.06", "DE.07"]}
+ ]
+}

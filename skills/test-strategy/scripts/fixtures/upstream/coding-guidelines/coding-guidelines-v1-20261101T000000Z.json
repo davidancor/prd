@@ -1,0 +1,11 @@
+{
+  "_schema": "prd.coding-guidelines.v1",
+  "_about": "Hand-made fixture for the made-up Larder app. A short coding guidelines file. This stage reads only its rule IDs.",
+  "project": "Larder",
+  "tooling": [],
+  "rules": [
+    {"id": "CG-1", "area": "naming", "text": "A file name shall be kebab-case ASCII.", "cites": [{"stage": "requirements", "id": "NFR-2"}], "tracking": "fixed"},
+    {"id": "CG-2", "area": "forbidden", "text": "Code shall not use the any type.", "cites": [{"stage": "requirements", "id": "NFR-2"}], "tracking": "counted", "limit": 9}
+  ],
+  "dispositions": []
+}

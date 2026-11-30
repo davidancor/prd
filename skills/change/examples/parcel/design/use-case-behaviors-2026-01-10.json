@@ -1,0 +1,183 @@
+{
+  "_schema": "module-2.phase-5-ucbd-step-flow.v1",
+  "_output_path": "design/use-case-behaviors-2026-01-10.json",
+  "_phase_status": "complete",
+  "metadata": {
+    "phase_number": 5,
+    "phase_slug": "ucbd-step-flow",
+    "phase_name": "Phase 5, UCBD step flow",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "prd:activity-diagram",
+    "revision": 0
+  },
+  "ucbds": [
+    {
+      "uc_id": "UC01",
+      "uc_name": "Send a parcel",
+      "actor": "Sender",
+      "trigger": "The sender hands a parcel and its delivery address to the depot.",
+      "priority": "must",
+      "actor_goal": "The sender gets the parcel accepted, labelled and ready to sort.",
+      "preconditions": [
+        {
+          "clause": "The sender has a business account.",
+          "source": "pilot brief"
+        },
+        {
+          "clause": "The delivery address is in the city.",
+          "source": "pilot brief"
+        }
+      ],
+      "postconditions": [
+        {
+          "clause": "The parcel has a printed label.",
+          "source": "pilot brief"
+        },
+        {
+          "clause": "The address check result is stored.",
+          "source": "pilot brief"
+        }
+      ],
+      "exit_criteria": [
+        "A label exists for the parcel.",
+        "The address check result is stored."
+      ],
+      "steps": [
+        {
+          "step_number": 1,
+          "actor": "actor",
+          "action": "Hands over the parcel and the delivery address at the depot."
+        },
+        {
+          "step_number": 2,
+          "actor": "system",
+          "action": "The system shall print a label for the parcel."
+        },
+        {
+          "step_number": 3,
+          "actor": "system",
+          "action": "The system shall check the delivery address against the city address register.",
+          "alternate_branch": "address not found"
+        },
+        {
+          "step_number": 4,
+          "actor": "system",
+          "action": "The system shall pass the labelled parcel to sorting."
+        }
+      ],
+      "notes": [
+        "1. Sorting starts when the labelled parcel reaches the sort belt.",
+        "2. A parcel with an unknown address is refused at the counter."
+      ]
+    },
+    {
+      "uc_id": "UC02",
+      "uc_name": "Receive a parcel",
+      "actor": "Recipient",
+      "trigger": "The parcel is assigned to a delivery route.",
+      "priority": "must",
+      "actor_goal": "The recipient gets the parcel in a time window that is known in advance.",
+      "preconditions": [
+        {
+          "clause": "The parcel is labelled and sorted.",
+          "source": "pilot brief"
+        },
+        {
+          "clause": "The parcel has a delivery route.",
+          "source": "pilot brief"
+        }
+      ],
+      "postconditions": [
+        {
+          "clause": "The proof of delivery is stored.",
+          "source": "pilot brief"
+        },
+        {
+          "clause": "The sender can be invoiced for the parcel.",
+          "source": "pilot brief"
+        }
+      ],
+      "exit_criteria": [
+        "The proof of delivery holds the signature, time and place."
+      ],
+      "steps": [
+        {
+          "step_number": 1,
+          "actor": "system",
+          "action": "The system shall send the recipient a delivery notice with a time window.",
+          "alternate_branch": "parcel marked as damaged"
+        },
+        {
+          "step_number": 2,
+          "actor": "actor",
+          "action": "Takes the parcel from the courier and signs for it."
+        },
+        {
+          "step_number": 3,
+          "actor": "system",
+          "action": "The system shall record the signature, time and place of the delivery."
+        },
+        {
+          "step_number": 4,
+          "actor": "system",
+          "action": "The system shall send the proof of delivery to billing."
+        }
+      ],
+      "notes": [
+        "1. The delivery notice goes out after the route is assigned.",
+        "2. A parcel that a depot worker marked as damaged is held and gets no notice."
+      ]
+    },
+    {
+      "uc_id": "UC03",
+      "uc_name": "Pay for deliveries",
+      "actor": "Sender",
+      "trigger": "A parcel of the sender is delivered.",
+      "priority": "should",
+      "actor_goal": "The sender pays for the parcels that were delivered.",
+      "preconditions": [
+        {
+          "clause": "The proof of delivery is stored for each parcel on the invoice.",
+          "source": "pilot brief"
+        }
+      ],
+      "postconditions": [
+        {
+          "clause": "The sender holds an invoice.",
+          "source": "pilot brief"
+        },
+        {
+          "clause": "The sender has paid the invoice.",
+          "source": "pilot brief"
+        }
+      ],
+      "exit_criteria": [
+        "The invoice lists each delivered parcel."
+      ],
+      "steps": [
+        {
+          "step_number": 1,
+          "actor": "system",
+          "action": "The system shall invoice the sender for each delivered parcel."
+        },
+        {
+          "step_number": 2,
+          "actor": "system",
+          "action": "The system shall send the invoice to the sender."
+        },
+        {
+          "step_number": 3,
+          "actor": "actor",
+          "action": "Pays the invoice."
+        }
+      ],
+      "notes": [
+        "1. Billing starts after the proof of delivery is stored."
+      ]
+    }
+  ]
+}

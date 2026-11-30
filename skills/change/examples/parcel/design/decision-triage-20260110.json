@@ -1,0 +1,50 @@
+{
+  "_schema": "parcel.decision-triage.v1",
+  "_output_path": "decision-triage-20260110.json",
+  "produced_at": "2026-01-10",
+  "produced_by": "parcel team",
+  "system_name": "Parcel service",
+  "source_context": {
+    "released_m4": "decision-network-20260110.json",
+    "released_m4_sha256": "00f3beb66c883666d2603538be7cf8a839bc9833466f9c0132d0a44edfc35cd5",
+    "note": "The rows order the decisions of the decision network by impact and sensitivity. The scores are estimates of the parcel team."
+  },
+  "rows": [
+    {
+      "id": "DEC-001",
+      "decision_id": "DN.01",
+      "impact_score": 0.85,
+      "sensitivity_score": 0.8,
+      "quadrant": "q1_high_impact_high_sensitivity",
+      "decide_order": 1,
+      "rationale": "Option B lifts the utility by 0.36, the widest gap of the four decisions, and the weights move its variance most."
+    },
+    {
+      "id": "DEC-002",
+      "decision_id": "DN.02",
+      "impact_score": 0.25,
+      "sensitivity_score": 0.6,
+      "quadrant": "q3_low_impact_high_sensitivity",
+      "decide_order": 3,
+      "rationale": "The two options differ by 0.04 in utility, the smallest margin of the four, so the pick is the one most open to a change of weights."
+    },
+    {
+      "id": "DEC-003",
+      "decision_id": "DN.03",
+      "impact_score": 0.75,
+      "sensitivity_score": 0.35,
+      "quadrant": "q2_high_impact_low_sensitivity",
+      "decide_order": 2,
+      "rationale": "The daily route plan adds 8 points of on-time deliveries in the estimate and keeps its lead under every draw of the weights."
+    },
+    {
+      "id": "DEC-004",
+      "decision_id": "DN.04",
+      "impact_score": 0.2,
+      "sensitivity_score": 0.15,
+      "quadrant": "q4_low_impact_low_sensitivity",
+      "decide_order": 4,
+      "rationale": "Invoice timing changes the days to invoice and the effort of the depot office, and little else."
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "_schema": "prd.decomposition-functions.v1",
+  "system_name": "Parcel shop",
+  "produced_by": "test",
+  "date": "2026-11-15",
+  "upstream": {},
+  "flow_rules": {},
+  "plane": "delivered_function_emergence",
+  "cut_approved": true,
+  "cut_approval_quote": "Yes, cut it that way.",
+  "path_order": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5"
+  ],
+  "loop_back": null,
+  "groups": [
+    {
+      "id": "C1",
+      "name": "Take the order"
+    },
+    {
+      "id": "C2",
+      "name": "Ship the order"
+    },
+    {
+      "id": "C3",
+      "name": "Bill the order"
+    },
+    {
+      "id": "C4",
+      "name": "Support the buyer"
+    },
+    {
+      "id": "C5",
+      "name": "Report on sales"
+    }
+  ],
+  "functions": [
+    {
+      "id": "C1.1",
+      "name": "Receive an order",
+      "group": "C1",
+      "use_cases": [
+        "1"
+      ],
+      "flows": [
+        "DE.01"
+      ]
+    },
+    {
+      "id": "C1.2",
+      "name": "Check the stock",
+      "group": "C1",
+      "use_cases": [
+        "1"
+      ],
+      "flows": [
+        "DE.02",
+        "DE.08"
+      ]
+    },
+    {
+      "id": "C2.1",
+      "name": "Pack the parcel",
+      "group": "C2",
+      "use_cases": [
+        "2"
+      ],
+      "flows": [
+        "DE.03"
+      ]
+    },
+    {
+      "id": "C2.2",
+      "name": "Send the parcel",
+      "group": "C2",
+      "use_cases": [
+        "2"
+      ],
+      "flows": [
+        "DE.04"
+      ]
+    },
+    {
+      "id": "C3.1",
+      "name": "Issue the invoice",
+      "group": "C3",
+      "use_cases": [
+        "3"
+      ],
+      "flows": [
+        "DE.05"
+      ]
+    },
+    {
+      "id": "C4.1",
+      "name": "Answer a question",
+      "group": "C4",
+      "use_cases": [
+        "4"
+      ],
+      "flows": [
+        "DE.06"
+      ]
+    },
+    {
+      "id": "C5.1",
+      "name": "Total the sales",
+      "group": "C5",
+      "use_cases": [
+        "5"
+      ],
+      "flows": [
+        "DE.07"
+      ]
+    }
+  ],
+  "direct_flows": [
+    {
+      "flow": "DE.02",
+      "from": "C1.2",
+      "to": "C2.1"
+    },
+    {
+      "flow": "DE.08",
+      "from": "C1.2",
+      "to": "C2.1"
+    }
+  ],
+  "plane_alignment": [
+    {
+      "plane": "form_structure",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row form_structure: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "design_latitude",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row design_latitude: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "changeability_evolution",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row changeability_evolution: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "integration_transparency",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row integration_transparency: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "suppliers",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row suppliers: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "openness",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row openness: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "legacy_components",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row legacy_components: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "clockspeed_technology",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row clockspeed_technology: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "marketing_sales",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row marketing_sales: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "operations_interoperability",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row operations_interoperability: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "timing_of_investment",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row timing_of_investment: one order record, DE.01 to DE.08."
+    },
+    {
+      "plane": "organization_conway",
+      "aligned": true,
+      "basis": "judgment",
+      "reason": "Flow data row organization_conway: one order record, DE.01 to DE.08."
+    }
+  ]
+}

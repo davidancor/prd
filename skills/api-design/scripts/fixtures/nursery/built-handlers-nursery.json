@@ -1,0 +1,9 @@
+{
+ "_schema": "prd.built-handlers.v1",
+ "_about": "Hand-made fixture. One built route of the made-up nursery API, read from its handler.",
+ "head": "0000000",
+ "routes": [
+  {"command": "orders.create", "method": "POST", "path": "/v1/orders", "route_at": "src/api/orders.go:12", "handler": "createOrder",
+   "handler_at": "src/api/orders.go:40", "route_auth": ["AUTH.01 session"], "handler_checks": [], "body_fields": ["plant_ref", "quantity", "deliver_on", "request_id"]}
+ ]
+}

@@ -1,0 +1,9 @@
+{
+  "_about": "Hand-made fixture for the made-up Larder app.",
+  "externals": [
+    {"id": "EXT.1", "name": "Flour supplier"}
+  ],
+  "entries": [
+    {"id": "DE.1", "name": "supplier price list", "from": "EXT.1", "to": "price import", "crosses_boundary": true}
+  ]
+}

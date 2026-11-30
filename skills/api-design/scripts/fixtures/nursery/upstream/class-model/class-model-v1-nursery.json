@@ -1,0 +1,76 @@
+{
+ "_schema": "prd.class-model.v1",
+ "_about": "Hand-made fixture in the shape the class-model stage writes, for the made-up plant nursery.",
+ "produced_by": "hand-made fixture",
+ "produced_at": "20261101T000000Z",
+ "requested_by": "The nursery owner: the order, stock, payment and plant records.",
+ "spec_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+ "upstream": {},
+ "built_inventory": null,
+ "domain_types": ["Identifier", "Text", "Email", "Integer", "Money", "Date", "Boolean"],
+ "ref_classes": {},
+ "classes": [
+  {"id": "CL.01", "name": "Customer", "name_source": "record customers", "definition": "A person who orders plants.", "kind": "entity",
+   "identity": "One per email.", "lifecycle": null, "status": "proposed", "built_tables": [], "records": ["customers"], "use_cases": ["UC01"],
+   "flows": {"writes": ["DE.02"], "reads": []}, "functions": ["C1.1"],
+   "attributes": [
+    {"id": "AT.01.01", "name": "name", "domain_type": "Text", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.02"], "pii_class": "direct", "built_column": null, "rule": null, "source": null, "estimate": []},
+    {"id": "AT.01.02", "name": "email", "domain_type": "Email", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.02"], "pii_class": "direct", "built_column": null, "rule": null, "source": null, "estimate": []}],
+   "content_kinds": [], "operations": [], "open_writer_flows": [], "design_gap": null},
+  {"id": "CL.02", "name": "Order", "name_source": "record orders", "definition": "A request for some plants on a delivery day.", "kind": "entity",
+   "identity": "One per order request.", "lifecycle": "Taken, then paid.", "status": "proposed", "built_tables": [], "records": ["orders"], "use_cases": ["UC01", "UC02", "UC03"],
+   "flows": {"writes": ["DE.01"], "reads": ["DE.03", "DE.06"]}, "functions": ["C1.1"],
+   "attributes": [
+    {"id": "AT.02.01", "name": "quantity", "domain_type": "Integer", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.01", "DE.03"], "pii_class": "none", "built_column": null, "rule": null, "source": null, "estimate": []},
+    {"id": "AT.02.02", "name": "deliver_on", "domain_type": "Date", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.01", "DE.03"], "pii_class": "none", "built_column": null, "rule": null, "source": null, "estimate": []}],
+   "content_kinds": [],
+   "operations": [
+    {"id": "OP.02.01", "name": "Place the order", "function": "C1.1", "function_name": "Take the order", "writes": ["DE.01"],
+     "other_classes": [{"class": "CL.01", "writes": ["DE.02"]}], "reads": [], "use_cases": ["UC01"],
+     "precondition": "The plant is in stock.", "postcondition": "The customer has an order.", "behavior": "b-uc01", "estimate": []}],
+   "open_writer_flows": [], "design_gap": null},
+  {"id": "CL.03", "name": "Stock level", "name_source": "record stock_levels", "definition": "The count of one plant on hand.", "kind": "entity",
+   "identity": "One per plant.", "lifecycle": null, "status": "proposed", "built_tables": [], "records": ["stock_levels"], "use_cases": ["UC02"],
+   "flows": {"writes": ["DE.04"], "reads": ["DE.05", "DE.10"]}, "functions": ["C2.1"],
+   "attributes": [
+    {"id": "AT.03.01", "name": "on_hand", "domain_type": "Integer", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.04", "DE.05", "DE.10"], "pii_class": "none", "built_column": null, "rule": null, "source": null, "estimate": []}],
+   "content_kinds": [],
+   "operations": [
+    {"id": "OP.03.01", "name": "Count the stock", "function": "C2.1", "function_name": "Count the stock", "writes": ["DE.04"],
+     "other_classes": [], "reads": [], "use_cases": ["UC02"],
+     "precondition": "The stock agent has walked the shelves.", "postcondition": "Each plant has a count.", "behavior": "b-uc02", "estimate": []}],
+   "open_writer_flows": [], "design_gap": null},
+  {"id": "CL.04", "name": "Payment", "name_source": "record payments", "definition": "The answer of the payment provider for one order.", "kind": "event",
+   "identity": "One per payment result.", "lifecycle": "Written once.", "status": "proposed", "built_tables": [], "records": ["payments"], "use_cases": ["UC03"],
+   "flows": {"writes": ["DE.07"], "reads": []}, "functions": ["C3.1"],
+   "attributes": [
+    {"id": "AT.04.01", "name": "paid", "domain_type": "Boolean", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.07"], "pii_class": "none", "built_column": null, "rule": null, "source": null, "estimate": []}],
+   "content_kinds": [],
+   "operations": [
+    {"id": "OP.04.01", "name": "Record the payment", "function": "C3.1", "function_name": "Take the payment", "writes": ["DE.07"],
+     "other_classes": [], "reads": [], "use_cases": ["UC03"],
+     "precondition": "The order has a payment request.", "postcondition": "The order is paid or refused.", "behavior": "b-uc03", "estimate": []}],
+   "open_writer_flows": [], "design_gap": null},
+  {"id": "CL.05", "name": "Plant", "name_source": "record plants", "definition": "One plant the nursery sells.", "kind": "entity",
+   "identity": "One per plant name.", "lifecycle": null, "status": "proposed", "built_tables": [], "records": ["plants"], "use_cases": ["UC01", "UC04"],
+   "flows": {"writes": ["DE.09"], "reads": ["DE.08"]}, "functions": ["C2.2"],
+   "attributes": [
+    {"id": "AT.05.01", "name": "name", "domain_type": "Text", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.08", "DE.09"], "pii_class": "none", "built_column": null, "rule": null, "source": null, "estimate": []},
+    {"id": "AT.05.02", "name": "price", "domain_type": "Money", "multiplicity": "1", "required": true, "derived": false, "de_ids": ["DE.08", "DE.09"], "pii_class": "none", "built_column": null, "rule": null, "source": null, "estimate": []}],
+   "content_kinds": [],
+   "operations": [
+    {"id": "OP.05.01", "name": "Set the price", "function": "C2.2", "function_name": "Set the plant price", "writes": ["DE.09"],
+     "other_classes": [], "reads": [], "use_cases": ["UC04"],
+     "precondition": "The plant is on sale.", "postcondition": "The plant has the new price.", "behavior": "b-uc04", "estimate": []}],
+   "open_writer_flows": [], "design_gap": null}
+ ],
+ "associations": [
+  {"id": "AS.01", "from": "CL.02", "to": "CL.05", "from_mult": "*", "to_mult": "1", "kind": "association", "roles": ["plant"], "flows": ["DE.01#plant_ref"], "built_columns": [], "use_cases": ["UC01"], "source": null, "distinct_reason": null},
+  {"id": "AS.02", "from": "CL.03", "to": "CL.05", "from_mult": "*", "to_mult": "1", "kind": "association", "roles": ["plant"], "flows": ["DE.04#plant_ref"], "built_columns": [], "use_cases": ["UC02"], "source": null, "distinct_reason": null},
+  {"id": "AS.03", "from": "CL.04", "to": "CL.02", "from_mult": "*", "to_mult": "1", "kind": "association", "roles": ["order"], "flows": ["DE.07#order_ref", "DE.06#order_ref"], "built_columns": [], "use_cases": ["UC03"], "source": null, "distinct_reason": null}
+ ],
+ "enums": [],
+ "value_objects": [],
+ "vocabulary": [],
+ "naming_rules": []
+}

@@ -1,0 +1,15 @@
+{
+  "_schema": "prd.stage-effects.v1",
+  "stage": "decomposition",
+  "records": [
+    {
+      "id": "CR1-plane-measures",
+      "kind": "plane_measures",
+      "action": "add",
+      "body": {
+        "N1": 70
+      },
+      "cr": "CR-1"
+    }
+  ]
+}

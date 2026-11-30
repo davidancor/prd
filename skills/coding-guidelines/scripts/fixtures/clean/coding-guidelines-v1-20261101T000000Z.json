@@ -1,0 +1,115 @@
+{
+  "_schema": "prd.coding-guidelines.v1",
+  "_about": "Hand-made fixture. Larder is a made-up stock app for one small bakery. Every rule passes every check.",
+  "project": "larder",
+  "tooling": [
+    {
+      "id": "TOOL.linter", "tool": "biome", "version": "2.6.8", "config_path": "biome.json",
+      "base_config": {"files": {"includes": ["src/**", "tests/**"]}, "formatter": {"enabled": false}},
+      "cites": [{"input": "tooling", "id": "TL-1"}]
+    },
+    {"id": "TOOL.test_framework", "tool": "vitest", "version": "3.2.0", "cites": [{"input": "tooling", "id": "TL-2"}]}
+  ],
+  "rules": [
+    {
+      "id": "CG-1", "area": "naming", "text": "A source file name shall be kebab-case ASCII.",
+      "cites": [{"convention": "CV-1"}], "values": {},
+      "enforcement": {"kind": "linter", "tool": "biome", "rule_name": "style/useFilenamingConvention", "config_path": "biome.json", "level": "error",
+                      "options": {"requireAscii": true, "filenameCases": ["kebab-case"]}},
+      "applies_to": ["**"], "exceptions": [],
+      "breaks": {"count": 0, "basis": "measured", "source": "linter run on the bakery repo at commit 1a2b3c4, 2026-11-01"},
+      "tracking": "fixed"
+    },
+    {
+      "id": "CG-2", "area": "forbidden", "text": "Code shall not use the explicit `any` type.",
+      "cites": [{"stage": "decision-network", "id": "DN.2"}, {"convention": "CV-5"}], "values": {},
+      "enforcement": {"kind": "linter", "tool": "biome", "rule_name": "suspicious/noExplicitAny", "config_path": "biome.json", "level": "error"},
+      "applies_to": ["**"], "exceptions": [],
+      "breaks": {"count": 12, "basis": "measured", "source": "linter run on the bakery repo at commit 1a2b3c4, 2026-11-01"},
+      "tracking": "counted", "limit": 12
+    },
+    {
+      "id": "CG-3", "area": "structure", "text": "A function shall keep its cognitive complexity at or under 12.",
+      "cites": [{"stage": "requirements", "id": "NFR-2"}, {"stage": "requirements", "id": "PAR-1"}],
+      "values": {"max_complexity": {"stage": "requirements", "id": "PAR-1", "value": 12}},
+      "enforcement": {"kind": "linter", "tool": "biome", "rule_name": "complexity/noExcessiveCognitiveComplexity", "config_path": "biome.json", "level": "error",
+                      "options": {"maxAllowedComplexity": 12}},
+      "applies_to": ["src/**"],
+      "exceptions": [{"path": "src/legacy/**", "reason": "The import code of the old till is replaced in slice 4."}],
+      "breaks": {"count": null, "basis": "Estimate"},
+      "tracking": "fixed"
+    },
+    {
+      "id": "CG-4", "area": "boundary", "text": "A supplier price list shall be parsed by its schema before any field is read.",
+      "cites": [{"stage": "data-flows", "id": "DE.1"}, {"stage": "fmea", "id": "FM.2"}, {"stage": "form-function", "id": "FR.1"}, {"stage": "n2", "id": "IF-1"}],
+      "values": {},
+      "enforcement": {"kind": "test", "command": "npm test -- price-import", "expect_exit": 0},
+      "applies_to": ["src/price-import/**"], "exceptions": []
+    },
+    {
+      "id": "CG-5", "area": "forbidden", "text": "Product code shall not call `console.log`.",
+      "cites": [{"convention": "CV-8"}], "values": {},
+      "enforcement": {"kind": "linter", "tool": "biome", "rule_name": "suspicious/noConsole", "config_path": "biome.json", "level": "error",
+                      "options": {"allow": ["error", "warn"]}},
+      "applies_to": ["src/**"], "exceptions": [],
+      "breaks": {"count": 0, "basis": "measured", "source": "linter run on the bakery repo at commit 1a2b3c4, 2026-11-01"},
+      "tracking": "fixed"
+    },
+    {
+      "id": "CG-6", "area": "boundary", "text": "A stock read shall give up after 800 ms.",
+      "cites": [{"stage": "requirements", "id": "PAR-2"}, {"stage": "decision-network", "id": "DN.1"}],
+      "values": {"read_timeout_ms": {"stage": "requirements", "id": "PAR-2", "key": "read_ms", "value": 800}},
+      "enforcement": {"kind": "review", "why_not_mechanical": "Three client wrappers set the timeout under three option names, so one pattern would miss a wrapper."},
+      "applies_to": ["src/stock/**"], "exceptions": []
+    },
+    {
+      "id": "CG-7", "area": "security", "text": "A query shall not build its SQL text from joined strings.",
+      "cites": [{"stage": "requirements", "id": "NFR-1"}, {"stage": "decision-network", "id": "DN.1"}], "values": {},
+      "enforcement": {"kind": "grep", "pattern": "query\\(\\s*`[^`]*\\$\\{", "paths": ["src/**"],
+                      "positive_fixture": "db.query(`select * from stock where id = ${id}`)",
+                      "negative_fixture": "db.query('select * from stock where id = $1', [id])"},
+      "applies_to": ["src/**"], "exceptions": []
+    },
+    {
+      "id": "CG-8", "area": "boundary", "text": "A stock count write shall send the version that it read.",
+      "cites": [{"stage": "fmea", "id": "FM.1"}, {"stage": "form-function", "id": "FR.2"}], "values": {},
+      "enforcement": {"kind": "test", "command": "npm test -- stock-version", "expect_exit": 0},
+      "applies_to": ["src/stock/**"], "exceptions": []
+    },
+    {
+      "id": "CG-9", "area": "naming", "text": "An association field shall follow the naming rules of the class model.",
+      "cites": [{"stage": "class-model", "pointer": "/naming_rules/0"}], "values": {},
+      "enforcement": {"kind": "review", "why_not_mechanical": "The class model names each association role, and only a reader can match a field to its role."},
+      "applies_to": ["src/**"], "exceptions": []
+    },
+    {
+      "id": "CG-10", "area": "boundary", "text": "An error answer shall use a code from the error list of the API design.",
+      "cites": [{"stage": "api-design", "id": "ERR.01"}, {"stage": "api-design", "pointer": "/errors"}], "values": {},
+      "enforcement": {"kind": "test", "command": "npm test -- error-codes", "expect_exit": 0},
+      "applies_to": ["src/routes/**"], "exceptions": []
+    },
+    {
+      "id": "CG-11", "area": "structure", "text": "Every module shall compile with strict type checks.",
+      "cites": [{"stage": "decision-network", "id": "DN.2"}], "values": {},
+      "enforcement": {"kind": "compiler", "option": "strict", "config_path": "tsconfig.json"},
+      "applies_to": ["**"], "exceptions": []
+    },
+    {
+      "id": "CG-12", "area": "naming", "text": "A column name shall follow the standard rules SR.01 and SR.02 of the data schema.",
+      "cites": [{"stage": "data-schema", "id": "SR.01"}, {"stage": "data-schema", "id": "SR.02"}], "values": {},
+      "enforcement": {"kind": "test", "command": "npm test -- schema-names", "expect_exit": 0},
+      "applies_to": ["db/**"], "exceptions": []
+    },
+    {
+      "id": "CG-13", "area": "structure", "text": "A route shall hold at most 2 static segments after its version.",
+      "cites": [{"stage": "api-design", "pointer": "/max_static_depth"}],
+      "values": {"max_static_segments": {"stage": "api-design", "pointer": "/max_static_depth", "value": 2}},
+      "enforcement": {"kind": "test", "command": "npm test -- route-depth", "expect_exit": 0},
+      "applies_to": ["src/routes/**"], "exceptions": []
+    }
+  ],
+  "dispositions": [
+    {"id": "CGD-1", "cites": [{"stage": "requirements", "id": "NFR-3"}], "reason": "An offline target of the till. It is a test of the running app, not a rule for the code."},
+    {"id": "CGD-2", "cites": [{"stage": "fmea", "id": "FM.3"}], "reason": "A hardware failure. No rule for the code prevents it."}
+  ]
+}

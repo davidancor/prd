@@ -1,0 +1,108 @@
+{
+  "_schema": "module-4.optimization-patterns.v1",
+  "_output_path": "optimization-patterns-20260110.json",
+  "_phase_status": "in_progress",
+  "metadata": {
+    "phase_number": 4,
+    "phase_slug": "optimization-patterns",
+    "phase_name": "optimization patterns",
+    "schema_version": "1.0.0",
+    "project_id": 1,
+    "project_name": "Parcel service",
+    "author": "parcel team",
+    "generated_at": "2026-01-10T09:00:00Z",
+    "generator": "written by hand for the parcel example"
+  },
+  "architect_task_assignments": [
+    {
+      "task": "frame_problem",
+      "completed": true
+    },
+    {
+      "task": "select_pattern",
+      "completed": true
+    },
+    {
+      "task": "compose_subproblems",
+      "completed": true
+    },
+    {
+      "task": "tune_value_function",
+      "completed": true
+    },
+    {
+      "task": "verify_constraints",
+      "completed": true
+    },
+    {
+      "task": "choose_solver",
+      "completed": true
+    }
+  ],
+  "sub_problems": [
+    {
+      "sub_problem_id": "SP1",
+      "pattern": "assigning",
+      "decision_ids": [
+        "DN.01",
+        "DN.03"
+      ],
+      "element_interactions": [],
+      "architecture_style": "modular"
+    },
+    {
+      "sub_problem_id": "SP2",
+      "pattern": "down_selecting",
+      "decision_ids": [
+        "DN.02",
+        "DN.04"
+      ],
+      "element_interactions": [
+        {
+          "from_element_id": "DN.02.A",
+          "to_element_id": "DN.04.A",
+          "kind": "compatibility",
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "composition": {
+    "operator": "cartesian_product",
+    "sub_problem_ids": [
+      "SP1",
+      "SP2"
+    ]
+  },
+  "value_function": {
+    "kind": "weighted_sum",
+    "weights": {
+      "M1": 0.5,
+      "M2": 0.3,
+      "M3": 0.2
+    },
+    "metrics": [
+      "M1",
+      "M2",
+      "M3"
+    ]
+  },
+  "constraint_hardness": {
+    "hard_constraint_ids": [
+      "C01"
+    ],
+    "soft_constraint_ids": [
+      "C02"
+    ],
+    "penalty_scalar": 1
+  },
+  "solver": {
+    "kind": "exhaustive",
+    "parameters": {}
+  },
+  "non_dominated_architecture_ids": [
+    "ARCH-1",
+    "ARCH-2",
+    "ARCH-4"
+  ]
+}

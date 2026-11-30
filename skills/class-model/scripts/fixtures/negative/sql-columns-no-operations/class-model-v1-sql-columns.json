@@ -1,0 +1,64 @@
+{
+ "_schema": "prd.class-model.v1",
+ "produced_by": "hand-made negative fixture: a table schema relabeled as a class diagram, with SQL column types and no operations",
+ "produced_at": "20261117T000000Z",
+ "requested_by": null,
+ "spec_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+ "upstream": {
+  "data-flows": "0000000000000000000000000000000000000000000000000000000000000000",
+  "decomposition": "0000000000000000000000000000000000000000000000000000000000000000",
+  "ffbd": "0000000000000000000000000000000000000000000000000000000000000000",
+  "use-cases": "0000000000000000000000000000000000000000000000000000000000000000",
+  "use-case-behavior": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "built_inventory": null,
+ "domain_types": ["Text", "Integer", "Date", "Timestamp"],
+ "ref_classes": {},
+ "classes": [
+  {"id": "CL.01", "name": "Customer", "name_source": "table customers", "definition": "Table customers.", "kind": "entity",
+   "identity": null, "lifecycle": null, "status": "proposed", "built_tables": [], "records": ["customers"], "use_cases": [],
+   "flows": {"writes": [], "reads": []}, "functions": [],
+   "attributes": [
+    {"id": "AT.01.01", "name": "id", "domain_type": "uuid", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.01.02", "name": "name", "domain_type": "varchar(255)", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.01.03", "name": "email", "domain_type": "varchar(255)", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.01.04", "name": "created_at", "domain_type": "timestamptz", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]}],
+   "content_kinds": [], "operations": [], "open_writer_flows": []},
+  {"id": "CL.02", "name": "Booking", "name_source": "table bookings", "definition": "Table bookings.", "kind": "entity",
+   "identity": null, "lifecycle": null, "status": "proposed", "built_tables": [], "records": ["bookings"], "use_cases": [],
+   "flows": {"writes": [], "reads": []}, "functions": [],
+   "attributes": [
+    {"id": "AT.02.01", "name": "id", "domain_type": "uuid", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.02.02", "name": "customer_id", "domain_type": "uuid", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.02.03", "name": "wanted_on", "domain_type": "date", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.02.04", "name": "problem", "domain_type": "text", "multiplicity": "0..1", "required": false, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]}],
+   "content_kinds": [], "operations": [], "open_writer_flows": []},
+  {"id": "CL.03", "name": "Invoice", "name_source": "table invoices", "definition": "Table invoices.", "kind": "entity",
+   "identity": null, "lifecycle": null, "status": "proposed", "built_tables": [], "records": ["invoices"], "use_cases": [],
+   "flows": {"writes": [], "reads": []}, "functions": [],
+   "attributes": [
+    {"id": "AT.03.01", "name": "id", "domain_type": "uuid", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.03.02", "name": "amount", "domain_type": "numeric(10,2)", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]},
+    {"id": "AT.03.03", "name": "state", "domain_type": "text", "multiplicity": "1", "required": true, "derived": false, "de_ids": [],
+     "pii_class": null, "built_column": null, "rule": null, "source": null, "estimate": ["pii_class"]}],
+   "content_kinds": [], "operations": [], "open_writer_flows": []}
+ ],
+ "associations": [
+  {"id": "AS.01", "from": "CL.01", "to": "CL.02", "from_mult": "1", "to_mult": "*", "kind": "association", "roles": ["bookings"],
+   "flows": [], "built_columns": [], "use_cases": [], "source": "one-to-many", "distinct_reason": null}
+ ],
+ "enums": [],
+ "value_objects": [],
+ "naming_rules": [],
+ "vocabulary": []
+}

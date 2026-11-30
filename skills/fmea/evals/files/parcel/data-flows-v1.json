@@ -1,0 +1,57 @@
+{
+  "_schema": "module-1.phase-2-5-data-flows.v1",
+  "entries": [
+    {
+      "id": "DE.01",
+      "name": "Parcel and address",
+      "description": "The sender hands over a parcel and the delivery address",
+      "source": "EXT.01",
+      "sink": "F.1.1",
+      "criticality": "high"
+    },
+    {
+      "id": "DE.02",
+      "name": "Delivery notice",
+      "description": "The recipient is told the delivery window",
+      "source": "F.3.1",
+      "sink": "EXT.02",
+      "criticality": "high"
+    },
+    {
+      "id": "DE.03",
+      "name": "Signature",
+      "description": "The recipient signs for the parcel",
+      "source": "EXT.02",
+      "sink": "F.3.2",
+      "criticality": "high"
+    },
+    {
+      "id": "DE.04",
+      "name": "Labelled parcel",
+      "description": "The labelled parcel with its checked address",
+      "source": "F.1.2",
+      "sink": "F.2.1",
+      "criticality": "high"
+    },
+    {
+      "id": "DE.05",
+      "name": "Invoice",
+      "description": "The sender receives the invoice",
+      "source": "F.4.1",
+      "sink": "EXT.01",
+      "criticality": "high"
+    },
+    {
+      "id": "DE.06",
+      "name": "Proof of delivery",
+      "description": "Signature, time and place of delivery",
+      "source": "F.3.2",
+      "sink": "F.4.1",
+      "criticality": "high"
+    }
+  ],
+  "externals": {
+    "EXT.01": "Sender",
+    "EXT.02": "Recipient"
+  }
+}

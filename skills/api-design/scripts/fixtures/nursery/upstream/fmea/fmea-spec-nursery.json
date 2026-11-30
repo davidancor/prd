@@ -1,0 +1,11 @@
+{
+ "_schema": "prd.fmea-spec.v1",
+ "_about": "Hand-made fixture. Four failure modes of the made-up plant nursery.",
+ "system_name": "Plant nursery",
+ "rows": [
+  {"id": "FM.01", "target": {"kind": "external", "ref": "EXT-01"}, "failure_mode": "An order arrives without its quantity.", "potential_cause": "The order form sends an empty field."},
+  {"id": "FM.02", "target": {"kind": "interface", "ref": "IF-01"}, "failure_mode": "A stock count is sent twice after a timeout.", "potential_cause": "The stock agent retries a call that already landed."},
+  {"id": "FM.03", "target": {"kind": "external", "ref": "EXT-05"}, "failure_mode": "A payment result carries an expired signature.", "potential_cause": "The provider key was rotated."},
+  {"id": "FM.04", "target": {"kind": "external", "ref": "EXT-07"}, "failure_mode": "A price change comes from a staff role without permission.", "potential_cause": "A shared staff login."}
+ ]
+}

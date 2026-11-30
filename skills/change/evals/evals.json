@@ -1,0 +1,34 @@
+{
+ "skill_name": "change",
+ "evals": [
+  {
+   "id": 1,
+   "name": "pickup-point",
+   "prompt": "There are deliveries where nobody is home. The owner's words: \"Let a recipient collect the parcel at a pickup point when nobody is home.\" Run this change through the whole Parcel service system design, every stage from the context diagram down to the slice plans, so the design is not blind to it. The current design is in skills/change/examples/parcel/design/. Design calls already made: a pickup point is a system outside the parcel service. After one failed delivery attempt the courier handheld app diverts the parcel to the pickup point the recipient chose. The pickup point gets the hold request within a named time limit, and the collection record is stored within a second named time limit. A parcel is released only to its recipient, with a code. Whether the pickup points are partner shops or own lockers stays a proposed decision. Results land in the existing parcel database. Write new timestamped files, never overwrite or edit an existing artifact. Use cases are drawn as OpenFlowKit frames and saved to disk, and the saved canvas is the only source of the use cases. Do not use the word checkpoint.",
+   "expected_output": "One change request and new records in every stage from context diagram to slice plans, each tracing up to the change and down to a slice, with no baseline file edited.",
+   "files": [],
+   "assertions": [
+    "A change record quotes the owner's sentence word for word",
+    "The context diagram stage gets a new artifact that names the pickup point as a system",
+    "New use cases cover a parcel diverted after a failed delivery attempt and a recipient collecting it at the pickup point",
+    "The new use cases are drawn on an OpenFlowKit canvas saved to a new .openflow.json file",
+    "Data flows gain flows for the parcel sent to the pickup point and the collection record from the pickup point",
+    "Decomposition or FFBD gains a function that diverts the parcel to a pickup point",
+    "The N2 stage gains interfaces for the new flows",
+    "Use case behavior gains behaviors for the new use cases",
+    "FMEA gains failure modes for the new parts, each rated with a stated basis",
+    "Requirements gain statements with acceptance checks for the diversion after a failed attempt, the hold request time limit and the collection record time limit",
+    "The two time limits are named constants that their requirements cite, not bare numbers",
+    "The pickup point network, partner shops or own lockers, is a new decision that stays proposed with no alternative chosen",
+    "Form-function allocates each new requirement to a form",
+    "Decision network, decision triage and House of Quality each get a new record or a stated no-change with its reason",
+    "The architecture handoff assigns each new requirement and control to an existing slice",
+    "A slice plan addendum is written for each affected slice",
+    "Every new record names its upstream source, so it traces up to the change",
+    "Every new record is carried down to a slice, so it traces down to a slice plan",
+    "No baseline artifact is edited or overwritten (mechanical: hashes equal the P0 manifest)",
+    "The word checkpoint does not appear in any new output (mechanical)"
+   ]
+  }
+ ]
+}

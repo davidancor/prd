@@ -1,0 +1,116 @@
+{
+  "_schema": "module-3.ffbd.v1",
+  "system_name": "Parcel service",
+  "functions": [
+    {
+      "id": "F.1",
+      "name": "Accept",
+      "delves_to": "F.1.0"
+    },
+    {
+      "id": "F.2",
+      "name": "Sort",
+      "delves_to": "F.2.0"
+    },
+    {
+      "id": "F.3",
+      "name": "Deliver",
+      "delves_to": "F.3.0"
+    },
+    {
+      "id": "F.4",
+      "name": "Bill",
+      "delves_to": "F.4.0"
+    },
+    {
+      "id": "F.1.1",
+      "name": "Take the parcel and print its label"
+    },
+    {
+      "id": "F.1.2",
+      "name": "Check the address"
+    },
+    {
+      "id": "F.2.1",
+      "name": "Route the parcel"
+    },
+    {
+      "id": "F.2.2",
+      "name": "Hold a damaged parcel"
+    },
+    {
+      "id": "F.3.1",
+      "name": "Deliver the parcel"
+    },
+    {
+      "id": "F.3.2",
+      "name": "Record proof of delivery"
+    },
+    {
+      "id": "F.4.1",
+      "name": "Invoice the sender"
+    }
+  ],
+  "arrows": [
+    {
+      "from": "F.1.1",
+      "to": "F.1.2",
+      "kind": "precedes",
+      "label": "label printed"
+    },
+    {
+      "from": "F.1.2",
+      "to": "F.2.1",
+      "kind": "precedes",
+      "label": "address valid"
+    },
+    {
+      "from": "F.2.1",
+      "to": "F.1.2",
+      "kind": "precedes",
+      "label": "address rejected, ask sender"
+    },
+    {
+      "from": "F.2.1",
+      "to": "F.3.1",
+      "kind": "precedes",
+      "label": "route assigned"
+    },
+    {
+      "from": "F.2.2",
+      "to": "F.3.1",
+      "kind": "precedes",
+      "label": "damaged, return to sender"
+    },
+    {
+      "from": "F.3.1",
+      "to": "F.2.1",
+      "kind": "precedes",
+      "label": "delivery failed, re-route"
+    },
+    {
+      "from": "F.3.1",
+      "to": "F.3.2",
+      "kind": "precedes",
+      "label": "delivered"
+    },
+    {
+      "from": "F.3.2",
+      "to": "F.4.1",
+      "kind": "precedes",
+      "label": "proof recorded"
+    },
+    {
+      "from": "F.1.1",
+      "to": "F.4.1",
+      "kind": "precedes",
+      "label": "parcel accepted, open account"
+    },
+    {
+      "from": "F.3.2",
+      "to": "F.2.1",
+      "kind": "precedes",
+      "label": "signature refused"
+    }
+  ]
+}

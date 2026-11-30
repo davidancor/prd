@@ -1,0 +1,1384 @@
+{
+  "format": "openflowkit.scene",
+  "schemaVersion": 1,
+  "id": "parcel-design",
+  "name": "Parcel service design",
+  "createdAt": "2026-01-10T09:00:00.000Z",
+  "updatedAt": "2026-01-10T09:00:00.000Z",
+  "pages": [
+    {
+      "id": "parcel-design:page-1",
+      "name": "Context diagram",
+      "diagramKind": "flowchart",
+      "layers": [
+        {
+          "id": "default",
+          "name": "Default",
+          "visible": true,
+          "locked": false
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dsl-ccvefk",
+          "kind": "frame",
+          "parentId": null,
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 160,
+              "y": 80
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 1044,
+            "height": 232
+          },
+          "content": {
+            "label": "Parcel service, context diagram"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "family": "flowchart",
+              "version": 1,
+              "source": "%% ofk 1\nflowchart right\ntitle: Parcel service, context diagram\nappearance: paper\nicons: off\n\nsender = \"SENDER\" [rect, rank: 0]\ngroup boundary = \"THE SYSTEM\" [rank: 1] {\n  core = \"PARCEL SERVICE\" [rect]\n}\nrecipient = \"RECIPIENT\" [rect, rank: 2]\nsender -> core : hands over a parcel and an address\ncore -> sender : sends an invoice\ncore -> recipient : sends a delivery notice\nrecipient -> core : signs for the parcel\n",
+              "hash": "1iedts8",
+              "direction": "right",
+              "title": "Parcel service, context diagram",
+              "appearance": {
+                "palette": "paper"
+              },
+              "icons": "off"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "boundary",
+          "kind": "frame",
+          "parentId": "dsl-ccvefk",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 427,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 186,
+            "height": 132
+          },
+          "content": {
+            "label": "THE SYSTEM"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "boundary",
+              "line": 8,
+              "attrs": [
+                {
+                  "key": "rank",
+                  "value": "1"
+                }
+              ],
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "sender",
+          "kind": "process",
+          "parentId": "dsl-ccvefk",
+          "layerId": "default",
+          "zIndex": 2,
+          "transform": {
+            "translation": {
+              "x": 28,
+              "y": 126
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 120,
+            "height": 52
+          },
+          "content": {
+            "label": "SENDER",
+            "shape": "rectangle"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#000000",
+            "textColor": "#000000"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "sender",
+              "line": 7,
+              "attrs": [
+                {
+                  "key": "rank",
+                  "value": "0"
+                }
+              ],
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "core",
+          "kind": "process",
+          "parentId": "boundary",
+          "layerId": "default",
+          "zIndex": 3,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 54
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 142,
+            "height": 52
+          },
+          "content": {
+            "label": "PARCEL SERVICE",
+            "shape": "rectangle"
+          },
+          "appearance": {
+            "fill": "#fdfbf7",
+            "stroke": "#51504e",
+            "textColor": "#282625"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "core",
+              "line": 9,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "recipient",
+          "kind": "process",
+          "parentId": "dsl-ccvefk",
+          "layerId": "default",
+          "zIndex": 4,
+          "transform": {
+            "translation": {
+              "x": 896,
+              "y": 126
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 120,
+            "height": 52
+          },
+          "content": {
+            "label": "RECIPIENT",
+            "shape": "rectangle"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#000000",
+            "textColor": "#000000"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "recipient",
+              "line": 11,
+              "attrs": [
+                {
+                  "key": "rank",
+                  "value": "2"
+                }
+              ],
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "connectors": [
+        {
+          "id": "edge:sender->core:1",
+          "source": {
+            "nodeId": "sender",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "right",
+              "ratio": 0.2999999999999999
+            },
+            "point": null
+          },
+          "target": {
+            "nodeId": "core",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "left",
+              "ratio": 0.2999999999999999
+            },
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "sender->core:1:label",
+              "text": "hands over a parcel and an address",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 12,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:core->sender:1",
+          "source": {
+            "nodeId": "core",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "left",
+              "ratio": 0.7000000000000001
+            },
+            "point": null
+          },
+          "target": {
+            "nodeId": "sender",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "right",
+              "ratio": 0.7000000000000001
+            },
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "core->sender:1:label",
+              "text": "sends an invoice",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 13,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:core->recipient:1",
+          "source": {
+            "nodeId": "core",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "right",
+              "ratio": 0.2999999999999999
+            },
+            "point": null
+          },
+          "target": {
+            "nodeId": "recipient",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "left",
+              "ratio": 0.2999999999999999
+            },
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "core->recipient:1:label",
+              "text": "sends a delivery notice",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 14,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:recipient->core:1",
+          "source": {
+            "nodeId": "recipient",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "left",
+              "ratio": 0.7000000000000001
+            },
+            "point": null
+          },
+          "target": {
+            "nodeId": "core",
+            "portId": null,
+            "anchor": {
+              "kind": "side",
+              "side": "right",
+              "ratio": 0.7000000000000001
+            },
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "recipient->core:1:label",
+              "text": "signs for the parcel",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 15,
+              "appearance": {
+                "palette": "paper"
+              }
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "metadata": {},
+      "extensions": {}
+    },
+    {
+      "id": "parcel-design:page-2",
+      "name": "Use case inventory",
+      "diagramKind": "flowchart",
+      "layers": [
+        {
+          "id": "default",
+          "name": "Default",
+          "visible": true,
+          "locked": false
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dsl-17bdyfe",
+          "kind": "frame",
+          "parentId": null,
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 160,
+              "y": 80
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 450,
+            "height": 541
+          },
+          "content": {
+            "label": "Parcel service, use case inventory"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "family": "flowchart",
+              "version": 1,
+              "source": "%% ofk 1\nflowchart right\ntitle: Parcel service, use case inventory\nappearance: pastel\nicons: off\n\ngroup g-sender = \"Sender\" [blue] {\n  a-sender = \"Sender\" [person]\n  uc-01 = \"1. Send a parcel\" [rounded]\n  uc-03 = \"3. Pay for deliveries\" [rounded]\n}\ngroup g-recipient = \"Recipient\" [green] {\n  a-recipient = \"Recipient\" [person]\n  uc-02 = \"2. Receive a parcel\" [rounded]\n}\na-sender -> uc-01\na-sender -> uc-03\na-recipient -> uc-02\n",
+              "hash": "18zxcr",
+              "direction": "right",
+              "title": "Parcel service, use case inventory",
+              "icons": "off"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "g-sender",
+          "kind": "frame",
+          "parentId": "dsl-17bdyfe",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 28,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 394,
+            "height": 210
+          },
+          "content": {
+            "label": "Sender",
+            "color": "blue"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "g-sender",
+              "line": 7
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "g-recipient",
+          "kind": "frame",
+          "parentId": "dsl-17bdyfe",
+          "layerId": "default",
+          "zIndex": 2,
+          "transform": {
+            "translation": {
+              "x": 35,
+              "y": 330
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 381,
+            "height": 183
+          },
+          "content": {
+            "label": "Recipient",
+            "color": "emerald"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "g-recipient",
+              "line": 12
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "a-sender",
+          "kind": "architecture",
+          "parentId": "g-sender",
+          "layerId": "default",
+          "zIndex": 3,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 81
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 148,
+            "height": 107
+          },
+          "content": {
+            "label": "Sender",
+            "contentLayout": {
+              "version": 1,
+              "horizontal": "center",
+              "vertical": "end",
+              "iconPlacement": "top",
+              "labelAlignment": "center",
+              "padding": {
+                "top": 10,
+                "right": 10,
+                "bottom": 10,
+                "left": 10
+              },
+              "gap": 8,
+              "iconScale": 1,
+              "freeIconPosition": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "icon": "tabler/user",
+            "archProvider": "tabler",
+            "archResourceType": "user",
+            "archIconPackId": "tabler-outline-v3",
+            "archIconShapeId": "user",
+            "assetPresentation": "icon"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "a-sender",
+              "line": 8,
+              "shape": "person",
+              "autoIcon": "tabler/user"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "uc-01",
+          "kind": "process",
+          "parentId": "g-sender",
+          "layerId": "default",
+          "zIndex": 4,
+          "transform": {
+            "translation": {
+              "x": 190,
+              "y": 54
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 144,
+            "height": 52
+          },
+          "content": {
+            "label": "1. Send a parcel",
+            "shape": "rounded"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#cbd5e1",
+            "textColor": "#0f172a"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "uc-01",
+              "line": 9
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "uc-03",
+          "kind": "process",
+          "parentId": "g-sender",
+          "layerId": "default",
+          "zIndex": 5,
+          "transform": {
+            "translation": {
+              "x": 190,
+              "y": 126
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 182,
+            "height": 52
+          },
+          "content": {
+            "label": "3. Pay for deliveries",
+            "shape": "rounded"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#cbd5e1",
+            "textColor": "#0f172a"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "uc-03",
+              "line": 10
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "a-recipient",
+          "kind": "architecture",
+          "parentId": "g-recipient",
+          "layerId": "default",
+          "zIndex": 6,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 54
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 148,
+            "height": 107
+          },
+          "content": {
+            "label": "Recipient",
+            "contentLayout": {
+              "version": 1,
+              "horizontal": "center",
+              "vertical": "end",
+              "iconPlacement": "top",
+              "labelAlignment": "center",
+              "padding": {
+                "top": 10,
+                "right": 10,
+                "bottom": 10,
+                "left": 10
+              },
+              "gap": 8,
+              "iconScale": 1,
+              "freeIconPosition": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "icon": "tabler/user",
+            "archProvider": "tabler",
+            "archResourceType": "user",
+            "archIconPackId": "tabler-outline-v3",
+            "archIconShapeId": "user",
+            "assetPresentation": "icon"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "a-recipient",
+              "line": 13,
+              "shape": "person",
+              "autoIcon": "tabler/user"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "uc-02",
+          "kind": "process",
+          "parentId": "g-recipient",
+          "layerId": "default",
+          "zIndex": 7,
+          "transform": {
+            "translation": {
+              "x": 190,
+              "y": 82
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 169,
+            "height": 52
+          },
+          "content": {
+            "label": "2. Receive a parcel",
+            "shape": "rounded"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#cbd5e1",
+            "textColor": "#0f172a"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "uc-02",
+              "line": 14
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "connectors": [
+        {
+          "id": "edge:a-sender->uc-01:1",
+          "source": {
+            "nodeId": "a-sender",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "uc-01",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 16
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:a-sender->uc-03:1",
+          "source": {
+            "nodeId": "a-sender",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "uc-03",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 17
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:a-recipient->uc-02:1",
+          "source": {
+            "nodeId": "a-recipient",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "uc-02",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 18
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "metadata": {},
+      "extensions": {}
+    },
+    {
+      "id": "parcel-design:page-3",
+      "name": "Use case diagram",
+      "diagramKind": "flowchart",
+      "layers": [
+        {
+          "id": "default",
+          "name": "Default",
+          "visible": true,
+          "locked": false
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dsl-12yss0g",
+          "kind": "frame",
+          "parentId": null,
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 160,
+              "y": 80
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 481,
+            "height": 544
+          },
+          "content": {
+            "label": "Parcel service, use case diagram"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "family": "flowchart",
+              "version": 1,
+              "source": "%% ofk 1\nflowchart right\ntitle: Parcel service, use case diagram\nappearance: pastel\nicons: off\n\ngroup ucd = \"uc.PARCEL\" {\n  d-sender = \"Sender\" [person]\n  d-recipient = \"Recipient\" [person]\n  group the-system = \"The System\" {\n    uc01 = \"Send a parcel\" [ellipse]\n    uc02 = \"Receive a parcel\" [ellipse]\n    uc03 = \"Pay for deliveries\" [ellipse]\n  }\n}\nd-sender -> uc01\nd-sender -> uc03\nd-recipient -> uc02\n",
+              "hash": "1f0er54",
+              "direction": "right",
+              "title": "Parcel service, use case diagram",
+              "icons": "off"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "ucd",
+          "kind": "frame",
+          "parentId": "dsl-12yss0g",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 28,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 425,
+            "height": 444
+          },
+          "content": {
+            "label": "uc.PARCEL"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "ucd",
+              "line": 7
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "the-system",
+          "kind": "frame",
+          "parentId": "ucd",
+          "layerId": "default",
+          "zIndex": 2,
+          "transform": {
+            "translation": {
+              "x": 195,
+              "y": 54
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 208,
+            "height": 368
+          },
+          "content": {
+            "label": "The System"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "the-system",
+              "line": 10
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "d-sender",
+          "kind": "architecture",
+          "parentId": "ucd",
+          "layerId": "default",
+          "zIndex": 3,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 114
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 148,
+            "height": 107
+          },
+          "content": {
+            "label": "Sender",
+            "contentLayout": {
+              "version": 1,
+              "horizontal": "center",
+              "vertical": "end",
+              "iconPlacement": "top",
+              "labelAlignment": "center",
+              "padding": {
+                "top": 10,
+                "right": 10,
+                "bottom": 10,
+                "left": 10
+              },
+              "gap": 8,
+              "iconScale": 1,
+              "freeIconPosition": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "icon": "tabler/user",
+            "archProvider": "tabler",
+            "archResourceType": "user",
+            "archIconPackId": "tabler-outline-v3",
+            "archIconShapeId": "user",
+            "assetPresentation": "icon"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "d-sender",
+              "line": 8,
+              "shape": "person",
+              "autoIcon": "tabler/user"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "d-recipient",
+          "kind": "architecture",
+          "parentId": "ucd",
+          "layerId": "default",
+          "zIndex": 4,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 305
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 148,
+            "height": 107
+          },
+          "content": {
+            "label": "Recipient",
+            "contentLayout": {
+              "version": 1,
+              "horizontal": "center",
+              "vertical": "end",
+              "iconPlacement": "top",
+              "labelAlignment": "center",
+              "padding": {
+                "top": 10,
+                "right": 10,
+                "bottom": 10,
+                "left": 10
+              },
+              "gap": 8,
+              "iconScale": 1,
+              "freeIconPosition": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            "icon": "tabler/user",
+            "archProvider": "tabler",
+            "archResourceType": "user",
+            "archIconPackId": "tabler-outline-v3",
+            "archIconShapeId": "user",
+            "assetPresentation": "icon"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "d-recipient",
+              "line": 9,
+              "shape": "person",
+              "autoIcon": "tabler/user"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "uc01",
+          "kind": "process",
+          "parentId": "the-system",
+          "layerId": "default",
+          "zIndex": 5,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 158
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 132,
+            "height": 84
+          },
+          "content": {
+            "label": "Send a parcel",
+            "shape": "ellipse"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#cbd5e1",
+            "textColor": "#0f172a"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "uc01",
+              "line": 11
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "uc02",
+          "kind": "process",
+          "parentId": "the-system",
+          "layerId": "default",
+          "zIndex": 6,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 262
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 151,
+            "height": 84
+          },
+          "content": {
+            "label": "Receive a parcel",
+            "shape": "ellipse"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#cbd5e1",
+            "textColor": "#0f172a"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "uc02",
+              "line": 12
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "uc03",
+          "kind": "process",
+          "parentId": "the-system",
+          "layerId": "default",
+          "zIndex": 7,
+          "transform": {
+            "translation": {
+              "x": 22,
+              "y": 54
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 164,
+            "height": 84
+          },
+          "content": {
+            "label": "Pay for deliveries",
+            "shape": "ellipse"
+          },
+          "appearance": {
+            "fill": "#ffffff",
+            "stroke": "#cbd5e1",
+            "textColor": "#0f172a"
+          },
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "uc03",
+              "line": 13
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "connectors": [
+        {
+          "id": "edge:d-sender->uc01:1",
+          "source": {
+            "nodeId": "d-sender",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "uc01",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 16
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:d-sender->uc03:1",
+          "source": {
+            "nodeId": "d-sender",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "uc03",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 17
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "edge:d-recipient->uc02:1",
+          "source": {
+            "nodeId": "d-recipient",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "uc02",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "orthogonal",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [],
+          "appearance": {
+            "markerEnd": "arrow"
+          },
+          "semantics": {},
+          "metadata": {
+            "dsl": {
+              "line": 18
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "metadata": {},
+      "extensions": {}
+    }
+  ],
+  "metadata": {},
+  "extensions": {}
+}
