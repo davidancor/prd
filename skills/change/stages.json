@@ -340,6 +340,26 @@
     },
     {
       "n": 18,
+      "id": "interface-contract",
+      "skill": "prd:interface-contract",
+      "artifact": "interface-contract*.json",
+      "script": "skills/interface-contract/scripts/interface_contract.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": [
+        "markdown"
+      ]
+    },
+    {
+      "n": 19,
       "id": "coding-guidelines",
       "skill": "prd:coding-guidelines",
       "artifact": "coding-guidelines-v1-*.json, lint-config-*.json",
@@ -360,7 +380,7 @@
       ]
     },
     {
-      "n": 19,
+      "n": 20,
       "id": "test-strategy",
       "skill": "prd:test-strategy",
       "artifact": "test-strategy-v1-*.json",
@@ -381,7 +401,7 @@
       ]
     },
     {
-      "n": 20,
+      "n": 21,
       "id": "acceptance-suite",
       "skill": "prd:acceptance-suite",
       "artifact": "acceptance-suite-v1-*.json",
@@ -401,7 +421,7 @@
       ]
     },
     {
-      "n": 21,
+      "n": 22,
       "id": "architecture-handoff",
       "skill": "none in prd. The handoff of the first design came from a session script that is not part of this repo",
       "artifact": "architecture-handoff-*.json",
@@ -419,7 +439,7 @@
       "inputs": []
     },
     {
-      "n": 22,
+      "n": 23,
       "id": "slice-plans",
       "skill": "none in prd. Written in the code repo plans folder",
       "artifact": "slice-*.md",
@@ -846,6 +866,26 @@
     {
       "from": "api-design",
       "to": "acceptance-suite",
+      "class": "pinned"
+    },
+    {
+      "from": "api-design",
+      "to": "interface-contract",
+      "class": "pinned"
+    },
+    {
+      "from": "interface-matrix",
+      "to": "interface-contract",
+      "class": "pinned"
+    },
+    {
+      "from": "data-schema",
+      "to": "interface-contract",
+      "class": "pinned"
+    },
+    {
+      "from": "interface-contract",
+      "to": "architecture-handoff",
       "class": "pinned"
     }
   ],
@@ -1674,6 +1714,18 @@
       },
       {
         "ids": "^EFF\\.acceptance-suite\\.",
+        "effects": true
+      }
+    ],
+    "interface-contract": [
+      {
+        "artifact": "interface-contract*.json",
+        "pointer": "/routes",
+        "ids": "^IC\\.RT\\.[A-Za-z0-9._-]+$",
+        "strip_prefix": "IC.RT."
+      },
+      {
+        "ids": "^EFF\\.interface-contract\\.",
         "effects": true
       }
     ]

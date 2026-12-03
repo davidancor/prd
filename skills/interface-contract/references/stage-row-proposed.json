@@ -1,0 +1,59 @@
+{
+  "_about": "Proposed stage row, upstream edges, and merge targets for skills/change/stages.json. Held out of stages.json until the first pilot passes.",
+  "position": "After api-design and data-schema, and before acceptance-suite and architecture-handoff.",
+  "stage": {
+    "n": null,
+    "id": "interface-contract",
+    "skill": "prd:interface-contract",
+    "artifact": "interface-contract*.json",
+    "script": "skills/interface-contract/scripts/interface_contract.py",
+    "check_command": [
+      "{python}",
+      "{script}",
+      "check",
+      "--copy",
+      "{copy}",
+      "--report",
+      "{report}"
+    ],
+    "drawing": false,
+    "inputs": [
+      "markdown"
+    ]
+  },
+  "inputs_note": "markdown is the export built from interface-contract.json. After a change, run export on the merged copy and pass --markdown to check.",
+  "edges": [
+    {
+      "from": "api-design",
+      "to": "interface-contract",
+      "class": "pinned"
+    },
+    {
+      "from": "interface-matrix",
+      "to": "interface-contract",
+      "class": "pinned"
+    },
+    {
+      "from": "data-schema",
+      "to": "interface-contract",
+      "class": "pinned"
+    },
+    {
+      "from": "interface-contract",
+      "to": "architecture-handoff",
+      "class": "pinned"
+    }
+  ],
+  "merge_targets": [
+    {
+      "artifact": "interface-contract*.json",
+      "pointer": "/routes",
+      "ids": "^IC\\.RT\\.[A-Za-z0-9._-]+$",
+      "strip_prefix": "IC.RT."
+    },
+    {
+      "ids": "^EFF\\.interface-contract\\.",
+      "effects": true
+    }
+  ]
+}

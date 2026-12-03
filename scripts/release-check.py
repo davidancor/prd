@@ -15,7 +15,7 @@ Exit 0 when every check passes, exit 1 otherwise. One line per check.
   RC7  No file names a path into the private schema repo, and no zod-check.ts is in the tree.
   RC8  --tests: every test_*.py passes, with no private repo configured.
   RC9  --example: the example change runs through every stage and folds.
-  RC10 All 25 skill entrypoints have valid Agent Skills metadata and bounded bodies.
+  RC10 All 26 skill entrypoints have valid Agent Skills metadata and bounded bodies.
 """
 import argparse
 import json
@@ -75,7 +75,7 @@ def hits(files, pattern):
 def skill_check(files):
     """Validate the release catalog with a safe YAML parser, including folded descriptions."""
     paths = sorted(p for p in files if re.fullmatch(r"skills/[^/]+/SKILL\.md", p))
-    problems = [] if len(paths) == 25 else [f"expected 25 skills, found {len(paths)}"]
+    problems = [] if len(paths) == 26 else [f"expected 26 skills, found {len(paths)}"]
     try:
         import yaml
     except ImportError:

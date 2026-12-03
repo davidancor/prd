@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prd-skills"
-version = "0.14.0"
+version = "0.14.1"
 description = "Systems-engineering agent skills and stage validation tools"
 requires-python = ">=3.10"
 license = {text = "MIT"}

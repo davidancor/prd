@@ -150,8 +150,8 @@ class ImpactTests(unittest.TestCase):
         st = compute_state(self.f.manifest)
         self.assertEqual(st["stale"], ["requirements", "form-function", "decision-network", "decision-triage",
                                        "house-of-quality", "class-model", "interface-matrix", "data-schema", "api-design",
-                                       "coding-guidelines", "test-strategy", "acceptance-suite", "architecture-handoff",
-                                       "slice-plans"])
+                                       "interface-contract", "coding-guidelines", "test-strategy", "acceptance-suite",
+                                       "architecture-handoff", "slice-plans"])
         for sid in ("context-diagram", "use-cases", "data-flows", "decomposition", "ffbd", "n2", "fmea"):
             self.assertNotIn(sid, st["stale"])
 

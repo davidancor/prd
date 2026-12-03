@@ -1,0 +1,86 @@
+{
+  "_schema": "prd.interface-contract-spec.v1",
+  "_note": "Synthetic ticketing app fixture for interface-contract skill tests.",
+  "story_ids": ["T1.1"],
+  "routes": [
+    {
+      "operation_id": "TKT.001",
+      "method": "POST",
+      "path": "/v1/tickets/escalate",
+      "query_params": [],
+      "success_status": 200,
+      "error_statuses": [400, 403, 404, 409]
+    },
+    {
+      "operation_id": "TKT.002",
+      "method": "GET",
+      "path": "/v1/tickets/{ticket_id}",
+      "query_params": [],
+      "success_status": 200,
+      "error_statuses": [403, 404],
+      "existing": true
+    }
+  ],
+  "schemas": {
+    "TKT.001.request": {
+      "strict": true,
+      "required": ["workspace_id", "ticket_id", "priority"],
+      "properties": {
+        "workspace_id": "string",
+        "ticket_id": "string",
+        "priority": ["high", "urgent"],
+        "reason": "string|null"
+      },
+      "nullable": ["reason"]
+    },
+    "TKT.001.response.200": {
+      "required": ["ticket_id", "status", "notified_agent_ids"],
+      "nullable": ["escalated_at"],
+      "properties": {
+        "ticket_id": "string",
+        "status": ["open", "escalated"],
+        "notified_agent_ids": "string[]",
+        "escalated_at": "iso8601|null"
+      }
+    }
+  },
+  "grants_and_standins": {
+    "principals": [
+      {
+        "principal": "service:dispatcher",
+        "operations": ["TKT.001", "TKT.002", "TKT.009"],
+        "admission": "dispatcher_only"
+      }
+    ],
+    "consumed_operations": ["TKT.009"],
+    "standin_endpoints": [
+      {
+        "name": "pager-webhook",
+        "method": "POST",
+        "path": "/standin/pager/notify",
+        "content_type": "application/json",
+        "request_fields": {
+          "ticket_id": "string",
+          "priority": ["high", "urgent"]
+        },
+        "response_fields": {
+          "delivery_id": "string",
+          "accepted": "boolean"
+        }
+      }
+    ],
+    "event_types": ["ticket_escalated"]
+  },
+  "ui_hooks": {
+    "page": "/tickets",
+    "test_ids": {
+      "escalate_button": "escalate-ticket-btn",
+      "confirm_button": "confirm-escalate-btn",
+      "status_badge": "ticket-status-badge"
+    },
+    "required_labels": {
+      "escalate_button": "Escalate ticket",
+      "escalated_status": "Escalated"
+    }
+  }
+}

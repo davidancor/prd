@@ -1,0 +1,43 @@
+{
+  "_schema": "prd.api-design.v1",
+  "service": {
+    "name": "ticketing-api"
+  },
+  "errors": [
+    {"id": "ERR.1", "http_status": 400, "code": "bad_request"},
+    {"id": "ERR.2", "http_status": 403, "code": "forbidden"},
+    {"id": "ERR.3", "http_status": 404, "code": "not_found"},
+    {"id": "ERR.4", "http_status": 409, "code": "conflict"}
+  ],
+  "operations": [
+    {
+      "id": "TKT.001",
+      "method": "POST",
+      "path": "/v1/tickets/escalate",
+      "success_status": 200,
+      "errors": ["ERR.1", "ERR.2", "ERR.3", "ERR.4"],
+      "request": {
+        "fields": [
+          {"name": "workspace_id", "type": "string", "required": true},
+          {"name": "ticket_id", "type": "string", "required": true},
+          {"name": "priority", "type": "string", "required": true}
+        ]
+      }
+    },
+    {
+      "id": "TKT.002",
+      "method": "GET",
+      "path": "/v1/tickets/{ticket_id}",
+      "success_status": 200,
+      "errors": ["ERR.2", "ERR.3"]
+    },
+    {
+      "id": "TKT.009",
+      "method": "POST",
+      "path": "/v1/audit/events",
+      "success_status": 201,
+      "errors": ["ERR.1", "ERR.2"]
+    }
+  ],
+  "schemas": []
+}

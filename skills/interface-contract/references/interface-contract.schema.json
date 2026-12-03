@@ -1,0 +1,302 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prd.interface-contract.v1",
+  "$comment": "Four-section feature interface contract shared between blind builders and held-back test authors. Unknown keys are allowed because the stage contract validates through zod_view.",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "story_ids",
+    "routes",
+    "schemas",
+    "grants_and_standins",
+    "ui_hooks"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1"
+    },
+    "story_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/route"
+      }
+    },
+    "schemas": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/payload_schema"
+      }
+    },
+    "grants_and_standins": {
+      "type": "object",
+      "required": [
+        "principals",
+        "standin_endpoints",
+        "event_types"
+      ],
+      "properties": {
+        "principals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/principal_grant"
+          }
+        },
+        "consumed_operations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "standin_endpoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/standin_endpoint"
+          }
+        },
+        "event_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "ui_hooks": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/ui_hook_page"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ui_hook_page"
+          }
+        }
+      ]
+    }
+  },
+  "definitions": {
+    "http_method": {
+      "type": "string",
+      "enum": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "HEAD",
+        "OPTIONS"
+      ]
+    },
+    "route": {
+      "type": "object",
+      "required": [
+        "operation_id",
+        "method",
+        "path",
+        "query_params",
+        "success_status",
+        "error_statuses"
+      ],
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "$ref": "#/definitions/http_method"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "query_params": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "success_status": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 299
+        },
+        "error_statuses": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          }
+        },
+        "existing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "field_type": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "minProperties": 1
+        }
+      ]
+    },
+    "payload_schema": {
+      "type": "object",
+      "required": [
+        "required",
+        "properties"
+      ],
+      "properties": {
+        "strict": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "nullable": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/field_type"
+          }
+        }
+      }
+    },
+    "principal_grant": {
+      "type": "object",
+      "required": [
+        "principal",
+        "operations",
+        "admission"
+      ],
+      "properties": {
+        "principal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "admission": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "standin_endpoint": {
+      "type": "object",
+      "required": [
+        "name",
+        "method",
+        "path",
+        "content_type",
+        "request_fields",
+        "response_fields"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "$ref": "#/definitions/http_method"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "content_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "request_fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/field_type"
+          }
+        },
+        "response_fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/field_type"
+          }
+        }
+      }
+    },
+    "ui_hook_page": {
+      "type": "object",
+      "required": [
+        "page",
+        "test_ids",
+        "required_labels"
+      ],
+      "properties": {
+        "page": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "test_ids": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required_labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

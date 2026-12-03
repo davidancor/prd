@@ -36,7 +36,7 @@ class ReleaseCheckTests(unittest.TestCase):
         self.write("LICENSE", "MIT License\n\nCopyright (c) 2026\n")
         self.write("NOTICE", "Public dependency notices.\n")
         self.write("README.md", README)
-        for name in ['x'] + [f'skill-{n:02}' for n in range(1, 25)]:
+        for name in ['x'] + [f'skill-{n:02}' for n in range(1, 26)]:
             self.write(f"skills/{name}/SKILL.md", SKILL.format(name=name))
 
     def write(self, path, text):
