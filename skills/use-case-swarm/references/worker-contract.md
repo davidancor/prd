@@ -13,7 +13,7 @@ A worker writes exactly two files, the report and the slice, at the paths the br
 - Never write a probe file to test a path, a command or the validator.
 - Never delete a stray file you wrote. Report it and wait for the user to say go.
 
-In the 2026-11-08 run, two workers each wrote a 1-byte file outside their scope. The files were `/private/tmp/claude-501/-Users-<user>/Projects/<project>/placeholder` and `placeholder.txt`. That folder resembles the temp folder name `-Users-<user>-Projects-<project>` with slashes where the hyphens belong. Only one worker reported its file.
+In the 2026-11-08 run, two workers each wrote a 1-byte file outside their scope. The files were `<agent-temp-root>/-Users-<user>/Projects/<project>/placeholder` and `placeholder.txt`. That folder resembles the temp folder name `-Users-<user>-Projects-<project>` with slashes where the hyphens belong. Only one worker reported its file.
 
 ## Report file
 
@@ -145,7 +145,7 @@ Run these five steps after the validator passes and before you write `## Files w
 
 1. List every file you created or changed this session. Probe and test files count. The list must hold exactly your two assigned paths.
 2. Run `ls -l` on both assigned paths. Both must exist and be larger than 1 byte.
-3. Run `find <temp root> -type f -size -2c -mmin -180`. The temp root is the top folder that holds the scratchpad, such as `/private/tmp/claude-501`. Any hit you wrote is a stray.
+3. Run `find <temp root> -type f -size -2c -mmin -180`. The temp root is the top folder that holds the scratchpad, `<agent-temp-root>`, such as `/tmp/<agent-session>`. Any hit you wrote is a stray.
 4. Run `git status --short` in each git repo you read. Any entry you caused is a stray.
 5. Report each stray under `## Files written` with its path and size. Do not delete it or move it.
 

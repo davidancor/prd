@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # N²
@@ -120,13 +120,12 @@ The HTML uses the bundled house stylesheet, with dark colours, visible table bor
 
 ## Worked example and tests
 
-The `n2-spec.json` file in the dated folder under `examples/` reads the peer decomposition handoff and native FFBD.
-It reuses the sibling FFBD example's data flows and plane file.
-The example must return `ISSUES`. Its cut, boundary conflict and record candidates are unresolved.
+The baseline N2 spec in `skills/change/examples/parcel/` reads the Parcel decomposition, data flows and FFBD. The change walkthrough lists its remaining check findings.
 
 ```sh
-python3 scripts/test_n2.py
-python3 scripts/n2.py build --spec examples/<dated-folder>/n2-spec.json --out <new-stamped-folder>
+# From the repository root
+python3 skills/n2/scripts/test_n2.py
+python3 skills/n2/scripts/n2.py build --spec skills/change/examples/parcel/design/n2-spec-2026-01-10.json --out <new-stamped-folder>
 ```
 
 The tests include another domain and mutations for the historical missing-cell and disconnected-loop failures.

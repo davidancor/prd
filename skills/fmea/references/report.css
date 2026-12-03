@@ -1,4 +1,4 @@
-/* Every to-html render for David. Dark mode, a full grid on every table, tight spacing.
+/* FMEA reports. Dark mode, a full grid on every table, tight spacing.
    Overrides pandoc's standalone defaults, which are light, borderless, and capped at 36em. */
 
 html, body { background: #14161c; color: #e4e6eb; }

@@ -1,0 +1,42 @@
+{
+  "_schema": "prd.interface-contract-spec.v1",
+  "story_ids": ["UC01"],
+  "routes": [
+    {"operation_id": "API.001"},
+    {"operation_id": "API.002", "query_params": ["limit", "after"]}
+  ],
+  "schemas": {
+    "API.001.request": {
+      "strict": true,
+      "required": ["sender_id", "address", "weight_kg", "request_id"],
+      "properties": {
+        "sender_id": "string",
+        "address": "string",
+        "weight_kg": "number",
+        "label_requested": "string",
+        "request_id": "string"
+      }
+    },
+    "API.001.response.201": {
+      "required": ["id", "address", "weight_kg"],
+      "properties": {"id": "string", "address": "string", "weight_kg": "number", "label_requested": "string"}
+    },
+    "API.001.response.200": {
+      "required": ["id", "address", "weight_kg"],
+      "properties": {"id": "string", "address": "string", "weight_kg": "number", "label_requested": "string"}
+    },
+    "API.002.response.200": {
+      "required": ["parcel_id", "label_code", "address_checked"],
+      "properties": {"parcel_id": "string", "label_code": "string", "address_checked": "string"}
+    }
+  },
+  "grants_and_standins": {
+    "principals": [
+      {"principal": "client:sender", "operations": ["API.001"], "admission": "sender_account"},
+      {"principal": "service:sort", "operations": ["API.002"], "admission": "depot_service"}
+    ],
+    "standin_endpoints": [],
+    "event_types": []
+  },
+  "ui_hooks": null
+}

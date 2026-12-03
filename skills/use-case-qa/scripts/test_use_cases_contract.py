@@ -221,7 +221,7 @@ class Contract(unittest.TestCase):
         self.assertIn("a use case sits outside", " ".join(self.check(d)["UC.R43"]["evidence"]))
         d = clean()  # a gate and a note are not use cases, so a relation drawn to them is not judged
         d["pages"]["page-2"]["nodes"] += [node("gate0", "process", "d", "Content approval", "diamond"),
-                                          node("note0", "process", "d", "pending David", "rounded")]
+                                          node("note0", "process", "d", "pending owner review", "rounded")]
         d["pages"]["page-2"]["connectors"] += [connector("c6", "uc-01", "gate0", "then"), connector("c7", "uc-02", "note0", "")]
         self.assertEqual(self.check(d)["UC.R42"]["status"], "pass")
         d = clean()

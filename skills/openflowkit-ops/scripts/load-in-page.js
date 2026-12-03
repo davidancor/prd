@@ -1,4 +1,4 @@
-// Run in a tab on https://app.openflowkit.com/#/home, with the Claude in Chrome javascript_tool.
+// Run in a tab on https://app.openflowkit.com/#/home, using the browser DevTools console or browser automation JS eval.
 // First start: python3 -I serve_one.py <absolute path of the .openflow.json> 43977, from this scripts folder
 // The page fetches the file from localhost and hands it to the Import input. No 10 MB cap applies.
 const NAME = 'REPLACE-WITH-FILE-NAME.openflow.json';

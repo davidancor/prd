@@ -190,16 +190,15 @@ Parcel is a fictional delivery pilot with one depot and about 300 parcels daily.
 Its worked change lets recipients collect parcels at pickup points after a missed delivery.
 Read the design, records and walkthrough in `skills/change/examples/parcel/README.md`.
 
-The fixture currently covers the earlier 15-stage graph.
-It lacks artifacts and links for seven newer stages, so the current runner stops during baseline validation.
-It is a worked artifact example, not a passing demonstration of the current 22-stage graph.
-This command reproduces that validation gap without calling diagram tools:
+The example covers all 23 stages in the graph, including the interface contract and the two stages without owning scripts.
+The runner verifies the baseline, traces CR-1 to the slice 2 addendum, and folds it with zero record failures.
+Run it without diagram tooling:
 
 ```sh
 python3 skills/change/examples/parcel/run_example.py --no-draw
 ```
 
-The fixture must cover the current graph before claiming a successful end-to-end Parcel run.
+Omit `--no-draw` to generate and verify the drawings as part of the fold.
 
 ## Development and release checks
 
@@ -207,7 +206,7 @@ From a complete checkout:
 
 ```sh
 python3 -m pip install '.[dev]'
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/release-check.py --tests
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/release-check.py --tests --example
 ```
 
 The release checker validates metadata for all 26 skills and runs each public pytest file separately.

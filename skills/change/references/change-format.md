@@ -10,7 +10,7 @@ File: `change-request-<CR-n>-<YYYYMMDDTHHMMSSZ>.json` in the project plans folde
 {
   "_schema": "prd.change-request.v1",
   "id": "CR-1",
-  "title": "Owned stack: c1v runs the site, the CRM and the email tool",
+  "title": "Parcel runs the depot intake, routing and billing services",
   "date": "2026-11-14",
   "words": [
     {"quote": "the owner's words, verbatim", "date": "2026-11-14", "source": "where they were said"}

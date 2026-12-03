@@ -9,9 +9,9 @@ The `guide_row` of each rule in a report is the rule ID. The c1v line that a rul
 | Copy | SHA-256 |
 |---|---|
 | `ffbd-v1.schema.json` | `8fe5fca5c59638ae93f34d1c208fa6e14ffed043fd6dd58f8f36f3327683ebe9` |
-| `phase-0a-ingest-m2-handoff.schema.json` | `f800ada22a81f9b24f2adfb4475aad30deb0855086abb8b275c5c436a8972ea0` |
-| `phase-6-shortcuts-reference-blocks.schema.json` | `f362e5979822c96a81477aef3e7bfdf65d31bcf3e5bf6a458bc1ccb1d2e87d74` |
-| `phase-11-ffbd-to-decision-matrix.schema.json` | `2633334a92663f52ae140780db8b30ef693a9406977dc50a568706d049bf7466` |
+| `phase-0a-ingest-m2-handoff.schema.json` | `f9fea0d20fbb5d1fe003be13b35482f551fc58ba083f76c51a218468b8e3fdd5` |
+| `phase-6-shortcuts-reference-blocks.schema.json` | `1456f8c88c34a0322af141ea64c9a83719c784faade5931a80898c9f8856c59a` |
+| `phase-11-ffbd-to-decision-matrix.schema.json` | `52defd83d6f8b50fb088692903a9ed1c7592e9716d38e7a4b6c8d3bdbcc93862` |
 | `m3-ffbd.json` | `f56063f8658972128f4a5a14eddb7411b2b2217d1a95a0133ca0370196c8e9b3` |
 
 `ffbd-v1.schema.json` and `m3-ffbd.json` are unedited c1v files. The three phase schemas are prd copies. They depart from c1v cfa37cd7 by the edits of 2026-11-17.

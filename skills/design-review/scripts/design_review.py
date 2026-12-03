@@ -9,7 +9,7 @@
 The review is not a stage. It has no apply and no draw, and it changes no stage file.
 prepare writes one packet: for each rule of the three rule files, the records the reader judges.
 The reader writes one findings file from the packet. check judges that file, and build writes the markdown from it.
-Exit codes: 0 pass, 1 fail, 2 bad input. Run with a Python that has jsonschema. The rules are in ../references/checks.md.
+Exit codes: 0 pass, 1 fail, 2 bad input. Run with python3 and install jsonschema in that environment. The rules are in ../references/checks.md.
 """
 import argparse
 import datetime
@@ -502,7 +502,7 @@ def evaluate(findings, packet, rules, records, markdown=None):
     try:
         import jsonschema
     except ImportError:
-        raise SC.BadInput('check needs the jsonschema module. Run with /usr/local/bin/python3')
+        raise SC.BadInput('check needs the jsonschema module. Run with python3')
     out = []
     errors = jsonschema.Draft7Validator(json.loads(SCHEMA.read_text())).iter_errors(findings)
     out.append(('DR.K0', [f'{"/".join(map(str, e.absolute_path)) or "root"}: {e.message}' for e in errors]))

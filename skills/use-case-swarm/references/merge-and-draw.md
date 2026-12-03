@@ -22,7 +22,7 @@ Write one merged `.ofk` file per frame in `<scratch folder>/merged/`, beside the
 |---|---|
 | One box per actor in a frame | The data slice had two Operator boxes, `op` and `op_r`. The merge removed `op_r`. |
 | Give each step to its owning actor | Social lost `agent -- scrape` and gained the Data Agent as `data -- scrape`. |
-| Mark each default you chose | `desc:` holds `(default, pending David)`, so the report can cite it. |
+| Mark each default you chose | `desc:` holds `(default, pending owner review)`, so the report can cite it. |
 | Draw a shared oval once | Data `c11` repeated finance `uc11`. Data dropped `c11` and its two arrows. |
 | Strip the base number from labels | `E29 Market data is stale` became `Market data is stale`. 11 labels in social, 17 in conversion. |
 | One wording for the approval oval | Three variants became `Approve, reject or request changes`. |

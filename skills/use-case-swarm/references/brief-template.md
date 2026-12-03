@@ -43,7 +43,7 @@ The 2026-11-08 brief shipped five errors of these kinds.
 - Save the canvas to a timestamped snapshot before any worker starts, as `merge-and-draw.md` describes. Put that path in the brief.
 - Append the base frame DSL last. Read each frame with `get_diagram` and paste the `dsl` field unedited.
 - Give every worker absolute output paths in the scratchpad. Workers write nowhere else.
-- Name the temp root that holds the scratchpad, such as `/private/tmp/claude-501`. The stray-file check in `worker-contract.md` needs it.
+- Name the scratchpad root `<agent-temp-root>`, such as `/tmp/<agent-session>`. The stray-file check in `worker-contract.md` needs it.
 
 ## Template
 

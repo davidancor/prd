@@ -1,5 +1,5 @@
 {
-  "_about": "A linter rule whose rule_name is not in the supplied rule catalog. The c1v guidelines output had this defect: only 6 of 43 forbidden rows named a configured lint rule. The config is built again from the bad rule, so only the catalog rule fails.",
+  "_about": "A linter rule whose rule_name is not in the supplied rule catalog. The config is built again from the bad rule, so only the catalog rule fails.",
   "fails": "CG.R3",
   "evidence": ["CG-14"],
   "edits": [

@@ -645,6 +645,7 @@ class EndToEnd(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("npx"), "npx is not installed")
+@unittest.skipIf(os.environ.get("PRD_OFFLINE") == "1", "PRD_OFFLINE skips the OpenFlowKit CLI tests")
 class ParityWithOpenFlowKit(unittest.TestCase):
     """The scene made in Python matches `npx openflowkit convert` in node kind, label, parent and connector."""
 

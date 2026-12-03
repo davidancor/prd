@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # Decomposition
@@ -117,11 +117,10 @@ Run these without `-I`. The `jsonschema` module of `python3` does not import und
 
 ## Worked example
 
-The worked example is the first design the skills ran on, dated 2026-11-12. It is one instance, not the method. Its rulings and numbers do not carry over.
+The worked example in `skills/change/examples/parcel/` divides the Parcel delivery pilot into four function groups.
 
-- Spec: `decomposition-spec.json` in the dated folder under `examples/`, converted from the peer script `build-decomposition-20261112.py`.
-- Flow file: `data-flows-v1-2026-11-12.json` in the dated folder under `../ffbd/examples/`.
-- Result: cut not approved, verdict `ISSUES`.
+- Spec: `design/inputs/decomposition-spec-20260110.json`.
+- Flow file: `design/data-flows-v1-2026-01-10.json`.
 
 ## Common mistakes
 

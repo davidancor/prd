@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and openpyxl for workbook export. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # FMEA
@@ -23,7 +23,7 @@ The rows are your judgment. The script owns everything a machine can decide: whi
 - `n2_chart.v1` from `n2`. It supplies the cells, external exchanges and loops.
 - `module-3.ffbd.v1` from `ffbd`. It supplies the leaf functions.
 - Data flows from `data-flows`, for flow names.
-- A rating scales file for this project. Severity bands are written in this project's consequences, and it carries a `baseline`. The older commands read the flat shape of `rating-scales.json` in the dated folder under `examples/`. That example file fails rules `FMEA.R092`, `FMEA.R094` and `FMEA.R096` of the contract `check`, which judge the shape of the c1v rating scales file, so use that shape for a change. `references/checks.md` and `references/sources.md` describe it.
+- A rating scales file with a `baseline` and severity bands expressed in the project's consequences. See `skills/change/examples/parcel/design/inputs/rating-scales-20260110.json` for a worked example. `references/checks.md` and `references/sources.md` describe the change checks and their inputs.
 - The project's rulings file, when the owner's words will change a row.
 
 Stop with `BLOCKED` when an input is absent or the wrong kind of file. An earlier register is never a substitute for the current chart.
@@ -153,7 +153,7 @@ No other row changes in an owner review.
 | `fmea-evidence.json` | Per row: source, exchanges, basis sentences, owner words and change history. |
 | `fmea.html` | The FMEA sheet as a page: its sixteen columns, the risk grid, and each row's source and basis behind its failure mode. |
 | `build-checklist.html` | After `triage`: one line per code cause, with what the code must do and its test. |
-| `fmea.xlsx` | The same table filled into a workbook template at `references/FMEA-template.xlsx`. The plugin ships no template, so the spreadsheet is written only when that file is present. |
+| `fmea.xlsx` | The same table filled into the bundled workbook template at `references/FMEA-template.xlsx`. |
 | `fmea-N.ofk`, `fmea-draw.json` | One drawing frame per group and one for loops. |
 | `check-report.json` | Every check with its status and the rows that caused it. |
 
@@ -177,11 +177,12 @@ Give the verdict first. `ISSUES` with its reasons is a complete answer. Never re
 
 ## Worked example and tests
 
-The dated folder under `examples/` holds a register converted from a hand-built one. It must return `ISSUES`: a cell exchange has no row, a row is unrated and some rows lack independent review.
+The baseline in `skills/change/examples/parcel/` includes a rated Parcel FMEA. Its change walkthrough lists the known gaps.
 
 ```sh
-python3 scripts/test_fmea.py
-python3 scripts/fmea.py build --spec examples/<dated-folder>/fmea-spec.json --out <new-stamped-folder>
+# From the repository root
+python3 skills/fmea/scripts/test_fmea.py
+python3 skills/fmea/scripts/fmea.py build --spec skills/change/examples/parcel/design/fmea-spec-2026-01-10.json --out <new-stamped-folder>
 ```
 
 `jsonschema` provides S1. Without it S1 reports `GAP`. Install it with `pip install jsonschema`.

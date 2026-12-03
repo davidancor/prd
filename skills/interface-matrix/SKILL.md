@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and openpyxl for workbook export. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # Interface matrix

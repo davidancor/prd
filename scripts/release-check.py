@@ -4,18 +4,19 @@
   python3 scripts/release-check.py [--root DIR] [--tests] [--example]
 
 It reads every file `git ls-files` lists under --root, or every file when the root is not a git repo.
+In the source checkout, static checks use the export allowlist and substitute the public README repo.
 Exit 0 when every check passes, exit 1 otherwise. One line per check.
 
   RC1  LICENSE is MIT and NOTICE exists.
   RC2  README.md exists, holds the two install lines and no unfilled {{token}}.
-  RC3  No file holds a home folder path.
+  RC3  No file holds a personal home or session temp path.
   RC4  No file name or file content names the private project, its folder or the home user.
   RC5  No file holds an API key or a private key.
   RC6  No private folder is in the tree.
   RC7  No file names a path into the private schema repo, and no zod-check.ts is in the tree.
   RC8  --tests: every test_*.py passes, with no private repo configured.
   RC9  --example: the example change runs through every stage and folds.
-  RC10 All 26 skill entrypoints have valid Agent Skills metadata and bounded bodies.
+  RC10 All 26 skill entrypoints have valid Agent Skills metadata and bounded bodies. Release versions and counts agree.
 """
 import argparse
 import json
@@ -26,9 +27,9 @@ import sys
 import zipfile
 
 PRIVATE_PROJECT = "o" + "af"  # spelled in two parts so that this file passes RC4
-HOME_PATH = re.compile(rb"/" + rb"Users/|/home/[a-z][a-z0-9_-]*/")  # in two parts so that this file passes RC3
+HOME_PATH = re.compile(rb"/" + rb"Users/|/home/[a-z][a-z0-9_-]*/|/private/tmp/" + rb"claude-\d+")
 PRIVATE_NAME = re.compile("|".join([PRIVATE_PROJECT, "omni-agent-" + "factory", "david" + "ancor(?!/prd\\b)",
-                                  "Product " + "Helper", r"prd\." + r"c1v\.ai"]).encode(), re.I)
+                                  "product" + r"[\s_-]+helper", r"prd\." + r"c1v\.ai"]).encode(), re.I)
 KEYS = [
     ("Anthropic key", re.compile(rb"sk-ant-[A-Za-z0-9_-]{20,}")),
     ("OpenAI key", re.compile(rb"sk-(proj-)?[A-Za-z0-9]{32,}")),
@@ -72,10 +73,83 @@ def hits(files, pattern):
     return [path for path, data in files.items() if pattern.search(data)]
 
 
+def manifest_metadata(files, skill_count, problems):
+    """Check the advertised counts and return the version declared by the plugin."""
+    plugin_path = ".claude-plugin/plugin.json"
+    marketplace_path = ".claude-plugin/marketplace.json"
+    gemini_path = "gemini-extension.json"
+    project_path = "pyproject.toml"
+
+    def read_json(path):
+        try:
+            doc = json.loads(files[path])
+            if isinstance(doc, dict):
+                return doc
+        except (KeyError, ValueError):
+            pass
+        problems.append(f"{path}: expected a JSON object")
+        return {}
+
+    def check_count(path, field, description):
+        if not isinstance(description, str):
+            description = ""
+        match = re.search(r"\b(\d+) (?:systems-engineering )?skills\b", description)
+        if not match or int(match[1]) != skill_count:
+            problems.append(f"{path}: {field} must advertise {skill_count} skills")
+
+    plugin = read_json(plugin_path)
+    gemini = read_json(gemini_path)
+    marketplace = read_json(marketplace_path)
+    version = plugin.get("version")
+    if not isinstance(version, str) or not version.strip():
+        problems.append(f"{plugin_path}: version must be a nonempty string")
+        version = None
+
+    def check_version(path, field, actual):
+        if version is not None and actual != version:
+            problems.append(f"{path}: {field} must match {plugin_path} ({version}), got {actual!r}")
+
+    check_count(plugin_path, "description", plugin.get("description"))
+    check_count(gemini_path, "description", gemini.get("description"))
+    check_version(gemini_path, "version", gemini.get("version"))
+
+    metadata = marketplace.get("metadata")
+    marketplace_description = metadata.get("description") if isinstance(metadata, dict) else None
+    check_count(marketplace_path, "metadata.description", marketplace_description)
+    entries = marketplace.get("plugins")
+    if not isinstance(entries, list):
+        entries = []
+    matches = [entry for entry in entries if isinstance(entry, dict) and entry.get("name") == plugin.get("name")]
+    if len(matches) != 1:
+        problems.append(f"{marketplace_path}: expected one entry for the plugin")
+    else:
+        description = matches[0].get("description")
+        check_count(marketplace_path, "plugin description", description)
+        match = re.match(r"Version ([^:\s]+):", description) if isinstance(description, str) else None
+        check_version(marketplace_path, "plugin description version", match[1] if match else None)
+
+    try:
+        if sys.version_info >= (3, 11):
+            import tomllib
+        else:
+            import tomli as tomllib
+    except ImportError:
+        problems.append("tomli is missing: install the dev extra with pip install '.[dev]'")
+    else:
+        try:
+            project = tomllib.loads(files[project_path].decode("utf-8"))["project"]
+            check_version(project_path, "project.version", project["version"])
+        except (KeyError, TypeError, ValueError):
+            problems.append(f"{project_path}: expected valid TOML with project.version")
+
+    return version
+
+
 def skill_check(files):
     """Validate the release catalog with a safe YAML parser, including folded descriptions."""
     paths = sorted(p for p in files if re.fullmatch(r"skills/[^/]+/SKILL\.md", p))
     problems = [] if len(paths) == 26 else [f"expected 26 skills, found {len(paths)}"]
+    version = manifest_metadata(files, len(paths), problems)
     try:
         import yaml
     except ImportError:
@@ -110,6 +184,8 @@ def skill_check(files):
                 and all(isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip()
                         for k, v in metadata.items())):
             problems.append(f"{path}: metadata must map strings to strings, including author and version")
+        elif version is not None and metadata["version"] != version:
+            problems.append(f"{path}: metadata.version must match .claude-plugin/plugin.json ({version}), got {metadata['version']!r}")
         if len(lines[end + 1:]) > 500:
             problems.append(f"{path}: body exceeds 500 lines")
     return ("RC10", f"Agent Skills metadata ({len(paths)} skills)", problems)
@@ -118,7 +194,16 @@ def skill_check(files):
 def static_checks(root):
     """Return [(id, title, problems)] for the static release checks."""
     paths = tree_files(root)
+    source_checkout = (os.path.realpath(root) == os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+                       and {"scripts/export.py", "scripts/export-allowlist.txt"}.issubset(paths))
+    if source_checkout:
+        from export import REPO_TOKEN, allowed, read_allowlist
+
+        keep, leave = read_allowlist()
+        paths = [p for p in paths if allowed(p, keep, leave)]
     files = {p: contents(root, p) for p in paths}
+    if source_checkout and "README.md" in files:
+        files["README.md"] = files["README.md"].replace(REPO_TOKEN.encode(), b"davidancor/prd")
     out = []
 
     text = files.get("LICENSE", b"").decode(errors="replace")
@@ -133,7 +218,7 @@ def static_checks(root):
     problems += [f"README.md holds the unfilled token {t}" for t in sorted(set(re.findall(r"\{\{[^}]*\}\}", readme)))]
     out.append(("RC2", "README.md holds the install lines", problems))
 
-    out.append(("RC3", "no home folder path", hits(files, HOME_PATH)))
+    out.append(("RC3", "no personal home or session temp path", hits(files, HOME_PATH)))
     named = [p for p in paths if PRIVATE_NAME.search(p.encode())]
     out.append(("RC4", "no private project name", sorted(set(named + hits(files, PRIVATE_NAME)))))
     out.append(("RC5", "no key", [f"{p}: {name}" for name, rx in KEYS for p in hits(files, rx)]))

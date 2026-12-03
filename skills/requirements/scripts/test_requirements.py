@@ -1172,7 +1172,7 @@ class FoldPath(Checker):
 
     def test_a_decision_is_added_and_revised_in_the_root_list(self):
         fx = self.clean()
-        add = {"name": "Retention", "question": "How long is personal data kept?", "status": "pending", "owner": "David", "requirement_ids": []}
+        add = {"name": "Retention", "question": "How long is personal data kept?", "status": "pending", "owner": "Design owner", "requirement_ids": []}
         docs, _ = self.prove(fx, [self.rec("DEC-2", add, kind="decision")], {"DEC-2": ("decisions-20261115T000000Z.json", "")}, "dec-add")
         self.assertEqual([d["id"] for d in docs[DEC_NAME]], ["DEC-1", "DEC-2"])
         body = {k: v for k, v in fx.docs[DEC_NAME][0].items() if k != "id"}

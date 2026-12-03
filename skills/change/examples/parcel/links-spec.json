@@ -78,6 +78,9 @@
   "api-design": [
    {"path": "design/api-design-v1-20260110T090000Z.json"}
   ],
+  "interface-contract": [
+   {"path": "design/interface-contract-20260110T090000Z.json"}
+  ],
   "coding-guidelines": [
    {"path": "design/coding-guidelines-v1-20260110T090000Z.json"},
    {"path": "design/lint-config-biome-20260110T090000Z.json", "note": "The linter config that build writes from the rules of the coding guidelines file."}
@@ -225,6 +228,14 @@
    "note": "The api-design file pins the requirements copy at /upstream/requirements with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
   {"from": "decision-network", "to": "api-design", "class": "inferred",
    "note": "The api-design file pins the decision-network copy at /upstream/decision-network with stage_contract.copy_sha256 of the copy, not with the bytes of one file. baseline.py compares file bytes, so the pin cannot verify here."},
+  {"from": "api-design", "to": "interface-contract", "class": "pinned", "evidence": [
+   {"artifact": "design/interface-contract-20260110T090000Z.json", "pointer": "/_upstream/api-design/sha256", "kind": "sha256"}]},
+  {"from": "interface-matrix", "to": "interface-contract", "class": "pinned", "evidence": [
+   {"artifact": "design/interface-contract-20260110T090000Z.json", "pointer": "/_upstream/interface-matrix/sha256", "kind": "sha256"}]},
+  {"from": "data-schema", "to": "interface-contract", "class": "pinned", "evidence": [
+   {"artifact": "design/interface-contract-20260110T090000Z.json", "pointer": "/_upstream/data-schema/sha256", "kind": "sha256"}]},
+  {"from": "interface-contract", "to": "architecture-handoff", "class": "pinned", "evidence": [
+   {"artifact": "design/architecture-handoff-20260110.json", "pointer": "/upstream/interface_contract/sha256", "kind": "sha256"}]},
   {"from": "requirements", "to": "coding-guidelines", "class": "inferred",
    "note": "The coding-guidelines file holds no pin. Its records cite requirements records by stage and ID, such as FR-0002, NFR-002, PAR-005."},
   {"from": "fmea", "to": "coding-guidelines", "class": "inferred",

@@ -21,6 +21,7 @@ This index lists the files of each stage after CR-1 is folded. Paths are relativ
 | interface-matrix | `design/interface-specs-v1-20260110T090000Z.json`, and the delta. |
 | data-schema | `design/data-schema-v1-2026-01-10.json`, and the delta. |
 | api-design | `design/api-design-v1-20260110T090000Z.json`, and the delta. |
+| interface-contract | `design/interface-contract-20260110T090000Z.json`, its Markdown export, and the pickup point effect record in the delta. |
 | coding-guidelines | `design/coding-guidelines-v1-20260110T090000Z.json`, `design/lint-config-biome-20260110T090000Z.json`, and the delta. |
 | test-strategy | `design/test-strategy-v1-20260110T090000Z.json`, and the delta. |
 | acceptance-suite | `design/acceptance-suite-v1-20260110T090000Z.json`, and the delta. |

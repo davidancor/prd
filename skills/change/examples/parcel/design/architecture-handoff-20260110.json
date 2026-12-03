@@ -5,17 +5,21 @@
   "produced_at": "20260110T090000Z",
   "produced_by": "parcel team",
   "upstream": {
+    "interface_contract": {
+      "path": "interface-contract-20260110T090000Z.json",
+      "sha256": "ad57eead2706a0e17e5311d413e95c82468d8582ea2b1e1e1961eb1181b1e210"
+    },
     "decision_network": {
       "path": "decision-network-20260110.json",
-      "sha256": "00f3beb66c883666d2603538be7cf8a839bc9833466f9c0132d0a44edfc35cd5"
+      "sha256": "1a87bc34d7e1536caeeb0d466b131fb89d1b10f81c7504ee0996dede7bcd1900"
     },
     "house_of_quality": {
       "path": "house-of-quality-20260110.json",
-      "sha256": "fe2f4ae9e00ace9b48e6dbf62a65491016cea32ab64a389d0dbe7030ea73782a"
+      "sha256": "6ebb7db8f8c12943e824fc518af9d1cf7d50a44a3b79abded49087830e11170c"
     },
     "decision_triage": {
       "path": "decision-triage-20260110.json",
-      "sha256": "6b8238cb803a46ad278f38f50915a6db9141f01c95bba30b660479914822adb5"
+      "sha256": "4a9a533b80a58e79603addad2ee6908037110fd40754c9f25c0258442ed589f0"
     }
   },
   "selected_architecture": {

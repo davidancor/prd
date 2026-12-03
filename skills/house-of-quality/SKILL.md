@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # House of Quality

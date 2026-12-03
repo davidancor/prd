@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # FFBD
@@ -38,7 +38,7 @@ Each file sits at `<this skill's base directory>/references/<file>`.
 - `checks.md`: checks K1 to K15, S1 and R1 to R3, the verdict rule, the rule IDs of the contract form, and the G-1 rules `FFBD.R01` to `FFBD.R134` with the rows that have no rule.
 - `sources.md`: the pinned `ffbd-v1.schema.json`, the three phase schemas and `m3-ffbd.json`, with their c1v commit and hashes.
 
-The worked example is the dated folder under `examples/`. It is the first design the skills ran on, converted, with its two input files. Its check returns `ISSUES`, on purpose.
+The worked example in `skills/change/examples/parcel/` ships the baseline FFBD, its specs and the change records. The walkthrough lists the FFBD checks the small example exercises and the inputs it omits.
 
 ## Output contract
 

@@ -30,7 +30,7 @@
     {
       "stage": "requirements",
       "path": "requirements-20260110.json",
-      "sha256": "9eceb37f7b8eb0bf91b826b52a65e318e21deb39735e733db48f4d08828ec780"
+      "sha256": "3f3f676f771f43e1b2f7c77c3d498d28ccf09d2389d4d2ecd1b82d9ade4abbec"
     },
     {
       "stage": "requirements",
@@ -60,7 +60,7 @@
     {
       "stage": "n2",
       "path": "n2-chart-2026-01-10.json",
-      "sha256": "dea6fe1a2fb9afe661082934b51a8fa53a7784c6e0bae1968d239f532293fd82"
+      "sha256": "d7288545cd0410ad3a90898834f45be0a155eccba996b9a78a4f20cbbd3ad432"
     },
     {
       "stage": "ffbd",
@@ -75,7 +75,7 @@
     {
       "stage": "fmea",
       "path": "fmea-spec-2026-01-10.json",
-      "sha256": "42d67fb7b4ffb9d1bdb6cf119b7d08925b79e44102564696c17f98157c0cdd9a"
+      "sha256": "0cceac0b757cb7bfe73fa01b899c8f32c86f095106463952ec367bebb9b1563c"
     }
   ],
   "decisions": [

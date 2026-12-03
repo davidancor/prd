@@ -4,7 +4,7 @@ CR-1 lets a recipient collect a parcel at a pickup point. The owner words are in
 
 > Let a recipient collect the parcel at a pickup point when nobody is home.
 
-The entry stages are the context diagram and the use cases. CR-1 has 93 records in 22 stages and 4 regenerated files.
+The entry stages are the context diagram and the use cases. CR-1 has 94 records in 23 stages and 4 regenerated files.
 
 ## Stages and records
 
@@ -27,10 +27,11 @@ The entry stages are the context diagram and the use cases. CR-1 has 93 records 
 | interface-matrix | 7 | EXT-05 and EXT-06 for the two pickup point flows. IF-01 to IF-05 name the regenerated N2 chart, and IF-03 gains DE.20. |
 | data-schema | 1 | TB.05, the routes table. Its parcel index also serves DE.20. |
 | api-design | 4 | EX.07 and EX.08 keep DE.20 and DE.21 outside the API. NA.08 and NA.09 name EXT-05 and EXT-06 as non-API interfaces. |
+| interface-contract | 1 | EFF.interface-contract.CR-1 records the pickup point exchange's scope and traces it to the handoff. |
 | coding-guidelines | 2 | CGD-5 and CGD-6, the dispositions of NFR-010, NFR-011 and FM.17 to FM.19. |
 | test-strategy | 1 | TF-4, the flow that proves UC04. |
 | acceptance-suite | 5 | TR-17 to TR-19 for FR-0008, NFR-010 and NFR-011. ACC.TD-11 and ACC.TD-12 for EXT-05 and EXT-06. |
-| architecture-handoff | 8 | Slice S2 takes FR-0008, NFR-010, NFR-011, FM.17, FM.18, FM.19, the House of Quality records and the records of the seven design stages above. |
+| architecture-handoff | 8 | Slice S2 takes FR-0008, NFR-010, NFR-011, FM.17, FM.18, FM.19, the House of Quality records and the records of the eight design stages above. |
 | slice-plans | 1 | The addendum `change/slice-2-addendum-CR-1.md`. |
 
 ## Trace check
@@ -62,6 +63,7 @@ The after counts are those of a run with drawings. A run with `--no-draw` counts
 | interface-matrix | 2 | 2 |
 | data-schema | 7 | 6 |
 | api-design | 5 | 5 |
+| interface-contract | 0 | 0 |
 | coding-guidelines | 0 | 0 |
 | test-strategy | 1 | 1 |
 | acceptance-suite | 1 | 1 |

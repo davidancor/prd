@@ -12,7 +12,7 @@
  },
  "schema_source_sha256": "1c88b0e40f2880e9d69bf12cfe2d78fd33cdc17a2fabd4abaeb9b2a6756e3fc2",
  "generator_sha256": "30b2218c0969490952db3f2850e864776c532b14a478fead6d67cb99f8b78ad7",
- "renderer_style_sha256": "4c010b58e881bede1ca4a2f9cbed15acd8081e1f0d3c92f876a7395094dff819",
+ "renderer_style_sha256": "1c205c306cbd5d08820dec805530880777a3ee67734657e4b4750762ea517d51",
  "provenance": {
   "ffbd_sha": "53df6e4ca40d6bab8eb8be79a8e091fa62b9143182335fc8fe103af2af635486",
   "data_flows_sha": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51",

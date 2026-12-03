@@ -5,15 +5,15 @@
  "requested_by": "The parcel pilot team: one API for the parcel, delivery, route and invoice records.",
  "spec_sha256": "ce0442f7d0dd3035cb3608ad2f9fb1b8e5b21936dc6e31ba27b76b190a26ca1e",
  "upstream": {
-  "interface-matrix": "6e94a629f2876f63997b460b62f48bf4eab9a323c378a565fd69b0e710418517",
+  "interface-matrix": "bf3a55310ee8148546b869040c8c82fd2136a4dff4aff2f59672a0bad7994694",
   "class-model": "d7a71945e1388314b1b8af588abf57dd1de1d2acf3e8200c32ddd5bc02d4fc5a",
   "use-cases": "da35e6aaf4b5f8ca080cec7079b80e5b39ed76e444a0749acd55ca17c8e1ccda",
   "data-flows": "f07c258d87e7eacabaaa4737daf98c735a8c9e31e5eec1123e31481e3f2b4171",
   "decomposition": "0ba425a7156102a9b5ffb7af34e2938122576c3af67f47486358973558f054ac",
-  "n2": "8fa035bb13a5daa7c0f0e861c83cf57da0fb80ad45f19fb5659a670a93bcc764",
-  "fmea": "f07373572e8f91a2f4e723836323ae63cba0e2eaae19fe5ac2976d9d09ab778f",
-  "requirements": "fc3aa77fea1a73b3081f4b6a27850c7ea6cefa5b1b0080cb68bcef62b2f3bfcb",
-  "decision-network": "6f879062feaf309b7f9ae7d84e8fb1f074746c0f96dd3997c4ce0f137a3ef975"
+  "n2": "a1804489d009d5d681de7f2c402af4796bdca53acb6b5e701d9115f1dd9e6a0d",
+  "fmea": "3c6afe3d06429db7adbecd65f0502de4f79189fd78ac4e461a74f1859bd79234",
+  "requirements": "0a3ac508deb7642fdf4c06cb002dcfd75bfb6945ac2492fd21d4fc075d080058",
+  "decision-network": "e14b40598a0fa8e2005a98692356b1e640af7d99779da8b85067f18cbf5c2283"
  },
  "built_handlers": null,
  "tooling": {

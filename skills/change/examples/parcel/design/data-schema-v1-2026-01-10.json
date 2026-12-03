@@ -6,9 +6,9 @@
  "spec_sha256": "3995e6a1bd4562b2c107d2b21fd6b3417ecadc0185d8be9a5f513c45170d6ae2",
  "upstream": {
   "class-model": "d7a71945e1388314b1b8af588abf57dd1de1d2acf3e8200c32ddd5bc02d4fc5a",
-  "requirements": "fc3aa77fea1a73b3081f4b6a27850c7ea6cefa5b1b0080cb68bcef62b2f3bfcb",
-  "fmea": "f07373572e8f91a2f4e723836323ae63cba0e2eaae19fe5ac2976d9d09ab778f",
-  "decision-network": "6f879062feaf309b7f9ae7d84e8fb1f074746c0f96dd3997c4ce0f137a3ef975",
+  "requirements": "0a3ac508deb7642fdf4c06cb002dcfd75bfb6945ac2492fd21d4fc075d080058",
+  "fmea": "3c6afe3d06429db7adbecd65f0502de4f79189fd78ac4e461a74f1859bd79234",
+  "decision-network": "e14b40598a0fa8e2005a98692356b1e640af7d99779da8b85067f18cbf5c2283",
   "form-function": "78c82354118f2fb9989fb2d951398b100ee23e7adbc6587556183de5bbeaf5b5"
  },
  "built_inventory": null,

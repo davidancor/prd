@@ -41,12 +41,12 @@
       {
         "stage": "fmea",
         "path": "fmea-spec-2026-01-10.json",
-        "sha256": "42d67fb7b4ffb9d1bdb6cf119b7d08925b79e44102564696c17f98157c0cdd9a"
+        "sha256": "0cceac0b757cb7bfe73fa01b899c8f32c86f095106463952ec367bebb9b1563c"
       },
       {
         "stage": "n2",
         "path": "n2-chart-2026-01-10.json",
-        "sha256": "dea6fe1a2fb9afe661082934b51a8fa53a7784c6e0bae1968d239f532293fd82"
+        "sha256": "d7288545cd0410ad3a90898834f45be0a155eccba996b9a78a4f20cbbd3ad432"
       },
       {
         "stage": "data-flows",

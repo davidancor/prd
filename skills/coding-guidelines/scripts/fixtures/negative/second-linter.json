@@ -1,5 +1,5 @@
 {
-  "_about": "A rule that names a second linter, not the one in tooling. The c1v output named one tool and gave rule names of another.",
+  "_about": "The tooling selects one linter and the rule names a different linter.",
   "fails": "CG.R8",
   "evidence": ["CG-14"],
   "edits": [

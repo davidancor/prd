@@ -14,7 +14,7 @@ python3 -m pip install '.[dev]'
 ```
 
 Stage runtime dependencies are `jsonschema` and `openpyxl`.
-The development extra adds `pytest` and PyYAML for safe frontmatter validation.
+The development extra includes pytest and parsers for skill frontmatter and package metadata.
 Built-in diagram tests also need Node, `npx` and package access.
 No live canvas connector is needed for data checks.
 
@@ -24,14 +24,14 @@ Run a changed stage's public test file, then the release checker:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider scripts/test_release_check.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/release-check.py --tests
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/release-check.py --tests --example
 ```
 
 The release checker runs pytest files separately to avoid duplicate module names.
 Stage entrypoints declared in `skills/change/stages.json` are excluded from pytest discovery.
 Never run private fixtures in the public test suite.
 The private source README keeps a repository token that export replaces.
-A public candidate must contain the actual repository name before release checks pass.
+A public candidate must contain the actual repository name. In the source checkout, the static checks apply the export allowlist and preview the public install lines.
 
 ## Skill entrypoints
 
@@ -46,5 +46,5 @@ Use plain sibling skill names and portable executable names.
 Explain the changed behavior and list the checks you ran.
 Add a focused regression test for changed validation or stage behavior.
 Report missing inputs and unexecuted checks explicitly.
-Do not claim a passing Parcel run while its older fixture lacks current stages.
+Run the Parcel example before reporting a passing fold.
 Retain notices and describe the origin and license of new templates or reference material.

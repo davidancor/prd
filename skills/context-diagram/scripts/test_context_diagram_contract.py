@@ -255,7 +255,7 @@ class Contract(unittest.TestCase):
 
     def test_the_notes_the_inspiration_images_and_the_internal_edges_are_not_elements_or_interactions(self):
         d = clean()
-        d["nodes"].append(node("note1", "process", "d1", "pending David", fill="#fef9c3"))
+        d["nodes"].append(node("note1", "process", "d1", "pending owner review", fill="#fef9c3"))
         d["nodes"].append(node("note2", "process", "d1", "pending", fill="#ffffff"))
         d["nodes"][-1]["metadata"] = {"dsl": {"id": "note2", "color": "yellow"}}
         d["nodes"].append({"id": "pic", "kind": "image", "parentId": None, "content": {"label": "x"}, "appearance": {}, "metadata": {"inspo": True}})

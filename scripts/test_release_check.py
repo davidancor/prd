@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import tempfile
 import unittest
 import zipfile
@@ -14,6 +15,8 @@ spec.loader.exec_module(rc)
 README = "# prd\n\n/plugin marketplace add owner/repo\n/plugin install prd@prd\n"
 PRIVATE = "O" + "AF"
 HOME = "/" + "Users/someone/file.json"
+SESSION_TEMP = "/private/tmp/" + "claude-501"
+VERSION = "0.14.1"
 SKILL = '''---
 name: {name}
 description: Check a design and report its unresolved decisions.
@@ -21,7 +24,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # Design check
@@ -36,6 +39,16 @@ class ReleaseCheckTests(unittest.TestCase):
         self.write("LICENSE", "MIT License\n\nCopyright (c) 2026\n")
         self.write("NOTICE", "Public dependency notices.\n")
         self.write("README.md", README)
+        for path, manifest in {
+            ".claude-plugin/plugin.json": {"name": "prd", "version": VERSION, "description": "26 systems-engineering skills"},
+            ".claude-plugin/marketplace.json": {
+                "metadata": {"description": "26 systems-engineering skills"},
+                "plugins": [{"name": "prd", "description": f"Version {VERSION}: 26 skills"}],
+            },
+            "gemini-extension.json": {"version": VERSION, "description": "26 systems-engineering skills"},
+        }.items():
+            self.write(path, json.dumps(manifest))
+        self.write("pyproject.toml", f'[project]\nversion = "{VERSION}"\n')
         for name in ['x'] + [f'skill-{n:02}' for n in range(1, 26)]:
             self.write(f"skills/{name}/SKILL.md", SKILL.format(name=name))
 
@@ -76,6 +89,12 @@ class ReleaseCheckTests(unittest.TestCase):
         self.write("skills/x/notes.md", "See " + HOME + "\n")
         self.assertEqual(self.failed(), {"RC3"})
 
+    def test_a_private_session_temp_path_fails_rc3(self):
+        self.write("skills/x/notes.md", SESSION_TEMP + "/scratchpad\n")
+        self.assertEqual(self.failed(), {"RC3"})
+        self.write("skills/x/notes.md", "/tmp/<agent-session>/scratchpad\n")
+        self.assertEqual(self.failed(), set())
+
     def test_the_private_project_fails_rc4_in_content_and_in_a_file_name(self):
         self.write("skills/x/notes.md", "From the " + PRIVATE + " design.\n")
         self.assertEqual(self.failed(), {"RC4"})
@@ -93,7 +112,8 @@ class ReleaseCheckTests(unittest.TestCase):
         self.assertEqual(self.failed(), {"RC5"})
 
     def test_product_names_fail_rc4(self):
-        for value in ["Product " + "Helper", "prd." + "c1v.ai"]:
+        names = ["product" + separator + "helper@0.1.0" for separator in (" ", "-", "_", "_- ")]
+        for value in [*names, "prd." + "c1v.ai"]:
             with self.subTest(value=value):
                 self.write("skills/x/notes.md", value)
                 self.assertEqual(self.failed(), {"RC4"})
@@ -115,9 +135,9 @@ class ReleaseCheckTests(unittest.TestCase):
             ('license: MIT\n', ''),
             ('compatibility: Python >=3.10 with jsonschema.', 'compatibility: ' + 'x' * 501),
             ('compatibility: Python >=3.10 with jsonschema.\n', ''),
-            ('metadata:\n  author: David Ancor\n  version: "0.14.0"', 'metadata: []'),
+            ('metadata:\n  author: David Ancor\n  version: "0.14.1"', 'metadata: []'),
             ('  author: David Ancor\n', ''),
-            ('  version: "0.14.0"', '  version: 14'),
+            ('  version: "0.14.1"', '  version: 14'),
         ]
         for old, new in replacements:
             with self.subTest(field=old):
@@ -145,6 +165,26 @@ class ReleaseCheckTests(unittest.TestCase):
     def test_an_extra_skill_fails_the_release_catalog_count(self):
         self.write("skills/extra/SKILL.md", SKILL.format(name='extra'))
         self.assertEqual(self.failed(), {"RC10"})
+
+    def test_each_release_version_must_agree(self):
+        for path in (".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
+                     "gemini-extension.json", "pyproject.toml", "skills/x/SKILL.md"):
+            with self.subTest(path=path):
+                original = (self.root / path).read_text()
+                self.write(path, original.replace(VERSION, "0.14.0"))
+                self.assertEqual(self.failed(), {"RC10"})
+                self.write(path, original)
+
+    def test_each_manifest_skill_count_must_match_the_catalog(self):
+        for path, advertised in ((".claude-plugin/plugin.json", "26 systems-engineering skills"),
+                                 (".claude-plugin/marketplace.json", "26 systems-engineering skills"),
+                                 (".claude-plugin/marketplace.json", "26 skills"),
+                                 ("gemini-extension.json", "26 systems-engineering skills")):
+            with self.subTest(path=path, advertised=advertised):
+                original = (self.root / path).read_text()
+                self.write(path, original.replace(advertised, advertised.replace("26", "25")))
+                self.assertEqual(self.failed(), {"RC10"})
+                self.write(path, original)
 
     def test_a_private_folder_fails_rc6(self):
         self.write("plans/status.md", "Status.\n")

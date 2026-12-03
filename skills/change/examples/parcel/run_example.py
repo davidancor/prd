@@ -45,6 +45,7 @@ STAGE_INPUTS = {
     "interface-matrix": {"subsystem-map": "design/inputs/subsystem-map-20260110.json"},
     "data-schema": {"tooling": "design/inputs/tooling-20260110.json"},
     "api-design": {"tooling": "design/inputs/tooling-20260110.json"},
+    "interface-contract": {"markdown": "design/interface-contract-20260110T090000Z.md"},
     "coding-guidelines": {"tooling": "design/inputs/tooling-20260110.json", "rule-catalog": "design/inputs/rule-catalog-20260110.json"},
     "test-strategy": {"tooling": "design/inputs/tooling-20260110.json"},
 }

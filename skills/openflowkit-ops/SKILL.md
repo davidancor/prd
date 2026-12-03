@@ -5,7 +5,7 @@ license: MIT
 compatibility: A diagram viewer is optional. Only OpenFlowKit uses Node and npx, or its MCP server for live editing.
 metadata:
   author: David Ancor
-  version: "0.14.0"
+  version: "0.14.1"
 ---
 
 # Diagram viewers

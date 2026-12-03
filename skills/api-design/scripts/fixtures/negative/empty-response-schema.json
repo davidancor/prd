@@ -1,5 +1,5 @@
 {
- "_about": "The c1v defect: a response schema with no field. API.002 answers 201 with an empty body.",
+ "_about": "A response schema with no fields. API.002 answers 201 with an empty body.",
  "_rule": "API.R14",
  "_evidence": [
   "API.002"

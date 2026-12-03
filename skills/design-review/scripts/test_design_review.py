@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of prd:design-review: the rule files, the record names, prepare, check and build.
 
-Run: /usr/local/bin/python3 -m pytest skills/design-review/scripts -q -p no:cacheprovider
+Run: python3 -m pytest skills/design-review/scripts -q -p no:cacheprovider
 """
 import copy
 import datetime

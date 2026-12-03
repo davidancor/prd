@@ -8,7 +8,7 @@ This file holds the skeleton for the one report the parent writes after the merg
 - `<slug>` names the system or frame under review, in lowercase words joined by hyphens.
 - If that file exists, add `-<HHMM>` before `.md` so no earlier report is overwritten.
 - HTML sibling: the same name with `.html`, beside the report.
-- Render the HTML with the `to-html` skill. Never run bare `pandoc -s`.
+- Render the Markdown report as standalone HTML with a Markdown renderer that can apply the report stylesheet.
 
 ## Fill rules
 
@@ -137,6 +137,6 @@ Snapshots: `<absolute pre path>` and `<absolute post path>`
 
 ## HTML render
 
-- Run the `to-html` skill on the finished `.md` file. It writes the sibling `.html` and opens it in Chrome.
+- Render the finished Markdown to a sibling `.html` file and open it in a browser to verify the layout.
 - Check the open page for bordered table cells and dark mode.
 - Re-render after any later edit to the report. Never edit the HTML by hand.

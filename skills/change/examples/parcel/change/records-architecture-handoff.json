@@ -148,6 +148,7 @@
       "EX.08",
       "NA.08",
       "NA.09",
+      "EFF.interface-contract.CR-1",
       "CGD-5",
       "CGD-6",
       "TF-4",
@@ -159,7 +160,7 @@
     ],
     "body": {
       "slice": "S2",
-      "about": "The answers of the seven design stages below the house of quality to CR-1: the class model, the interface matrix, the data schema, the API design, the coding guidelines, the test strategy and the acceptance suite.",
+      "about": "The answers of the eight design stages below the house of quality to CR-1: the class model, the interface matrix, the data schema, the API design, the interface contract, the coding guidelines, the test strategy and the acceptance suite.",
       "check": "Read the slice 2 tests against the pickup point flows DE.20 and DE.21 before the first pickup collection."
     }
   }

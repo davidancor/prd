@@ -2,11 +2,11 @@
 
 This folder holds a small public design and one change to it. The design is a parcel delivery pilot in one city. It has one depot, about 300 parcels a day and 40 business senders. All names in it are made up.
 
-The design covers all 22 stages of `skills/change/stages.json`, from the context diagram down to the slice plans. The change is CR-1. The owner asked for it in these words:
+The design covers all 23 stages of `skills/change/stages.json`, from the context diagram down to the slice plans. The change is CR-1. The owner asked for it in these words:
 
 > Let a recipient collect the parcel at a pickup point when nobody is home.
 
-CR-1 enters at the context diagram and the use cases. It then leaves records in every stage below them.
+CR-1 enters at the context diagram and the use cases and leaves records through slice planning. The interface-contract record traces the pickup-point exchange through the API design, interface matrix and data schema into the handoff. The exchange uses the delivery flow, so the Parcel HTTP routes and payloads stay as designed.
 
 ## The one command
 
@@ -25,11 +25,12 @@ The command exits 0 only when four things hold. The fold passes. No `record` rul
 | Path | What it holds |
 |---|---|
 | `design/` | The baseline files of every stage. |
-| `design/inputs/` | The build specs, and the project inputs of the stage checks: the ffbd page, the rating scales, the rulings, the subsystem map, the tooling rows and the lint rule catalog. |
+| `design/inputs/` | The build specs and project inputs for stage checks, including the interface-contract build spec, FFBD page, rating scales, rulings, subsystem map, tooling rows and lint rule catalog. |
+| `design/interface-contract-20260110T090000Z.md` | The interface-contract export used for the Markdown parity check before and after CR-1. |
 | `design/slices/` | The three slice plans S1, S2 and S3. |
 | `links-spec.json` | The binding of each file to its stage, and of each stage graph edge to the pin that records it. |
 | `change/change-request-CR-1-20260112T090000Z.json` | The change request: the owner words, the design calls and the entry stages. |
-| `change/records-<stage>.json` | The CR-1 records of one stage, 93 records in all. |
+| `change/records-<stage>.json` | The CR-1 records of one stage, 94 records in all. |
 | `change/regenerated/` | Four files that a generator wrote again from the merged copies. They replace a baseline file each. |
 | `change/parcel-change-CR-1-2026-01-12.openflow.json` | The canvas that draws the new external and the new use case UC04. |
 | `change/slice-2-addendum-CR-1.md` | The pickup point work of slice 2. Slice 2 itself is not edited. |
@@ -50,7 +51,7 @@ Every step runs with the work folder as the working directory. Records name the 
 | 7 | `fold.py` | Runs each stage check before and after CR-1 and applies the gate. Writes the new manifest. |
 | 8 | `check.py` | Checks the new manifest. |
 
-In step 4, 17 stages run their own `apply`, which validates the records first. Decomposition, n2 and fmea take `delta.py --regenerated`. Their files hold upstream hashes and derived measures, and no record can change those fields. The architecture handoff and the slice plans have no stage script yet, so `delta.py` writes their deltas.
+In step 4, 18 stages run their own `apply`, which validates the records first. Decomposition, N2 and FMEA take `delta.py --regenerated`. Their files hold upstream hashes and derived measures, and no record can change those fields. The architecture handoff and the slice plans have no stage script yet, so `delta.py` writes their deltas.
 
 In step 7 the data flows check and the ffbd check read the specs that end in `-cr1`. Those specs expect UC04 and F.3.3. With the baseline specs, `DF.D7`, `FFBD.K1` and `FFBD.K2` would rise, and gate G3 would refuse the fold.
 
@@ -60,7 +61,7 @@ A count is the number of failing `stage` rules, one per evidence item. A rule th
 
 The baseline counts come from `seed.py` on the baseline manifest, with the same stage inputs as the fold. The runner does not call `seed.py`, because a seed manifest beside the baseline makes `fold.py` refuse with C2. The `-cr1` specs expect UC04 and F.3.3, so the baseline counts one `DF.D7` and two `FFBD.K3` failures that CR-1 clears. The after counts are the `stage_failures` of the new manifest. Every stage has zero `record` failures after CR-1.
 
-| Stage | Baseline | Not run | After CR-1 | Not run |
+| Stage | Baseline | Not run | After CR-1 with drawings | Not run |
 |---|---|---|---|---|
 | context-diagram | 17 | 3 | 14 | 0 |
 | use-cases | 72 | 1 | 71 | 0 |
@@ -79,6 +80,7 @@ The baseline counts come from `seed.py` on the baseline manifest, with the same 
 | interface-matrix | 2 | 2 | 2 | 2 |
 | data-schema | 7 | 6 | 6 | 6 |
 | api-design | 5 | 4 | 5 | 4 |
+| interface-contract | 0 | 0 | 0 | 0 |
 | coding-guidelines | 0 | 0 | 0 | 0 |
 | test-strategy | 1 | 1 | 1 | 1 |
 | acceptance-suite | 1 | 1 | 1 | 1 |
@@ -121,8 +123,9 @@ The files pin each other by sha256. A byte change in one file makes the pins of 
 2. The fmea specs pin their n2 chart.
 3. The requirements file pins the canvas, the behaviors, the fmea spec, the n2 chart and the data flows.
 4. The decision network pins ten files of six stages. The triage and the house of quality pin the decision network.
-5. The handoff pins the decision network, the house of quality and the triage.
-6. The class model, the interface specs, the data schema and the API design pin the copy hash of each upstream stage, not the bytes of one file. Build them again with `build` from their specs in `design/inputs/`, in that order, against the merged copies of the stages above them. The coding guidelines, the test strategy and the acceptance suite hold no pins, but each cite must still name an ID that exists.
+5. The class model, the interface specs, the data schema and the API design pin the copy hash of each upstream stage. Build them again with `build` from their specs in `design/inputs/`, in that order, against the merged copies of the stages above them. The coding guidelines, the test strategy and the acceptance suite cite record IDs.
+6. Rebuild the interface contract and its Markdown from `design/inputs/interface-contract-spec-20260110.json` against the API design. The baseline contract's `_upstream` fields pin the file hashes of the API design, interface specs and data schema for `links-spec.json`. Update these fields after a rebuild.
+7. The handoff pins the decision network, house of quality, triage and interface contract.
 
 The CR-1 records of the seven last stages were taken from a build of the same spec against the merged copies of CR-1, and the elements that differ from the baseline file became the records. The class model reads behaviors at `/ucbds` of the behaviors file, as the activity diagram writes them.
 

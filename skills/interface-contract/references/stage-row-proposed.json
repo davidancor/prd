@@ -1,8 +1,8 @@
 {
-  "_about": "Proposed stage row, upstream edges, and merge targets for skills/change/stages.json. Held out of stages.json until the first pilot passes.",
-  "position": "After api-design and data-schema, and before acceptance-suite and architecture-handoff.",
+  "_about": "Reference copy of the interface-contract stage row, edges, and merge targets in skills/change/stages.json.",
+  "position": "After api-design and before coding-guidelines.",
   "stage": {
-    "n": null,
+    "n": 18,
     "id": "interface-contract",
     "skill": "prd:interface-contract",
     "artifact": "interface-contract*.json",

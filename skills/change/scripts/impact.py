@@ -91,7 +91,7 @@ def write_briefs(out_dir, cr, st):
     cid = cr["id"] if cr else "no-cr"
     lines = [f"# Change impact, {cid}", ""]
     if cr:
-        lines += ["David's words:", ""] + [f"> {w['quote']} ({w['date']})" for w in cr.get("words", [])] + [""]
+        lines += ["Owner's words:", ""] + [f"> {w['quote']} ({w['date']})" for w in cr.get("words", [])] + [""]
     lines += [f"Changed stages: {', '.join(st['changed']) or 'none'}.",
               f"Stale stages, run in this order: {', '.join(st['stale']) or 'none'}.", ""]
     for sid in st["stale"]:

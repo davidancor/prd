@@ -5,6 +5,7 @@ Run: python3 -m pytest test_data_schema.py -q
 """
 import copy
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -670,6 +671,7 @@ class Rules(unittest.TestCase):
 
 
 @unittest.skipUnless(NPX, 'npx is not installed')
+@unittest.skipIf(os.environ.get('PRD_OFFLINE') == '1', 'PRD_OFFLINE skips the DBML CLI tests')
 class Exports(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -1,6 +1,6 @@
 # Sources
 
-The standard is the c1v module shape `hoq.v1` (the module shape rule, David, 2026-11-15). The flat `qfdSchema` and its generated mirrors get no rule. The rules follow the c1v standard at commit `cfa37cd7`. The check never reads a c1v checkout.
+The standard is the c1v module shape `hoq.v1` (the module shape rule, 2026-11-15). The flat `qfdSchema` and its generated mirrors get no rule. The rules follow the c1v standard at commit `cfa37cd7`. The check never reads a c1v checkout.
 
 The `guide_row` of each rule in a report is the rule ID. The c1v file and line that a rule came from stay in the private files of the maintainer.
 

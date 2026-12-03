@@ -147,7 +147,7 @@
         },
         "generator": {
           "type": "string",
-          "description": "x-ui-surface=page-header — tool that produced this artifact (e.g., \"product-helper@0.1.0\")."
+          "description": "x-ui-surface=page-header — tool that produced this artifact (e.g., \"prd@0.14.1\")."
         },
         "revision": {
           "type": "integer",

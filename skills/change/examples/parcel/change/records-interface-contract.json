@@ -1,0 +1,11 @@
+[
+  {
+    "id": "EFF.interface-contract.CR-1",
+    "action": "add",
+    "kind": "stage_effect",
+    "up": ["EX.07", "EX.08", "NA.08", "NA.09", "IM.EXT-05", "IM.EXT-06", "TB.05"],
+    "body": {
+      "note": "The pickup-point hold request and collection record stay outside the Parcel HTTP API. The related routes table index is internal. The HTTP contract requires no new route or payload schema."
+    }
+  }
+]

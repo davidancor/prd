@@ -18,7 +18,7 @@
     "n2-chart-2026-01-10.json",
     "n2-spec-2026-01-10.json"
    ],
-   "copy_sha256": "8fa035bb13a5daa7c0f0e861c83cf57da0fb80ad45f19fb5659a670a93bcc764"
+   "copy_sha256": "a1804489d009d5d681de7f2c402af4796bdca53acb6b5e701d9115f1dd9e6a0d"
   },
   {
    "stage": "form-function",
@@ -54,7 +54,7 @@
     "requirements-ingest-20260110.json",
     "requirements-needs-goals-20260110.json"
    ],
-   "copy_sha256": "fc3aa77fea1a73b3081f4b6a27850c7ea6cefa5b1b0080cb68bcef62b2f3bfcb"
+   "copy_sha256": "0a3ac508deb7642fdf4c06cb002dcfd75bfb6945ac2492fd21d4fc075d080058"
   },
   {
    "stage": "decision-network",
@@ -66,7 +66,7 @@
     "optimization-patterns-20260110.json",
     "tradespace-20260110.json"
    ],
-   "copy_sha256": "6f879062feaf309b7f9ae7d84e8fb1f074746c0f96dd3997c4ce0f137a3ef975"
+   "copy_sha256": "e14b40598a0fa8e2005a98692356b1e640af7d99779da8b85067f18cbf5c2283"
   }
  ],
  "inputs": {
