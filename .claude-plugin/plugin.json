@@ -1,8 +1,8 @@
 {
   "name": "prd",
   "displayName": "prd",
-  "version": "0.14.1",
-  "description": "26 systems-engineering skills with 21 implemented stage owners, traced change runs and optional diagram connectors. Covers context, use cases, requirements, architecture, interfaces, APIs, interface contracts, coding, testing, acceptance and design review.",
+  "version": "0.15.0",
+  "description": "28 systems-engineering skills with 23 implemented stage owners, traced change runs and optional diagram connectors. Covers context, use cases, requirements, architecture, interfaces, APIs, interface contracts, verification packs, slice plans, coding, testing, acceptance and design review.",
   "author": {
     "name": "David Ancor"
   },

@@ -137,7 +137,10 @@ def main():
         up = by_id[l["from"]]["artifacts"]
         results = []
         for ev in l.get("evidence", []):
-            status, detail = verify_evidence(ev, up)
+            try:
+                status, detail = verify_evidence(ev, up)
+            except ValueError as e:
+                status, detail = "mismatch", f"evidence pointer {ev.get('pointer')!r} in {os.path.basename(ev['artifact'])}: {e}"
             results.append({**ev, "status": status, "detail": detail})
         mism = [r for r in results if r["status"] == "mismatch"]
         if l["class"] == "inferred":
@@ -168,7 +171,11 @@ def main():
     external = []
     for x in spec.get("external", []):
         live = L.sha256_file(x["path"]) if os.path.exists(x["path"]) else None
-        pinned_by = [{**p, "sha256": L.json_pointer(json.load(open(p["artifact"])), p["pointer"])} for p in x["pinned_by"]]
+        try:
+            pinned_by = [{**p, "sha256": L.json_pointer(json.load(open(p["artifact"])), p["pointer"])} for p in x["pinned_by"]]
+        except ValueError as e:
+            errors.append(f"external {x['path']}: {e}")
+            continue
         pins = sorted({p["sha256"] for p in pinned_by})
         external.append({"path": x["path"], "live_sha256": live, "pinned_sha256": pins,
                          "status": "same" if pins == [live] else "differs",

@@ -1,6 +1,6 @@
 [
  {
-  "artifact": "fmea-spec-*.json",
+  "artifact": "fmea-spec*.json",
   "pointer": "/rows",
   "ids": "^FM\\.\\d+$",
   "_new": false,
@@ -89,7 +89,7 @@
   }
  },
  {
-  "artifact": "fmea-spec-*.json",
+  "artifact": "fmea-spec*.json",
   "pointer": "/reviews",
   "ids": "^REV\\.\\d+$",
   "_new": true,

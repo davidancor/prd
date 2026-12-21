@@ -253,8 +253,28 @@
     "id": {"type": "string", "pattern": "^NA\\.\\d+$"},
     "interface": {"type": "string", "pattern": "^(IF|EXT)-\\d+$"},
     "transport": {"type": "string", "minLength": 1},
-    "reason": {"type": "string", "minLength": 1}
+    "reason": {"type": "string", "minLength": 1},
+    "contract": {"$ref": "#/definitions/interface_contract"}
    }
+  },
+  "interface_contract": {
+   "type": "object",
+   "required": ["kind"],
+   "properties": {"kind": {"enum": ["script", "file"]}},
+   "allOf": [
+    {"if": {"properties": {"kind": {"const": "script"}}},
+     "then": {"required": ["command", "arguments", "exit_codes", "output"],
+              "properties": {
+               "command": {"type": "string", "minLength": 1},
+               "arguments": {"type": "array", "items": {"type": "object", "required": ["name", "required"],
+                                                         "properties": {"name": {"type": "string", "minLength": 1}, "required": {"type": "boolean"}}}},
+               "exit_codes": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["code", "meaning"],
+                                                                         "properties": {"code": {"type": "integer"}, "meaning": {"type": "string", "minLength": 1}}}},
+               "output": {"type": "string", "minLength": 1}}}},
+    {"if": {"properties": {"kind": {"const": "file"}}},
+     "then": {"required": ["path", "schema"],
+              "properties": {"path": {"type": "string", "minLength": 1}, "schema": {"type": "string", "minLength": 1}}}}
+   ]
   }
  }
 }

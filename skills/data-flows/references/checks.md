@@ -47,6 +47,8 @@ D11 says nothing when the spec names no `store_process`. The check then passes w
 
 `DF.S1` reports the same errors as the older `S1`, split into `record`, `.baseline` and `.root` rules.
 
+`check --copy ... --drawing <scene.openflow.json>` adds the `stage` rule `DF.DRAW`. It reads the scene that `draw` wrote and fails, with the node label, the arrow id or both node ids, on a process that is not an ellipse, an external that is not a rectangle, a declared store (`drawing.stores` of `--spec`) that is missing or not a cylinder, an external with no arrow, an arrow label over 60 characters, overlapping or out-of-bounds nodes, two arrows whose label boxes overlap (the evidence names both arrow ids), and an ellipse or cylinder whose label is wider than its shape (the evidence names the node label). A label box is estimated from the arrow path in the scene and the label text. Without the flag the rule is absent.
+
 ### G-1 rules
 
 `check --copy` also reports one rule for each row of the data-flows section of the G-1 recon that a check can judge. A rule has the row ID, such as `DF.R21`, and the rule ID as `guide_row`. The c1v line that states the rule stays in private files. The rows with no rule are `DF.R05`, `DF.R13`, `DF.R22` to `DF.R24`, `DF.R31`, `DF.R34` and `DF.R41` to `DF.R46`.

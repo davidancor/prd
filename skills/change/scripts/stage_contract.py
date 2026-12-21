@@ -13,15 +13,21 @@ handler the script gave. Every other command goes to the script's own main, unch
 """
 import argparse
 import decimal
+import fnmatch
 import glob
 import hashlib
 import json
 import os
 import re
 import sys
+import tempfile
 
 REPORT_SCHEMA = "prd.stage-report.v1"
 PROVENANCE = "merge-provenance.json"
+OUT_OF_SCOPE = "out-of-scope.json"
+OUT_OF_SCOPE_SCHEMA = "prd.out-of-scope.v1"
+REPORT_SCHEMA_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references",
+                                  "stage-report.schema.json")
 CLASSES = ("record", "stage")
 DRAWING_NAME = re.compile(r"^[a-z0-9-]+-\d{8}T\d{6}Z\.openflow\.json$")
 PASS, FAIL, BAD_INPUT = 0, 1, 2
@@ -112,12 +118,12 @@ def sha256_bytes(path):
 # The merged copy. A folder from change/merge.py, or one JSON file.
 
 def copy_docs(path):
-    """Map of file name to parsed JSON, for each data file of the copy. The provenance file and drawings are not data."""
+    """Map of file name to parsed JSON, for each data file of the copy. The provenance file, the out-of-scope file and drawings are not data."""
     if os.path.isfile(path):
         names = [path]
     elif os.path.isdir(path):
         names = sorted(p for p in glob.glob(os.path.join(path, "*.json"))
-                       if os.path.basename(p) != PROVENANCE and not p.endswith(".openflow.json"))
+                       if os.path.basename(p) not in (PROVENANCE, OUT_OF_SCOPE) and not p.endswith(".openflow.json"))
     else:
         raise BadInput(f"copy {path} does not exist")
     if not names:
@@ -130,6 +136,18 @@ def copy_docs(path):
         except ValueError as e:
             raise BadInput(f"{p} is not JSON: {e}")
     return docs
+
+
+def read_object(path, what):
+    """The parsed JSON object in a file. Bad input, naming the file, when it cannot be read or is not an object."""
+    try:
+        with open(path) as f:
+            doc = json.load(f)
+    except (OSError, ValueError) as e:
+        raise BadInput(f"{what} {os.path.basename(path)} cannot be read as JSON: {e}")
+    if not isinstance(doc, dict):
+        raise BadInput(f"{what} {os.path.basename(path)} is not a JSON object")
+    return doc
 
 
 def copy_sha256(path):
@@ -146,13 +164,72 @@ def change_records(path):
         return [str(i) for i in json.load(f).get("change_records", [])]
 
 
-def one_doc(docs, pattern):
-    """The copy file whose name matches the glob pattern. Bad input when none or several match."""
-    import fnmatch
-    hits = [n for n in docs if fnmatch.fnmatch(n, pattern)]
+def one_file(docs, pattern):
+    """The name and document of the copy file whose name matches the glob pattern. Bad input when none or several match.
+
+    A pattern such as n2-spec-*.json also picks n2-spec.json, the name a builder writes before a stamp is added.
+    """
+    unstamped = pattern[:-len("-*.json")] + ".json" if pattern.endswith("-*.json") else None
+    hits = [n for n in docs if fnmatch.fnmatch(n, pattern) or n == unstamped]
     if len(hits) != 1:
-        raise BadInput(f"the copy needs one file named {pattern}, found {len(hits)}")
-    return docs[hits[0]]
+        found = f"found {len(hits)}" + (": " + ", ".join(hits) if hits else "")
+        raise BadInput(f"the copy needs one file named {pattern}, {found}")
+    return hits[0], docs[hits[0]]
+
+
+def one_doc(docs, pattern):
+    """The document of the copy file whose name matches the glob pattern."""
+    return one_file(docs, pattern)[1]
+
+
+def uniq(seq):
+    """The items of seq once each, in first-seen order."""
+    seen, out = set(), []
+    for s in seq:
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out
+
+
+def read_json(path, what):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except OSError as e:
+        raise BadInput(f'{what} {path} cannot be read: {e.strerror}')
+    except ValueError as e:
+        raise BadInput(f'{what} {path} is not JSON: {e}')
+
+
+def load_jsonschema():
+    try:
+        import jsonschema
+    except ImportError:
+        raise BadInput("the jsonschema module is missing")
+    except Exception as e:  # the jsonschema of /usr/local/bin/python3 fails with a TypeError when run isolated
+        raise BadInput(f"the jsonschema module did not import: {type(e).__name__}: {e}")
+    return jsonschema
+
+
+def out_of_scope_rules(copy_path):
+    """Map of rule ID to {section, reason, owner} from out-of-scope.json in the copy folder. Empty when the copy has none."""
+    path = os.path.join(copy_path, OUT_OF_SCOPE)
+    if not os.path.isdir(copy_path) or not os.path.exists(path):
+        return {}
+    doc = read_object(path, "out-of-scope file")
+    sections = doc.get("sections")
+    if doc.get("_schema") != OUT_OF_SCOPE_SCHEMA or not isinstance(sections, list):
+        raise BadInput(f"{OUT_OF_SCOPE} needs _schema {OUT_OF_SCOPE_SCHEMA} and a list of sections")
+    out = {}
+    for i, section in enumerate(sections):
+        fields = ("section", "reason", "owner")
+        rules = section.get("rules") if isinstance(section, dict) else None
+        if not isinstance(rules, list) or not all(isinstance(r, str) for r in rules) \
+                or not all(isinstance(section.get(k), str) and section[k] for k in fields):
+            raise BadInput(f"{OUT_OF_SCOPE} sections/{i} needs a section, a reason, an owner and a list of rule IDs")
+        out.update({rule: {k: section[k] for k in fields} for rule in rules})
+    return out
 
 
 # The check report.
@@ -163,6 +240,7 @@ class Report:
         self.script = os.path.abspath(script_path)
         self.copy_path = os.path.abspath(copy_path)
         self.changed = change_records(copy_path)
+        self.out_of_scope = out_of_scope_rules(copy_path)
         self.rules = []
         self.sources = []
 
@@ -202,13 +280,22 @@ class Report:
         self.rule(rule_id, guide_row, "record", [i for i in failing if i in new])
         self.rule(rule_id + ".baseline", guide_row, "stage", [i for i in failing if i not in new])
 
+    def left_out(self, rule):
+        """The rule as the report holds it. A rule of a section the copy records as out of scope is not judged."""
+        scope = self.out_of_scope.get(rule["rule_id"]) or self.out_of_scope.get(rule["rule_id"].removesuffix(".baseline"))
+        if not scope:
+            return rule
+        return {"rule_id": rule["rule_id"], "guide_row": rule["guide_row"], "class": rule["class"],
+                "status": "out_of_scope", "evidence": [], "out_of_scope": scope}
+
     def doc(self):
-        rec = sum(max(1, len(r["evidence"])) for r in self.rules if r["class"] == "record" and r["status"] == "fail")
-        stg = sum(max(1, len(r["evidence"])) for r in self.rules if r["class"] == "stage" and r["status"] == "fail")
+        rules = [self.left_out(r) for r in self.rules]
+        rec = sum(max(1, len(r["evidence"])) for r in rules if r["class"] == "record" and r["status"] == "fail")
+        stg = sum(max(1, len(r["evidence"])) for r in rules if r["class"] == "stage" and r["status"] == "fail")
         return {"_schema": REPORT_SCHEMA, "stage": self.stage, "script": self.script,
                 "check_id": sha256_bytes(self.script),
                 "copy": {"path": self.copy_path, "sha256": copy_sha256(self.copy_path)},
-                "change_records": list(self.changed), "sources": list(self.sources), "rules": list(self.rules),
+                "change_records": list(self.changed), "sources": list(self.sources), "rules": rules,
                 "counts": {"record_failures": rec, "stage_failures": stg},
                 "verdict": "fail" if rec or stg else "pass"}
 
@@ -240,43 +327,59 @@ def no_file_report(stage, script):
 NO_CHECK = ("not-built", "no-file")
 
 
-def report_problems(doc):
-    """Every way a report breaks the schema in ../references/stage-report.schema.json. Needs no jsonschema module."""
+_JSON_TYPES = {"object": dict, "array": list, "string": str, "integer": int}
+
+
+def _schema_problems(value, schema, path):
+    """Problems of one value against the keywords the report schema uses: type, const, enum, pattern, minLength,
+    minimum, required, properties, additionalProperties and items."""
+    here = path or "the report"
+    kind = schema.get("type")
+    if kind and (not isinstance(value, _JSON_TYPES[kind]) or (kind == "integer" and isinstance(value, bool))):
+        return [f"{here} is not a {kind}"]
+    if "const" in schema and value != schema["const"]:
+        return [f"{here} is not {schema['const']!r}"]
+    if "enum" in schema and value not in schema["enum"]:
+        return [f"{here} is {value!r}, not one of {schema['enum']}"]
     out = []
+    if isinstance(value, str):
+        if len(value) < schema.get("minLength", 0):
+            out.append(f"{here} is empty")
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            out.append(f"{here} does not match {schema['pattern']}")
+    if isinstance(value, int) and value < schema.get("minimum", value):
+        out.append(f"{here} is below {schema['minimum']}")
+    if isinstance(value, dict):
+        sub = (path + "/") if path else ""
+        out += [f"{sub}{key} is missing" for key in schema.get("required", []) if key not in value]
+        for key, item in value.items():
+            if key in schema.get("properties", {}):
+                out += _schema_problems(item, schema["properties"][key], sub + key)
+            elif schema.get("additionalProperties") is False:
+                out.append(f"{sub}{key} is not a key the schema lists")
+    if isinstance(value, list) and "items" in schema:
+        for i, item in enumerate(value):
+            out += _schema_problems(item, schema["items"], f"{path}/{i}" if path else str(i))
+    return out
+
+
+def report_problems(doc):
+    """Every way a report breaks ../references/stage-report.schema.json, or repeats a rule ID, or marks a rule wrongly."""
     if not isinstance(doc, dict):
         return ["the report is not an object"]
-    if doc.get("_schema") != REPORT_SCHEMA:
-        out.append(f"_schema is not {REPORT_SCHEMA}")
-    for key, kind in (("stage", str), ("script", str), ("check_id", str), ("copy", dict), ("change_records", list),
-                      ("sources", list), ("rules", list), ("counts", dict), ("verdict", str)):
-        if not isinstance(doc.get(key), kind):
-            out.append(f"{key} is missing or not a {kind.__name__}")
-    if out:
-        return out
+    with open(REPORT_SCHEMA_FILE) as f:
+        out = _schema_problems(doc, json.load(f), "")
     seen = set()
-    for i, r in enumerate(doc["rules"]):
+    for i, r in enumerate(doc["rules"] if isinstance(doc.get("rules"), list) else []):
         if not isinstance(r, dict):
-            out.append(f"rules/{i} is not an object")
             continue
-        for key in ("rule_id", "guide_row"):
-            if not isinstance(r.get(key), str) or not r.get(key):
-                out.append(f"rules/{i}/{key} is missing")
-        if r.get("class") not in CLASSES:
-            out.append(f"rules/{i}/class is {r.get('class')!r}")
-        if r.get("status") not in ("pass", "fail"):
-            out.append(f"rules/{i}/status is {r.get('status')!r}")
-        if not isinstance(r.get("evidence"), list) or not all(isinstance(e, str) for e in r.get("evidence", [])):
-            out.append(f"rules/{i}/evidence is not a list of strings")
         if "not_run" in r and (r["not_run"] is not True or r.get("status") != "fail" or r.get("class") != "stage"):
             out.append(f"rules/{i}/not_run may only be true, on a failing stage rule")
+        if ("out_of_scope" in r) != (r.get("status") == "out_of_scope"):
+            out.append(f"rules/{i}/out_of_scope must be present exactly when the status is out_of_scope")
         if r.get("rule_id") in seen:
             out.append(f"rules/{i}/rule_id {r.get('rule_id')} repeats")
         seen.add(r.get("rule_id"))
-    for key in ("record_failures", "stage_failures"):
-        if not isinstance(doc["counts"].get(key), int) or isinstance(doc["counts"].get(key), bool):
-            out.append(f"counts/{key} is not an integer")
-    if doc["verdict"] not in ("pass", "fail"):
-        out.append(f"verdict is {doc['verdict']!r}")
     return out
 
 
@@ -351,7 +454,7 @@ def canvas_problems(record, cache=None):
     return out
 
 
-def canvas_stage(stage, prefix, argv, id_pattern, legacy_main=None, script=None, more_rules=None):
+def canvas_stage(stage, prefix, argv, id_pattern, other_commands=None, script=None, more_rules=None):
     """The whole script of a canvas stage: apply and check over stage-files.json. Returns the exit code.
 
     more_rules(args, report, files) adds the stage's own rules. files is the stage-files.json document.
@@ -415,7 +518,7 @@ def canvas_stage(stage, prefix, argv, id_pattern, legacy_main=None, script=None,
         print(f"{stage} has only the stage contract commands: apply and check", file=sys.stderr)
         return BAD_INPUT
 
-    return main(stage, argv, legacy_main or no_older_command, apply=apply, check=check, script=script)
+    return main(stage, argv, other_commands or no_older_command, apply=apply, check=check, script=script)
 
 
 # The viewer of the draw command that is running. main sets it, so scene_from_ofk keeps its signature.
@@ -440,7 +543,6 @@ def scene_from_ofk(diagrams, name):
     """
     import shutil
     import subprocess
-    import tempfile
     if not diagrams:
         raise BadInput("nothing to draw")
     adapters = _adapters()
@@ -474,6 +576,12 @@ def scene_from_ofk(diagrams, name):
             if scene is None:
                 scene = {**doc, "name": name, "pages": []}
             for n, page in enumerate(pages, 1):
+                for frame in page["nodes"]:  # the real tool sizes a pinned group by its own estimate, which can run far past its children
+                    kids = [k for k in page["nodes"] if k["parentId"] == frame["id"]]
+                    if frame["parentId"] is None and kids:
+                        right = max(k["transform"]["translation"]["x"] + k["size"]["width"] for k in kids) + 40
+                        bottom = max(k["transform"]["translation"]["y"] + k["size"]["height"] for k in kids) + 40
+                        frame["size"] = {"width": min(frame["size"]["width"], right), "height": min(frame["size"]["height"], bottom)}
                 number = len(scene["pages"]) + 1
                 scene["pages"].append({**page, "id": f"{scene['id']}:page-{number}",
                                        "name": page_name if len(pages) == 1 else f"{page_name} {n}"})
@@ -481,34 +589,100 @@ def scene_from_ofk(diagrams, name):
         scene["_pages"] = [(page_name, adapters.parse_dsl(dsl)) for page_name, dsl in diagrams]
     except Exception:  # openflowkit accepted the DSL, so the drawing stands even if the Python reader does not know a line
         pass
+    else:
+        adapters.place_pinned_groups(scene, scene["_pages"])
     return scene
 
 
 def _write_drawing(out, scene, viewer, command, pages):
     """Writes the scene at out and, for a file viewer, the viewer file with the same stem. Returns the viewer file path or None.
 
-    The viewer text is built before the first write, so a refused viewer leaves no scene that a rerun would refuse to overwrite.
+    Both files are built in a folder beside out and moved to their names after every build step has succeeded. The scene
+    moves last, so a run that stops earlier leaves neither file and a rerun is not refused as an overwrite.
     """
     adapters = _adapters()
     path = out[:-len(".openflow.json")] + adapters.EXTENSIONS[viewer] if pages and viewer in adapters.EXTENSIONS else None
     for target in (out, path):
         if target and os.path.exists(target):
             raise BadInput(f"refusing to overwrite {target}")
-    text = None
-    if path and viewer == "custom":
-        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        adapters.run_custom(command, pages, path)
-    elif path:
-        text = adapters.WRITERS[viewer](pages)
-    write_new(out, json.dumps(scene, indent=1) + "\n")
-    if text is not None:
-        write_new(path, text)
+    folder = os.path.dirname(os.path.abspath(out))
+    os.makedirs(folder, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder, prefix=".draw-") as stage:
+        staged_scene = os.path.join(stage, os.path.basename(out))
+        with open(staged_scene, "x") as f:
+            f.write(json.dumps(scene, indent=1) + "\n")
+        if path:
+            staged_viewer = os.path.join(stage, os.path.basename(path))
+            if viewer == "custom":
+                adapters.run_custom(command, pages, staged_viewer)
+            else:
+                with open(staged_viewer, "x") as f:
+                    f.write(adapters.WRITERS[viewer](pages))
+            os.replace(staged_viewer, path)
+        os.replace(staged_scene, out)
     return path
+
+
+# The result of one check of the older stage reports.
+
+EXIT = {"PASS": 0, "ISSUES": 1, "BLOCKED": 2}
+
+
+def pass_result(detail=""):
+    return {"status": "PASS", "items": [], "detail": detail}
+
+
+def fail_result(items, note=""):
+    return {"status": "FAIL", "items": items, "note": note}
+
+
+def gap_result(reason):
+    return {"status": "GAP", "items": [], "reason": reason}
+
+
+def check_lines(res, check_ids, limit):
+    out = []
+    for cid in check_ids:
+        r = res[cid]
+        if r["status"] == "PASS":
+            out.append(f"{cid} PASS" + (f" {r['detail']}" if r.get("detail") else ""))
+        elif r["status"] == "GAP":
+            out.append(f"{cid} GAP {r['reason']}")
+        else:
+            it = r["items"]
+            more = f" (+{len(it) - limit} more)" if len(it) > limit else ""
+            note = f" [{r['note']}]" if r.get("note") else ""
+            out.append(f"{cid} FAIL {len(it)}: " + "; ".join(it[:limit]) + more + note)
+    return out
+
+
+def checks_json(res, check_ids):
+    checks = {}
+    for cid in check_ids:
+        r = res[cid]
+        checks[cid] = {"status": r["status"], "count": len(r["items"]), "items": r["items"]}
+        for k in ("reason", "detail", "note"):
+            if r.get(k):
+                checks[cid][k] = r[k]
+    return checks
+
+
+# Independent reads.
+
+REVIEW_TESTS = ("one_obligation", "observer_check", "no_promise_away", "faithful")
+
+
+def unread_rows(reviews, row_ids):
+    """The rows that no independent review covers with all four tests. A row that nobody read is a gap."""
+    read = {i for r in (reviews if isinstance(reviews, list) else []) if isinstance(r, dict) and r.get("kind") == "independent"
+            and isinstance(r.get("tests"), list) and all(t in r["tests"] for t in REVIEW_TESTS)
+            for i in (r.get("row_ids") if isinstance(r.get("row_ids"), list) else []) if isinstance(i, str)}
+    return [i for i in row_ids if i not in read]
 
 
 # Command dispatch.
 
-def _upstream(values):
+def upstream_paths(values):
     out = {}
     for v in values:
         stage, sep, path = v.partition("=")
@@ -542,7 +716,7 @@ def is_contract_form(argv):
     return bool(argv) and (argv[0] in ("apply", "draw") or (argv[0] == "check" and "--copy" in argv))
 
 
-def main(stage, argv, legacy_main, apply=None, check=None, draw=None, check_flags=(), draw_flags=(), script=None):
+def main(stage, argv, other_commands, apply=None, check=None, draw=None, check_flags=(), draw_flags=(), script=None):
     """Run one stage script command and return its exit code.
 
     apply(records, args) returns a list of problems. An empty list lets the delta file be written.
@@ -552,9 +726,9 @@ def main(stage, argv, legacy_main, apply=None, check=None, draw=None, check_flag
     """
     argv = list(argv)
     if not is_contract_form(argv):
-        return legacy_main(argv)
+        return other_commands(argv)
     command = argv[0]
-    script = script or sys.modules[legacy_main.__module__].__file__
+    script = script or sys.modules[other_commands.__module__].__file__
     prog = os.path.basename(script)
     handler = {"apply": apply, "check": check, "draw": draw}[command]
     extra = {"apply": (), "check": check_flags, "draw": draw_flags}[command]
@@ -567,7 +741,7 @@ def main(stage, argv, legacy_main, apply=None, check=None, draw=None, check_flag
             raise BadInput(f"{prog} {command} is not built")
         if command == "apply":
             return _apply(stage, args, handler)
-        args.upstream = _upstream(args.upstream)
+        args.upstream = upstream_paths(args.upstream)
         args.docs = copy_docs(args.copy)
         if command == "check":
             report = Report(stage, script, args.copy)
@@ -578,8 +752,10 @@ def main(stage, argv, legacy_main, apply=None, check=None, draw=None, check_flag
                 raise BadInput("the report breaks its schema: " + "; ".join(problems))
             write_new(args.report, json.dumps(doc, indent=1) + "\n")
             c = doc["counts"]
+            left_out = sum(r["status"] == "out_of_scope" for r in doc["rules"])
             print(f"{doc['verdict'].upper()} {stage}: {len(doc['rules'])} rules, "
-                  f"record failures {c['record_failures']}, stage failures {c['stage_failures']}. {args.report}")
+                  f"record failures {c['record_failures']}, stage failures {c['stage_failures']}, "
+                  f"out of scope {left_out}. {args.report}")
             return FAIL if doc["verdict"] == "fail" else PASS
         if not DRAWING_NAME.match(os.path.basename(args.out)):
             raise BadInput(f"--out must be named <stage>-<YYYYMMDDTHHMMSSZ>.openflow.json, got {os.path.basename(args.out)}")

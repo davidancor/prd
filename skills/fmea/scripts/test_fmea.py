@@ -25,6 +25,10 @@ def run(*args):
     return result.returncode, json.loads(result.stdout)
 
 
+def run_raw(*args):
+    return subprocess.run([sys.executable, SCRIPT, *map(str, args)], capture_output=True, text=True)
+
+
 def fill(spec):
     """Give every empty row distinct text and scores, the way an analyst would."""
     for n, row in enumerate(spec['rows']):
@@ -179,6 +183,8 @@ class Parcel(unittest.TestCase):
     def test_triage_moves_code_causes_to_a_checklist_and_keeps_coverage(self):
         code, report = run('triage', '--spec', self.reviewed(), '--words', 'get rid of the ones where the source is bad code', '--date', '2026-01-12', '--out', self.dir / 'triaged.json')
         self.assertEqual((code, report['moved_to_build_checklist'], set(report['kept_on_fmea'])), (0, 4, {'Man', 'Machine', 'Material', 'Environment'}))
+        with open(self.dir / 'RULINGS.md', 'a') as rulings:
+            rulings.write('| D-3 | Build checklist | RULED | 2026-01-12: "get rid of the ones where the source is bad code" |\n')
         code, built = run('build', '--spec', self.dir / 'triaged.json', '--out', self.dir / 'out-triaged')
         self.assertEqual((code, built['counts']['active'], built['counts']['build_checklist'], built['counts']['uncovered']), (0, 16, 4, 0), built)
         self.assertEqual(len(json.loads((self.dir / 'out-triaged' / 'fmea-early-v1.json').read_text())['failure_modes']), 16)
@@ -239,6 +245,143 @@ class Parcel(unittest.TestCase):
         run('build', '--spec', spec_path, '--out', self.dir / 'out')
         code, report = run('build', '--spec', spec_path, '--out', self.dir / 'out')
         self.assertEqual((code, report['verdict']), (2, 'BLOCKED'))
+
+    def spec_without_rulings(self):
+        code, _ = run('init', *self.inputs, '--out', self.dir / 'spec-no-rulings.json')
+        self.assertEqual(code, 0)
+        return fill(json.loads((self.dir / 'spec-no-rulings.json').read_text()))
+
+    def test_add_credits_no_row_to_a_new_cell_that_reuses_the_id_of_a_removed_pair(self):
+        code, report = run('add', '--spec', self.reviewed(), '--n2', self.dir / 'n2-chart-v1-reused-cell-id.json', '--out', self.dir / 'spec-reused.json')
+        self.assertEqual(code, 0, report)
+        added = {(s['ref'], s['exchange']) for s in report['empty_rows_added_for_uncovered_targets']}
+        self.assertIn(('IF-04', 'delivery failed, re-route'), added)
+        _, failing, _ = self.failing(self.dir / 'spec-reused.json')
+        self.assertIn('K3', failing)
+
+    def test_check_reports_a_register_row_without_severity_in_the_schema_check_and_does_not_crash(self):
+        run('build', '--spec', self.reviewed(), '--out', self.dir / 'out')
+        register = json.loads((self.dir / 'out' / 'fmea-early-v1.json').read_text())
+        del register['failure_modes'][0]['severity']
+        (self.dir / 'register-no-severity.json').write_text(json.dumps(register))
+        result = run_raw('check', '--spec', self.dir / 'out' / 'fmea-spec.json', '--register', self.dir / 'register-no-severity.json')
+        self.assertNotIn('Traceback', result.stderr)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('S1', {c['id'] for c in json.loads(result.stdout)['not_passing']})
+
+    def test_check_fails_a_row_rated_true_for_severity(self):
+        self.spec['rows'][0]['severity'] = True
+        code, failing, _ = self.failing(self.reviewed())
+        self.assertEqual(code, 1)
+        self.assertIn('K5', failing)
+
+    def test_a_row_rated_zero_does_not_cover_its_target(self):
+        self.spec['rows'][0]['severity'] = 0
+        _, failing, report = self.failing(self.reviewed())
+        self.assertIn('K3', failing)
+        self.assertEqual(report['counts']['uncovered'], 1)
+
+    def test_build_reports_a_row_rated_zero_and_does_not_crash_on_its_missing_band(self):
+        self.spec['rows'][0]['severity'] = 0
+        result = run_raw('build', '--spec', self.reviewed(), '--out', self.dir / 'out')
+        self.assertNotIn('Traceback', result.stderr)
+        self.assertIn(result.returncode, (1, 2))
+        self.assertIn(json.loads(result.stdout)['verdict'], ('ISSUES', 'BLOCKED'))
+
+    def test_triage_moves_every_row_the_product_alone_can_prevent_whatever_its_cause_source(self):
+        by_source = lambda source: [r for r in self.spec['rows'] if r['cause_source'] == source]
+        man, machine = by_source('Man'), by_source('Machine')
+        man[0]['controllability'], machine[0]['controllability'] = 'preventable', 'preventable'
+        man[1]['controllability'], machine[1]['controllability'] = 'operator_owned', 'recoverable'
+        code, _ = run('triage', '--spec', self.reviewed(), '--words', 'put the failures we can prevent in a build check box', '--date', '2026-12-04', '--out', self.dir / 'triaged.json')
+        self.assertEqual(code, 0)
+        moved = {r['id'] for r in json.loads((self.dir / 'triaged.json').read_text())['rows'] if r.get('status') == 'checklist'}
+        self.assertEqual(moved, {r['id'] for r in by_source('Method')} | {man[0]['id'], machine[0]['id']})
+
+    def test_check_fails_a_row_whose_controllability_is_not_a_known_disposition(self):
+        self.spec['rows'][0]['controllability'] = 'avoidable'
+        _, failing, _ = self.failing(self.reviewed())
+        self.assertIn('K15', failing)
+
+    def test_a_target_with_no_credible_failure_that_quotes_the_baseline_reaches_pass_and_is_listed_for_the_owner(self):
+        sentence = 'Label printing, address check and signature capture are built and tested.'
+        self.assertIn(sentence, self.spec['baseline'])
+        self.spec['rows'] = [r for r in self.spec['rows'] if r['target']['ref'] != 'CL-1']
+        self.spec['no_credible_failure'] = [{'kind': 'loop', 'ref': 'CL-1', 'exchange': None, 'baseline_sentence': sentence}]
+        code, failing, report = self.failing(self.reviewed())
+        self.assertEqual((code, failing), (0, set()))
+        self.assertEqual([(e['kind'], e['ref'], e['baseline_sentence']) for e in report['no_credible_failure']], [('loop', 'CL-1', sentence)])
+
+    def test_a_no_credible_failure_target_whose_sentence_is_not_in_the_baseline_stays_uncovered_and_says_why(self):
+        self.spec['rows'] = [r for r in self.spec['rows'] if r['target']['ref'] != 'CL-1']
+        self.spec['no_credible_failure'] = [{'kind': 'loop', 'ref': 'CL-1', 'exchange': None, 'baseline_sentence': 'The sun does not blow up.'}]
+        _, failing, report = self.failing(self.reviewed())
+        self.assertIn('K3', failing)
+        problems = ' '.join(p for c in report['not_passing'] if c['id'] == 'K3' for p in c['problems'])
+        self.assertIn('baseline', problems)
+
+    def test_check_flags_likelihoods_built_from_four_assumed_shares_on_one_band(self):
+        for n, row in enumerate(self.spec['rows']):
+            severity = 1 + n % 4
+            row.update({'severity': severity, 'likelihood': 2, 'detectability': 2 + (n // 4) % 3, 'adjusted_severity': severity, 'adjusted_likelihood': 1,
+                        'likelihood_basis': f'I assume {[1, 2, 5, 10][n % 4]}% of parcels reach step {n} in a day, so L2 holds.'})
+        _, failing, _ = self.failing(self.reviewed())
+        self.assertIn('K9', failing)
+
+    def test_check_flags_one_adjusted_basis_sentence_copied_onto_every_row(self):
+        for row in self.spec['rows']:
+            row['adjusted_basis'] = 'The corrective action lowers the share of runs that fail here.'
+        _, failing, _ = self.failing(self.reviewed())
+        self.assertIn('K9', failing)
+
+    def test_review_with_rulings_lets_an_owner_ruling_pass_on_a_spec_started_without_them(self):
+        words = 'this is unlikely in a pilot. max we need is the driver app showing the number'
+        spec = self.spec_without_rulings()
+        row = spec['rows'][2]
+        review = self.save({'kind': 'owner', 'reviewer': 'owner', 'date': '2026-01-12', 'changes': [{'id': row['id'], 'words': words, 'set': {'likelihood_basis': 'L3 by the owner review, with the app showing the number first.'}}]}, 'owner.json')
+        result = run_raw('review', '--spec', self.reviewed(spec), '--review', review, '--rulings', self.dir / 'RULINGS.md', '--out', self.dir / 'owned.json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(self.dir / 'RULINGS.md', 'a') as rulings:
+            rulings.write(f'| D-2 | Notice risk | RULED | 2026-01-12: "{words}" |\n')
+        _, failing, _ = self.failing(self.dir / 'owned.json')
+        self.assertNotIn('K10', failing)
+
+    def test_the_k10_message_for_a_spec_without_a_rulings_file_names_the_review_flag(self):
+        spec = self.spec_without_rulings()
+        spec['rows'][2]['owner_review'] = {'date': '2026-01-12', 'words': 'this is unlikely in a pilot', 'ruling_ref': None}
+        _, _, report = self.failing(self.reviewed(spec))
+        problems = ' '.join(p for c in report['not_passing'] if c['id'] == 'K10' for p in c['problems'])
+        self.assertIn('--rulings', problems)
+
+    def test_review_that_lowers_a_likelihood_lowers_the_adjusted_likelihood_with_it(self):
+        row = self.spec['rows'][2]
+        self.assertEqual((row['likelihood'], row['adjusted_likelihood']), (3, 2))
+        review = self.save({'kind': 'independent', 'reviewer': 'fresh reader', 'date': '2026-01-12', 'row_ids': [r['id'] for r in self.spec['rows']],
+                            'changes': [{'id': row['id'], 'note': 'Runs once a quarter at most.', 'set': {'likelihood': 1, 'likelihood_basis': 'L1 because the step runs once a quarter at most.'}}]}, 'lower.json')
+        code, _ = run('review', '--spec', self.reviewed(), '--review', review, '--out', self.dir / 'lowered.json')
+        self.assertEqual(code, 0)
+        _, failing, _ = self.failing(self.dir / 'lowered.json')
+        self.assertNotIn('K14', failing)
+
+    def test_triage_records_the_owner_words_on_each_moved_row_so_k10_compares_them_with_the_rulings_file(self):
+        words = 'get rid of the ones where the source is bad code'
+        run('triage', '--spec', self.reviewed(), '--words', words, '--date', '2026-01-12', '--out', self.dir / 'triaged.json')
+        _, failing, _ = self.failing(self.dir / 'triaged.json')
+        self.assertIn('K10', failing)
+        with open(self.dir / 'RULINGS.md', 'a') as rulings:
+            rulings.write(f'| D-3 | Build checklist | RULED | 2026-01-12: "{words}" |\n')
+        _, failing, _ = self.failing(self.dir / 'triaged.json')
+        self.assertNotIn('K10', failing)
+
+    def test_a_build_that_crashes_after_its_first_file_leaves_no_folder_and_a_retry_succeeds(self):
+        import fmea
+        spec_path = self.reviewed()
+        with mock.patch.object(fmea, 'render_page', side_effect=RuntimeError('page failed')), self.assertRaises(RuntimeError):
+            fmea.cmd_build(argparse.Namespace(spec=spec_path, out=self.dir / 'out'))
+        self.assertFalse((self.dir / 'out').exists())
+        self.assertEqual([p.name for p in self.dir.iterdir() if p.name.startswith('.')], [])
+        code, report = run('build', '--spec', spec_path, '--out', self.dir / 'out')
+        self.assertEqual((code, report['verdict']), (0, 'PASS'), report)
 
 
 if __name__ == '__main__':

@@ -11,7 +11,8 @@
     "gates": {"type": "array", "items": {"$ref": "#/definitions/gate"}},
     "levels": {"type": "array", "items": {"$ref": "#/definitions/level"}},
     "flows": {"type": "array", "items": {"$ref": "#/definitions/flow"}},
-    "dispositions": {"type": "array", "items": {"$ref": "#/definitions/disposition"}}
+    "dispositions": {"type": "array", "items": {"$ref": "#/definitions/disposition"}},
+    "placements": {"type": "array", "items": {"$ref": "#/definitions/placement"}}
   },
   "definitions": {
     "text": {"type": "string", "pattern": "\\S"},
@@ -43,7 +44,7 @@
             "id": {"$ref": "#/definitions/text"},
             "pointer": {"type": "string", "pattern": "^/"},
             "key": {"$ref": "#/definitions/text"},
-            "basis": {"const": "Estimate"}
+            "basis": {"enum": ["Estimate", "Measured"], "description": "Estimate has no number. Measured has a number that rule TS.R2 compares with the measured times of the levels of the gate."}
           }
         },
         "cites": {"$ref": "#/definitions/cites"},
@@ -58,6 +59,18 @@
         "name": {"$ref": "#/definitions/text"},
         "command": {"$ref": "#/definitions/text"},
         "needs_stack": {"type": "boolean"},
+        "measured": {
+          "description": "One measured run of the command of the level.",
+          "type": "object",
+          "required": ["value", "unit", "command", "date", "machine"],
+          "properties": {
+            "value": {"type": "number"},
+            "unit": {"enum": ["ms", "s", "min"]},
+            "command": {"$ref": "#/definitions/text"},
+            "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+            "machine": {"$ref": "#/definitions/text"}
+          }
+        },
         "cites": {"$ref": "#/definitions/cites"}
       }
     },
@@ -68,7 +81,19 @@
         "id": {"type": "string", "pattern": "^TF-\\d+$"},
         "command": {"type": "string"},
         "expect": {"type": "string", "description": "The one printed result of the command."},
+        "level": {"$ref": "#/definitions/level_id", "description": "The level that runs the flow."},
         "cites": {"$ref": "#/definitions/cites"}
+      }
+    },
+    "placement": {
+      "description": "A build control test placed in a level and in the gate that runs the level.",
+      "type": "object",
+      "required": ["id", "test", "level", "gate"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^TP-\\d+$"},
+        "test": {"$ref": "#/definitions/text"},
+        "level": {"$ref": "#/definitions/level_id"},
+        "gate": {"type": "string", "pattern": "^TG-\\d+$"}
       }
     },
     "disposition": {

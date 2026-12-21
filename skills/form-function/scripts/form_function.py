@@ -350,15 +350,6 @@ def is_num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
 
 
-def uniq(seq):
-    seen, out = set(), []
-    for s in seq:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
-
-
 def clip(text, n=160):
     text = str(text)
     return text if len(text) <= n else text[:n - 1] + "..."
@@ -369,7 +360,17 @@ def clip(text, n=160):
 #   ("list", s, min) ("map", s) ("obj", {required}, {optional}) ("oneof", s1, s2)
 def sp(v, s, w=""):
     """Why a value does not fit a shape, as a list of messages."""
-    here = w or "(value)"
+    kind = s if isinstance(s, str) else s[0]
+    if kind in ("list", "map", "obj"):
+        return sp_container(v, s, w)
+    if kind == "nullable":
+        return [] if v is None else sp(v, s[1], w)
+    if kind == "oneof":
+        return [] if any(not sp(v, x, w) for x in s[1:]) else [f"{w or '(value)'} fits none of the allowed shapes"]
+    return sp_scalar(v, s, w or "(value)")
+
+
+def sp_scalar(v, s, here):
     if s == "any":
         return []
     if s == "str":
@@ -393,10 +394,12 @@ def sp(v, s, w=""):
         return [] if is_num(v) and s[1] <= v <= s[2] else [f"{here} is not a number from {s[1]} to {s[2]}"]
     if kind == "irange":
         return [] if is_int(v) and s[1] <= v <= s[2] else [f"{here} is not an integer from {s[1]} to {s[2]}"]
-    if kind == "nullable":
-        return [] if v is None else sp(v, s[1], w)
-    if kind == "oneof":
-        return [] if any(not sp(v, x, w) for x in s[1:]) else [f"{here} fits none of the allowed shapes"]
+    raise ValueError(f"unknown shape {s!r}")
+
+
+def sp_container(v, s, w):
+    here = w or "(value)"
+    kind = s[0]
     if kind == "list":
         if not isinstance(v, list):
             return [f"{here} is not a list"]
@@ -404,27 +407,22 @@ def sp(v, s, w=""):
         for i, x in enumerate(v):
             out += sp(x, s[1], f"{w}/{i}")
         return out
+    if not isinstance(v, dict):
+        return [f"{here} is not an object"]
+    out = []
     if kind == "map":
-        if not isinstance(v, dict):
-            return [f"{here} is not an object"]
-        out = []
         for k, x in v.items():
             out += sp(x, s[1], f"{w}/{k}")
         return out
-    if kind == "obj":
-        if not isinstance(v, dict):
-            return [f"{here} is not an object"]
-        out = []
-        for k, sub in s[1].items():
-            if k not in v:
-                out.append(f"{w}/{k} is missing")
-            else:
-                out += sp(v[k], sub, f"{w}/{k}")
-        for k, sub in (s[2] if len(s) > 2 else {}).items():
-            if k in v:
-                out += sp(v[k], sub, f"{w}/{k}")
-        return out
-    raise ValueError(f"unknown shape {s!r}")
+    for k, sub in s[1].items():
+        if k not in v:
+            out.append(f"{w}/{k} is missing")
+        else:
+            out += sp(v[k], sub, f"{w}/{k}")
+    for k, sub in (s[2] if len(s) > 2 else {}).items():
+        if k in v:
+            out += sp(v[k], sub, f"{w}/{k}")
+    return out
 
 
 def shape_enum(*vals):
@@ -900,7 +898,7 @@ elem("FF.R037", "M", [(P3 + "/cells", obj({"relation": shape_enum(*RELATIONS)}))
 @custom("FF.R038")
 def r038(c):
     cells = lists(c.M, P3 + "/cells")
-    fns = uniq([f.get("id") for f in lists(c.M, P2 + "/functions")] + [x.get("function_id") for x in cells])
+    fns = SC.uniq([f.get("id") for f in lists(c.M, P2 + "/functions")] + [x.get("function_id") for x in cells])
     out = []
     for fid in fns:
         n = sum(1 for x in cells if x.get("function_id") == fid and x.get("relation") == "primary")
@@ -2040,16 +2038,6 @@ def a2(c):
 EXTRA = {"FF.A1": "record", "FF.A2": "record"}
 
 
-def load_jsonschema():
-    try:
-        import jsonschema
-    except ImportError:
-        raise SC.BadInput("the jsonschema module is missing")
-    except Exception as e:  # under `python3 -I` the jsonschema of /usr/local/bin/python3 fails with a TypeError
-        raise SC.BadInput(f"the jsonschema module did not import: {type(e).__name__}: {e}")
-    return jsonschema
-
-
 def read_schema():
     try:
         return json.loads(SCHEMA_FILE.read_text())
@@ -2077,8 +2065,8 @@ def schema_rules(report, ctx, jsonschema):
             root.append(clip(f"{pointer(e)}: {e.message}", 200))
         else:
             ids.append(owner)
-    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", uniq(ids))
-    report.rule(f"{PREFIX}.S1.root", f"{PREFIX}.S1.root", "stage", uniq(root))
+    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", SC.uniq(ids))
+    report.rule(f"{PREFIX}.S1.root", f"{PREFIX}.S1.root", "stage", SC.uniq(root))
     for name in ENGINE_SOURCES:
         report.source("skills/form-function/references/engines/" + name, C1V_COMMIT, SC.sha256_bytes(ENGINE_DIR / name))
 
@@ -2102,13 +2090,13 @@ def run_rule(report, ctx, rid, cls, fn):
     pairs = [(x, "") if isinstance(x, str) else (str(x[0]), str(x[1])) for x in items]
     DETAIL[rid] = pairs
     if cls == "record":
-        report.per_record(rid, rid, uniq(i for i, _ in pairs))
+        report.per_record(rid, rid, SC.uniq(i for i, _ in pairs))
     else:
-        report.rule(rid, rid, "stage", uniq(f"{i}: {w}" if w else i for i, w in pairs))
+        report.rule(rid, rid, "stage", SC.uniq(f"{i}: {w}" if w else i for i, w in pairs))
 
 
 def contract_check(args, report):
-    jsonschema = load_jsonschema()
+    jsonschema = SC.load_jsonschema()
     ctx = Ctx(args)
     DETAIL.clear()
     for rid in ("FF.A1", "FF.A2"):
@@ -2125,16 +2113,19 @@ ALLOCATION_BODY = obj({"functions": lst(FN_SHAPE, 1)},
                       {"primary_form": ("nullable", FORM_SHAPE), "candidate_forms": lst(FORM_SHAPE), "participating_forms": lst(FORM_SHAPE)})
 
 
-# Record kinds that land in the map: the item schema of the pinned map schema that the body must fit, the ID the body gives, and the element
-# the body makes. An inventory function record is INV.F.<n>, because the bare ID F.<n> is the ffbd stage's record. Its element keeps the ID F.<n>.
-MAP_RECORDS = (
-    (re.compile(r"^INV\.F\.\d+(\.\d+)*$"), "phase_2_function_inventory", "functions", lambda r, b: r, lambda r, b: {**b, "id": r[len("INV."):]}),
-    (re.compile(r"^SCORE\.F\."), "phase_4_concept_quality_scoring", "scored_cells",
-     lambda r, b: f"SCORE.{b.get('function_id')}.{b.get('form_id')}", lambda r, b: b),
-    (re.compile(r"^OP\.F\."), "phase_5_operand_process_catalog", "entries",
-     lambda r, b: f"OP.{b.get('function_id')}.{b.get('operand')}.{b.get('process')}", lambda r, b: b),
-    (re.compile(r"^ALT\.F\."), "phase_6_concept_alternatives", "decompositions", lambda r, b: f"ALT.{b.get('function_id')}", lambda r, b: b),
-)
+class Items:
+    """The pinned map schema as apply reads it: the item schema of a list, and the problems of a body against one."""
+
+    def __init__(self):
+        self.jsonschema = SC.load_jsonschema()
+        self.props = read_schema()["properties"]
+
+    def of(self, phase, key):
+        node = self.props[phase]["properties"][key] if phase else self.props[key]
+        return SC.zod_view(node["items"])
+
+    def problems(self, item, rid, body):
+        return item_problems(self.jsonschema, item, rid, body)
 
 
 def item_problems(jsonschema, item, rid, body):
@@ -2142,59 +2133,99 @@ def item_problems(jsonschema, item, rid, body):
             for e in schema_errors(jsonschema, item, body)]
 
 
-def apply(records, args):
-    jsonschema = load_jsonschema()
-    out = SC.record_shape_problems(records, RECORD_ID)
-    props = read_schema()["properties"]
+def shape_problems(rid, body, shape):
+    return [f"{rid}: {p}" for p in sp(body, shape)]
 
-    def item(phase, key):
-        return SC.zod_view(props[phase]["properties"][key]["items"])
-    form_item, cell_item = item("phase_1_form_inventory", "forms"), item("phase_3_concept_mapping_matrix", "cells")
+
+def form_problems(rid, body, items):
+    out = [f"{rid}: id: the body holds {body['id']}"] if body.get("id", rid) != rid else []
+    return out + items.problems(items.of("phase_1_form_inventory", "forms"), rid, {**body, "id": rid})
+
+
+def cell_problems(rid, body, items):
+    out = [f"{rid}: the ID is not MAP.<function_id>.<form_id> of the body"] if rid != f"MAP.{body.get('function_id')}.{body.get('form_id')}" else []
+    return out + items.problems(items.of("phase_3_concept_mapping_matrix", "cells"), rid, body)
+
+
+def allocation_problems(rid, body, items):
+    problems = sp(body, ALLOCATION_BODY)
+    if not body.get("primary_form") and not body.get("candidate_forms"):
+        problems.append("no primary_form and no candidate_forms: an unresolved allocation names its candidates")
+    return [f"{rid}: {p}" for p in problems]
+
+
+def path_problems(rid, body, items):
+    out = shape_problems(rid, body, obj({"function": FN_SHAPE, "form": FORM_SHAPE}, {"relationship": "str", "rationale": "str"}))
+    if rid != f"CPATH.{body.get('function')}.{body.get('form')}":
+        out.append(f"{rid}: the ID is not CPATH.{body.get('function')}.{body.get('form')}, the ID the body gives")
+    return out
+
+
+def basis_problems(rid, body, items):
+    out = []
+    if rid != f"CELL.{body.get('function_id')}.{body.get('form_id')}":
+        out.append(f"{rid}: the ID is not CELL.{body.get('function_id')}.{body.get('form_id')}, the ID the body gives")
+    out += items.problems(items.of("phase_3_concept_mapping_matrix", "cells"), rid, body)
+    return out + shape_problems(rid, body, obj({"basis": ("minlen", 1)}))
+
+
+def part_problems(rid, body, items):
+    out = shape_problems(rid, body, obj({"form": FORM_SHAPE, "part": ("minlen", 1)},
+                                        {"class": "str", "source": "str", "quote": "str", "quote_in_register": "bool"}))
+    if not rid.startswith(f"PART.{body.get('form')}."):
+        out.append(f"{rid}: the ID does not start with PART.{body.get('form')}.")
+    return out
+
+
+def audit_problems(rid, body, items):
+    out = [f"{rid}: decision_id: the body holds {body['decision_id']}"] if body.get("decision_id", rid) != rid else []
+    return out + items.problems(items.of(None, "decision_audit"), rid, {**body, "decision_id": rid})
+
+
+def phase_record(phase, key, build, element):
+    """The validator of a record that lands in a list of a phase: the ID the body gives, then the item schema of the list."""
+    def problems(rid, body, items):
+        want = build(rid, body)
+        out = [f"{rid}: the ID is not {want}, the ID the body gives"] if rid != want else []
+        return out + items.problems(items.of(phase, key), rid, element(rid, body))
+    return problems
+
+
+# Each record kind of the map: the ID it matches and the validator that owns its ID and its body. An inventory function record is INV.F.<n>,
+# because the bare ID F.<n> is the ffbd stage's record. Its element keeps the ID F.<n>.
+MAP_RECORDS = (
+    (FORM_ID, form_problems),
+    (CELL_RECORD, cell_problems),
+    (re.compile(r"^ALC\."), allocation_problems),
+    (re.compile(r"^CPATH\."), path_problems),
+    (re.compile(r"^CELL\."), basis_problems),
+    (re.compile(r"^PART\."), part_problems),
+    (re.compile(r"^M5-D"), audit_problems),
+    (re.compile(r"^INV\.F\.\d+(\.\d+)*$"),
+     phase_record("phase_2_function_inventory", "functions", lambda r, b: r, lambda r, b: {**b, "id": r[len("INV."):]})),
+    (re.compile(r"^SCORE\.F\."),
+     phase_record("phase_4_concept_quality_scoring", "scored_cells", lambda r, b: f"SCORE.{b.get('function_id')}.{b.get('form_id')}", lambda r, b: b)),
+    (re.compile(r"^OP\.F\."),
+     phase_record("phase_5_operand_process_catalog", "entries",
+                  lambda r, b: f"OP.{b.get('function_id')}.{b.get('operand')}.{b.get('process')}", lambda r, b: b)),
+    (re.compile(r"^ALT\.F\."),
+     phase_record("phase_6_concept_alternatives", "decompositions", lambda r, b: f"ALT.{b.get('function_id')}", lambda r, b: b)),
+)
+
+
+def apply(records, args):
+    items = Items()
+    out = SC.record_shape_problems(records, RECORD_ID)
     for r in records:
         if not (isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("body"), dict)):
             continue
-        rid, body, act = r["id"], r["body"], r.get("action", "add")
-        if act == "retire" or r.get("kind") == "stage_effect":
+        rid, body = r["id"], r["body"]
+        if r.get("action", "add") == "retire" or r.get("kind") == "stage_effect":
             continue
-        if FORM_ID.match(rid):
-            if body.get("id", rid) != rid:
-                out.append(f"{rid}: id: the body holds {body['id']}")
-            out += item_problems(jsonschema, form_item, rid, {**body, "id": rid})
-        elif CELL_RECORD.match(rid):
-            if rid != f"MAP.{body.get('function_id')}.{body.get('form_id')}":
-                out.append(f"{rid}: the ID is not MAP.<function_id>.<form_id> of the body")
-            out += item_problems(jsonschema, cell_item, rid, body)
-        elif rid.startswith("ALC."):
-            problems = sp(body, ALLOCATION_BODY)
-            if not body.get("primary_form") and not body.get("candidate_forms"):
-                problems.append("no primary_form and no candidate_forms: an unresolved allocation names its candidates")
-            out += [f"{rid}: {p}" for p in problems]
-        elif rid.startswith("CPATH."):
-            out += [f"{rid}: {p}" for p in sp(body, obj({"function": FN_SHAPE, "form": FORM_SHAPE}, {"relationship": "str", "rationale": "str"}))]
-            if rid != f"CPATH.{body.get('function')}.{body.get('form')}":
-                out.append(f"{rid}: the ID is not CPATH.{body.get('function')}.{body.get('form')}, the ID the body gives")
-        elif rid.startswith("CELL."):
-            if rid != f"CELL.{body.get('function_id')}.{body.get('form_id')}":
-                out.append(f"{rid}: the ID is not CELL.{body.get('function_id')}.{body.get('form_id')}, the ID the body gives")
-            out += item_problems(jsonschema, cell_item, rid, body)
-            out += [f"{rid}: {p}" for p in sp(body, obj({"basis": ("minlen", 1)}))]
-        elif rid.startswith("PART."):
-            out += [f"{rid}: {p}" for p in sp(body, obj({"form": FORM_SHAPE, "part": ("minlen", 1)},
-                                                      {"class": "str", "source": "str", "quote": "str", "quote_in_register": "bool"}))]
-            if not rid.startswith(f"PART.{body.get('form')}."):
-                out.append(f"{rid}: the ID does not start with PART.{body.get('form')}.")
-        elif rid.startswith("M5-D"):
-            if body.get("decision_id", rid) != rid:
-                out.append(f"{rid}: decision_id: the body holds {body['decision_id']}")
-            out += item_problems(jsonschema, SC.zod_view(props["decision_audit"]["items"]), rid, {**body, "decision_id": rid})
-        else:
-            for pattern, phase, key, build, element in MAP_RECORDS:
-                if pattern.match(rid):
-                    want = build(rid, body)
-                    if rid != want:
-                        out.append(f"{rid}: the ID is not {want}, the ID the body gives")
-                    out += item_problems(jsonschema, item(phase, key), rid, element(rid, body))
-                    break
+        for pattern, problems in MAP_RECORDS:
+            if pattern.match(rid):
+                out += problems(rid, body, items)
+                break
     return out
 
 

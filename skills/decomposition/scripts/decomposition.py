@@ -51,15 +51,6 @@ def load(path):
     return json.loads(pathlib.Path(path).read_text())
 
 
-def uniq(seq):
-    seen, out = set(), []
-    for s in seq:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
-
-
 def flow_info(e):
     n = e.get("notes")
     if isinstance(n, str):
@@ -146,25 +137,16 @@ def analyze(entries, X):
 
 # ---------------------------------------------------------------- checks
 
-def PASS(detail=""):
-    return {"status": "PASS", "items": [], "detail": detail}
-
-
-def FAIL(items, note=""):
-    return {"status": "FAIL", "items": items, "note": note}
-
-
-def GAP(reason):
-    return {"status": "GAP", "items": [], "reason": reason}
+PASS, FAIL, GAP = SC.pass_result, SC.fail_result, SC.gap_result
 
 
 def verdict_of(items, note="", ids=None):
     """ids are the record IDs the failing items name, for the contract form. The older output never prints them."""
     if not items:
         return PASS()
-    res = FAIL(uniq(items), note)
+    res = FAIL(SC.uniq(items), note)
     if ids is not None:
-        res["ids"] = uniq(str(i) for i in ids)
+        res["ids"] = SC.uniq(str(i) for i in ids)
     return res
 
 
@@ -463,18 +445,24 @@ def p14(m):
     return PASS(st)
 
 
-def s1(d_path):
-    """S1: the plane file against the pinned schema copy, in the view of DEC.S1. Without jsonschema it is a GAP."""
+def plane_schema_problems(doc):
+    """The problems of a plane document against the pinned schema copy, in the view of DEC.S1. Raises BadInput when it cannot judge."""
     try:
         jsonschema = load_jsonschema()
         schema = SC.zod_view(json.loads(SCHEMA_FILE.read_text()))
-    except (SC.BadInput, OSError, ValueError) as e:
+    except (OSError, ValueError) as e:
+        raise SC.BadInput(str(e))
+    return [("/" + "/".join(str(w) for w in e.absolute_path) if e.absolute_path else "(root)") + ": " + e.message[:300]
+            for e in schema_errors(jsonschema, schema, doc)]
+
+
+def s1(d_path):
+    """S1: the plane file against the pinned schema copy, in the view of DEC.S1. Without jsonschema it is a GAP."""
+    try:
+        problems = plane_schema_problems(load(d_path))
+    except SC.BadInput as e:
         return GAP(str(e))
-    errors = schema_errors(jsonschema, schema, load(d_path))
-    if not errors:
-        return PASS(f"matches {SCHEMA_FILE.name}")
-    return FAIL([("/" + "/".join(str(w) for w in e.absolute_path) if e.absolute_path else "(root)") + ": " + e.message[:300]
-                 for e in errors])
+    return FAIL(problems) if problems else PASS(f"matches {SCHEMA_FILE.name}")
 
 
 def run_rules(D, X, F, d_path):
@@ -510,22 +498,9 @@ def guarded(fn, m):
 
 # ---------------------------------------------------------------- report
 
-EXIT = {"PASS": 0, "ISSUES": 1, "BLOCKED": 2}
-
 
 def report_lines(res, counts, verdict, limit=20):
-    out = []
-    for cid in CHECK_IDS:
-        r = res[cid]
-        if r["status"] == "PASS":
-            out.append(f"{cid} PASS" + (f" {r['detail']}" if r.get("detail") else ""))
-        elif r["status"] == "GAP":
-            out.append(f"{cid} GAP {r['reason']}")
-        else:
-            it = r["items"]
-            more = f" (+{len(it) - limit} more)" if len(it) > limit else ""
-            note = f" [{r['note']}]" if r.get("note") else ""
-            out.append(f"{cid} FAIL {len(it)}: " + "; ".join(it[:limit]) + more + note)
+    out = SC.check_lines(res, CHECK_IDS, limit)
     c = counts
     out.append(f"COUNTS groups {c['groups']}, functions {c['functions']}, flows {c['flows']} ({c['assigned']} assigned), "
                f"interfaces {c['interfaces'] if c['interfaces'] is not None else 'not computed'}")
@@ -534,21 +509,14 @@ def report_lines(res, counts, verdict, limit=20):
 
 
 def report_json(res, counts, verdict):
-    checks = {}
-    for cid in CHECK_IDS:
-        r = res[cid]
-        checks[cid] = {"status": r["status"], "count": len(r["items"]), "items": r["items"]}
-        for k in ("reason", "detail", "note"):
-            if r.get(k):
-                checks[cid][k] = r[k]
-    return {"checks": checks, "counts": counts, "verdict": verdict}
+    return {"checks": SC.checks_json(res, CHECK_IDS), "counts": counts, "verdict": verdict}
 
 
 def finish(res, counts, verdict, report_path):
     print("\n".join(report_lines(res, counts, verdict)))
     if report_path:
         pathlib.Path(report_path).write_text(json.dumps(report_json(res, counts, verdict), indent=2) + "\n")
-    return EXIT[verdict]
+    return SC.EXIT[verdict]
 
 
 # ---------------------------------------------------------------- build
@@ -688,20 +656,11 @@ def fmt_ids(ids):
     return ", ".join(sorted(ids, key=natkey))
 
 
-def write_page(spec, D, X, a, res, counts, verdict, flows, flows_name, out_dir, built):
+def cut_diagram(X, a):
+    """The Mermaid drawing of the cut and the sentence that says how to read it, as lines of Markdown."""
+    groups, path, lb = X["groups"], X["path_order"], X["loop_back"]
     L = []
     A = L.append
-    groups, fns = X["groups"], X["functions"]
-    path, lb = X["path_order"], X["loop_back"]
-    cm = D["complexity_measures"]
-    gname = {g["id"]: g["name"] for g in groups}
-    A(f"# Decomposition plane for {X['system_name']}\n")
-    A(f"Date: {X['date']}. Status: {D['_phase_status'].replace('_', ' ')}. Built {built} by `scripts/decomposition.py build` "
-      f"from `{flows_name}` ({counts['flows']} flows). Data files: `{OUT_D}` and `{OUT_X}`.\n")
-    A(cut_status_line(X) + "\n")
-    A("## The cut\n")
-    A(f"Plane: `{X['plane']}`, number {PLANES13.index(X['plane']) + 1} of the 13.\n")
-    A(D["plane_rationale"] + "\n")
     mm = ["flowchart LR"]
     decl = {g["id"]: f'{g["id"]}["{g["id"]} {g["name"]}"]' for g in groups}
     if path:
@@ -719,6 +678,24 @@ def write_page(spec, D, X, a, res, counts, verdict, flows, flows_name, out_dir, 
     zero = [f"{x} to {y}" for x, y in zip(path, path[1:]) if mat.get((x, y), 0) == 0]
     A("Solid arrows show the order of the path. Dashed arrows show a group off the path that shares a record or flow with a path group. "
       + (f"Steps with no interface in the flow file: {', '.join(zero)}.\n" if zero else "Every step has at least one interface to the next step.\n"))
+    return L
+
+
+def write_page(spec, D, X, a, res, counts, verdict, flows, flows_name, out_dir, built):
+    L = []
+    A = L.append
+    groups, fns = X["groups"], X["functions"]
+    cm = D["complexity_measures"]
+    gname = {g["id"]: g["name"] for g in groups}
+    A(f"# Decomposition plane for {X['system_name']}\n")
+    A(f"Date: {X['date']}. Status: {D['_phase_status'].replace('_', ' ')}. Built {built} by `scripts/decomposition.py build` "
+      f"from `{flows_name}` ({counts['flows']} flows). Data files: `{OUT_D}` and `{OUT_X}`.\n")
+    A(cut_status_line(X) + "\n")
+    A("## The cut\n")
+    A(f"Plane: `{X['plane']}`, number {PLANES13.index(X['plane']) + 1} of the 13.\n")
+    A(D["plane_rationale"] + "\n")
+    L += cut_diagram(X, a)
+    mat = collections.Counter((x, y) for x, y, _ in a["iface"])
     A("## Level 1 groups\n")
     A("| Group | Functions | Flows | Function pairs linked inside | Internal coupling | Interfaces to other groups | External coupling |")
     A("|---|---|---|---|---|---|---|")
@@ -853,6 +830,13 @@ def cmd_build(args):
         print("spec errors:\n  " + "\n  ".join(errs), file=sys.stderr)
         return 3
     D, X, a = make_artifacts(spec, flows)
+    try:
+        problems = plane_schema_problems(D)
+    except SC.BadInput:
+        problems = []
+    if problems:
+        print("the plane would break the pinned schema, nothing was written:\n  " + "\n  ".join(problems), file=sys.stderr)
+        return 3
     res, counts, verdict, m = run_checks(D, X, flows, None)
     if verdict == "BLOCKED":
         print("BLOCKED before writing. Nothing was written.")
@@ -1218,9 +1202,9 @@ def g1_rules(report, g):
             report.not_run(rid, rid, rule_class, f"{rid} could not read the copy: {type(e).__name__} {e}")
             continue
         if rule_class == "record":
-            report.per_record(rid, rid, uniq(items))
+            report.per_record(rid, rid, SC.uniq(items))
         else:
-            report.rule(rid, rid, "stage", uniq(items))
+            report.rule(rid, rid, "stage", SC.uniq(items))
 
 
 def contract_check(args, report):
@@ -1260,7 +1244,7 @@ def contract_check(args, report):
             by_cluster.append(cid)
         else:
             at_root.append(("/" + "/".join(str(w) for w in where) if where else "(root)") + ": " + e.message[:300])
-    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", uniq(by_cluster))
+    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", SC.uniq(by_cluster))
     report.rule(f"{PREFIX}.S1.root", f"{PREFIX}.S1.root", "stage", at_root)
     g1_rules(report, G1(jsonschema, D, X, m))
 

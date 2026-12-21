@@ -428,5 +428,62 @@
       "relationship": "collaborator",
       "rationale": "The parcel database holds the record this function reads or writes."
     }
+  ],
+  "internal_interfaces": [
+    {
+      "id": "IF-01",
+      "form_pairs": [
+        [
+          "FR.01",
+          "FR.03"
+        ]
+      ]
+    },
+    {
+      "id": "IF-02",
+      "form_pairs": [
+        [
+          "FR.03",
+          "FR.01"
+        ]
+      ]
+    },
+    {
+      "id": "IF-03",
+      "form_pairs": [
+        [
+          "FR.03",
+          "FR.04"
+        ]
+      ]
+    },
+    {
+      "id": "IF-04",
+      "form_pairs": [
+        [
+          "FR.04",
+          "FR.03"
+        ]
+      ]
+    },
+    {
+      "id": "IF-05",
+      "form_pairs": [
+        [
+          "FR.04",
+          "FR.05"
+        ]
+      ]
+    }
+  ],
+  "external_exchanges": [
+    {
+      "id": "EXT-05",
+      "form_pairs": []
+    },
+    {
+      "id": "EXT-06",
+      "form_pairs": []
+    }
   ]
 }

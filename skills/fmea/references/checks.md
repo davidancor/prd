@@ -15,19 +15,19 @@ Fix the rows or the inputs. Never weaken a check or delete a target to reach `PA
 | S1 | The register matches the pinned `fmea-early.v1` schema. No validator installed reports `GAP`. | The register feeds requirements synthesis in that shape. |
 | K1 | Inputs match the hashes pinned at `init` or `add`. | A register built on an older N² pointed 41 of 41 interface rows at the wrong cell. |
 | K2 | Every target and exchange resolves in the pinned N² and FFBD. | A row cited an exchange its cell did not carry. |
-| K3 | Every leaf function, cell exchange, external exchange and loop has a rated active row. | Two cells and four control labels had no row and nobody saw it. |
+| K3 | Every leaf function, cell exchange, external exchange and loop has a rated active row, a build checklist item, or a `no_credible_failure` entry whose sentence is part of the baseline. | Two cells and four control labels had no row and nobody saw it. |
 | K4 | No target is parked in `gaps`. Reports `GAP`. | A parked target stays visible until it has a row. |
 | K5 | Severity is 1 to 4, likelihood 1 to 5, detectability 1 to 5 on every active row. | |
 | K6 | The five text fields are filled, each score has a basis of six words or more, and detection by an outside report scores 4 or 5. | A row scored D3 while its own effect said the client would be the first to notice. |
 | K7 | The baseline is stated. | Likelihood was rated for a worst case, not for the product as it ships. |
 | K8 | No two rows on one target share a cause. | A new row repeated three existing ones. |
-| K9 | No block scoring: under half the rows share one S, L, D set, and no likelihood basis repeats more than twice. | Six new rows all came out at RPN 6. |
+| K9 | No block scoring: under half the rows share one S, L, D set, no likelihood basis repeats more than twice, most rows do not rest one likelihood on four or fewer assumed shares, and no adjusted basis sits on every row. | Six new rows all came out at RPN 6. |
 | K10 | Owner words on a row are verbatim and also in the rulings file. | His ruling is the authority for the changed score. |
 | K11 | An independent reader has judged every active row. Reports `GAP`. | A fresh reader found faults in five of six rows their author had passed. |
 | K12 | RPN is severity times likelihood and the band follows the scales file. | |
 | K13 | With `check --register`: the register holds exactly the rated active rows of the spec. | |
 | K14 | Every rated active row has a corrective action, the risk after it, and its effort. The adjusted severity and likelihood stay at or under the current ones, and `adjusted_basis` has six words or more. | The FMEA sheet reads these columns. A corrective action cannot raise the risk. |
-| K15 | Every active row names its cause source: `Man`, `Machine`, `Method`, `Material` or `Environment`. | A register whose causes are all `Method` shows the walk of the five sources was skipped. |
+| K15 | Every active row names its cause source: `Man`, `Machine`, `Method`, `Material` or `Environment`. A `controllability`, when set, is `preventable`, `recoverable` or `operator_owned`. | A register whose causes are all `Method` shows the walk of the five sources was skipped. |
 | K16 | Every build checklist item has a corrective action and a detection method. | The action says what the code must do and the method is its test. |
 
 K6 reads the detection method and the detectability basis for these words: customer report, client report, complain, dispute, client asks, customer asks, sender asks, recipient asks, external party, incident. Any of them with a detectability under 4 fails.

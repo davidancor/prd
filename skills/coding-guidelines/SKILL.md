@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Coding guidelines

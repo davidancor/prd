@@ -26,7 +26,10 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "change" / "scripts"))
+sys.path.insert(0, str(HERE))
 import stage_contract as SC  # noqa: E402
+import diagram_geometry as GEOMETRY  # noqa: E402
+import level0_geometry as LEVEL0  # noqa: E402
 SCHEMA = "module-1.phase-2-5-data-flows.v1"
 CHECK_IDS = [f"D{i}" for i in range(1, 15)] + ["S1"]
 BLOCKING = ["D1", "D2", "D3", "D4", "D5"]
@@ -120,16 +123,7 @@ def subject(e, pos):
 
 # ---------------------------------------------------------------- checks
 
-def PASS(detail=""):
-    return {"status": "PASS", "items": [], "detail": detail}
-
-
-def FAIL(items, note=""):
-    return {"status": "FAIL", "items": items, "note": note}
-
-
-def GAP(reason):
-    return {"status": "GAP", "items": [], "reason": reason}
+PASS, FAIL, GAP = SC.pass_result, SC.fail_result, SC.gap_result
 
 
 class Item(str):
@@ -461,18 +455,7 @@ def run_checks(m, flows_path):
 
 
 def report_lines(res, counts, verdict, limit=20):
-    out = []
-    for cid in CHECK_IDS:
-        r = res[cid]
-        if r["status"] == "PASS":
-            out.append(f"{cid} PASS" + (f" {r['detail']}" if r.get("detail") else ""))
-        elif r["status"] == "GAP":
-            out.append(f"{cid} GAP {r['reason']}")
-        else:
-            it = r["items"]
-            more = f" (+{len(it) - limit} more)" if len(it) > limit else ""
-            note = f" [{r['note']}]" if r.get("note") else ""
-            out.append(f"{cid} FAIL {len(it)}: " + "; ".join(it[:limit]) + more + note)
+    out = SC.check_lines(res, CHECK_IDS, limit)
     c = counts
     cl = ", ".join(f"{k} {v}" for k, v in c["classes"].items())
     out.append(f"COUNTS flows {c['flows']}, processes {c['processes']}, externals {c['externals']}, "
@@ -482,24 +465,15 @@ def report_lines(res, counts, verdict, limit=20):
 
 
 def report_json(res, counts, verdict):
-    checks = {}
-    for cid in CHECK_IDS:
-        r = res[cid]
-        checks[cid] = {"status": r["status"], "count": len(r["items"]), "items": r["items"]}
-        for k in ("reason", "detail", "note"):
-            if r.get(k):
-                checks[cid][k] = r[k]
-    return {"checks": checks, "counts": counts, "verdict": verdict}
+    return {"checks": SC.checks_json(res, CHECK_IDS), "counts": counts, "verdict": verdict}
 
-
-EXIT = {"PASS": 0, "ISSUES": 1, "BLOCKED": 2}
 
 
 def finish(res, counts, verdict, report_path):
     print("\n".join(report_lines(res, counts, verdict)))
     if report_path:
         pathlib.Path(report_path).write_text(json.dumps(report_json(res, counts, verdict), indent=2) + "\n")
-    return EXIT[verdict]
+    return SC.EXIT[verdict]
 
 
 # ---------------------------------------------------------------- build
@@ -591,7 +565,7 @@ def make_doc(spec, out_dir):
     up = spec["upstream"]
     return {
         "_schema": SCHEMA,
-        "_output_path": spec.get("output_path", str(out_dir / "data-flows-v1.json")),
+        "_output_path": spec.get("output_path", CANON_OUTPUT),
         "_upstream_refs": {"scope_tree": up.get("scope_tree", ""), "context_diagram": up.get("context_diagram", "")},
         "produced_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "produced_by": spec["produced_by"],
@@ -606,36 +580,47 @@ def make_doc(spec, out_dir):
     }
 
 
+PER_COLUMN, PER_COLUMN_EXTERNAL = 5, 8
+LABEL_LIMIT = 60
+
+
+def de_label(ids):
+    """The DE ids of one arrow, with each run of three or more consecutive numbers written as first-last."""
+    out, run = [], []
+    for i in sorted(ids, key=natkey):
+        if run and int(i) == int(run[-1]) + 1:
+            run.append(i)
+            continue
+        out += [f"{run[0]}-{run[-1]}"] if len(run) > 2 else run
+        run = [i]
+    out += [f"{run[0]}-{run[-1]}"] if len(run) > 2 else run
+    return "DE " + ", ".join(out)
+
+
 def level0(doc, spec):
-    """Level 0 DFD as OpenFlow DSL. One edge per source and sink pair, labelled with its DE ids."""
+    """Level 0 DFD as OpenFlow DSL, one edge per source and sink pair, labelled with its DE ids. Returns (DSL, edge count, plan).
+
+    Every node is pinned at the top level, because the viewer places a frame its own way and enlarges it. The people stand
+    at x 0, the processes and stores in bands right of them, and the outside systems right of the last band. The plan is the
+    path and label position of each edge, which `draw` writes into the scene.
+    """
     dr = spec.get("drawing", {})
     P, X = doc["processes"], doc["externals"]
     pgroup = {p["id"]: p.get("group") for p in spec["processes"]}
-    people = [x["id"] for x in spec["externals"] if x.get("kind") == "person"]
-    gnames = uniq(g for g in pgroup.values() if g)
     stores = dr.get("stores", [])
     node = lambda k: nid(k) if (k in P or k in X) else k
-    L = ["%% ofk 1", "flowchart right", f"title: {dr.get('title', 'Data flow diagram, level 0 (' + doc['system_name'] + ')')}",
-         "appearance: paper", "icons: off", ""]
-    if people:
-        L.append('group people = "PEOPLE" [outline] {')
-        L += [f'  {nid(k)} = "{k} {X[k]}" [rect]' for k in people]
-        L.append("}")
-    L.append('group platform = "THE PLATFORM" [outline] {')
-    L += [f'  {nid(k)} = "{k} {P[k]}" [ellipse, blue]' for k in P if not pgroup[k]]
-    for g in gnames:
-        L.append(f'  group {nid(g)} = "{g.upper()}" [outline] {{')
-        L += [f'    {nid(k)} = "{k} {P[k]}" [ellipse, blue]' for k in P if pgroup[k] == g]
-        L.append("  }")
-    if stores:
-        L.append('  group stores = "DATA STORES" [outline] {')
-        L += [f'    {s["id"]} = "{s["name"]}" [cylinder, gray]' for s in stores]
-        L.append("  }")
-    L.append("}")
-    L.append('group systems = "OUTSIDE SYSTEMS" [outline] {')
-    L += [f'  {nid(k)} = "{k} {v}" [rect]' for k, v in X.items() if k not in people]
-    L.append("}")
-    L.append("")
+    title = lambda t: f"title_{nid(t)}"
+    people = [x["id"] for x in spec["externals"] if x.get("kind") == "person"]
+    bands = [("PEOPLE", "rect", [nid(k) for k in people], PER_COLUMN_EXTERNAL)]
+    bands += [("THE PLATFORM", "ellipse", [nid(k) for k in P if not pgroup[k]], PER_COLUMN)]
+    bands += [(g.upper(), "ellipse", [nid(k) for k in P if pgroup[k] == g], PER_COLUMN) for g in uniq(g for g in pgroup.values() if g)]
+    bands += [("DATA STORES", "cylinder", [s["id"] for s in stores], PER_COLUMN)]
+    bands += [("OUTSIDE SYSTEMS", "rect", [nid(k) for k in X if k not in people], PER_COLUMN_EXTERNAL)]
+    heads = {title(t): t for t, _, ids, _ in bands if ids}
+    bands = [(title(t), shape, ids, per_column) for t, shape, ids, per_column in bands if ids]
+    labels = {**{nid(k): f"{k} {X[k]}" for k in X}, **{nid(k): f"{k} {P[k]}" for k in P}, **{s["id"]: s["name"] for s in stores}, **heads}
+
+    arrows = []
     pairs = collections.OrderedDict()
     for e in doc["entries"]:
         pairs.setdefault((e["source"], e["sink"]), []).append(e["id"].replace("DE.", ""))
@@ -644,17 +629,30 @@ def level0(doc, spec):
         if (pgroup.get(s_), t) in fans:
             fans[(pgroup[s_], t)][1].extend(ids)
             continue
-        L.append(f'{nid(s_)} -> {nid(t)} : "DE {", ".join(ids)}"')
+        arrows.append((nid(s_), nid(t), de_label(ids), "->"))
     for (g, t), (f, ids) in fans.items():
-        if not ids:
-            continue
-        ids = sorted(ids, key=natkey)
-        L.append(f'{nid(g)} -> {nid(t)} : "DE {ids[0]} to {ids[-1]}, {f["label"]}"')
+        if ids:
+            ids = sorted(ids, key=natkey)
+            arrows.append((title(g.upper()), nid(t), f"DE {ids[0]} to {ids[-1]}, {f['label']}", "->"))
     for ed in dr.get("store_edges", []):
-        arrow = "<->" if ed.get("dir") == "both" else "->"
-        L.append(f'{node(ed["from"])} {arrow} {node(ed["to"])} : "{ed["label"]}"')
-    edges = sum(1 for l in L if " -> " in l or " <-> " in l)
-    return "\n".join(L) + "\n", edges
+        arrows.append((node(ed["from"]), node(ed["to"]), ed["label"], "<->" if ed.get("dir") == "both" else "->"))
+    drawing = LEVEL0.plan(bands, labels, [a[:3] for a in arrows])
+    box = drawing["boxes"]
+    pin = lambda k: "pin: %d,%d, width: %d, height: %d" % tuple(box[k])
+
+    L = ["%% ofk 1", "flowchart right", f"title: {dr.get('title', 'Data flow diagram, level 0 (' + doc['system_name'] + ')')}",
+         "appearance: paper", "icons: off", ""]
+    L += [f'{nid(k)} = "{k} {X[k]}" [rect, {pin(nid(k))}]' for k in X]
+    L += [f'{nid(k)} = "{k} {P[k]}" [ellipse, blue, {pin(nid(k))}]' for k in P]
+    L += [f'{s["id"]} = "{s["name"]}" [cylinder, gray, {pin(s["id"])}]' for s in stores]
+    L += [f'{k} = "{t}" [rect, outline, {pin(k)}]' for k, t in heads.items() ]
+    L.append("")
+    seen = collections.Counter()
+    for (s_, t, label, op), route in zip(arrows, drawing["routes"]):
+        seen[(s_, t)] += 1
+        route["connector"] = f"edge:{s_}->{t}:{seen[(s_, t)]}"
+        L.append(f'{s_} {op} {t} : "{label}" [from: {route["sides"][0]}, to: {route["sides"][1]}]')
+    return "\n".join(L) + "\n", len(arrows), drawing
 
 
 def write_page(doc, spec, res, counts, verdict, out_dir, built, spec_name):
@@ -693,7 +691,7 @@ def cmd_build(args):
         print("spec errors:\n  " + "\n  ".join(errs), file=sys.stderr)
         return 3
     doc = make_doc(spec, out_dir)
-    dsl, edges = level0(doc, spec)
+    dsl, edges, _ = level0(doc, spec)
     out_dir.mkdir(parents=True, exist_ok=True)
     flows_path = out_dir / "data-flows-v1.json"
     flows_path.write_text(json.dumps(doc, indent=2) + "\n")
@@ -790,13 +788,19 @@ def add_rule(report, cid, res):
         report.rule(rid + ".root", rid + ".root", "stage", whole)
 
 
-def schema_rules(report, doc, jsonschema):
+def schema_errors(doc, jsonschema):
+    """Every place the copy breaks the pinned schema, in the view that ignores unknown keys. DF.S1 and DF.R36 both read this list."""
+    schema, _ = pinned_schema()
+    return sorted(jsonschema.Draft7Validator(schema).iter_errors(doc), key=lambda e: [str(p) for p in e.absolute_path])
+
+
+def schema_rules(report, doc, errors):
     """DF.S1: the copy against the pinned schema. Errors inside one entry name its record. The rest are DF.S1.root."""
-    schema, sha = pinned_schema()
+    _, sha = pinned_schema()
     report.source(SCHEMA_SOURCE, C1V_COMMIT, sha)
     entries = doc.get("entries")
     records, whole = [], []
-    for e in sorted(jsonschema.Draft7Validator(schema).iter_errors(doc), key=lambda e: [str(p) for p in e.absolute_path]):
+    for e in errors:
         path = list(e.absolute_path)
         if len(path) >= 2 and path[0] == "entries" and isinstance(entries, list) and isinstance(path[1], int):
             records.append(subject(entries[path[1]], path[1]))
@@ -896,8 +900,8 @@ def decision_class(key, value):
 class G1:
     """What the G-1 rules read: the flows file, and the runtime envelope when the copy holds one."""
 
-    def __init__(self, docs, doc, jsonschema):
-        self.doc, self.jsonschema = doc, jsonschema
+    def __init__(self, docs, doc, jsonschema, errors=None):
+        self.doc, self.jsonschema, self.errors = doc, jsonschema, errors
         self.raw = doc.get("entries") if isinstance(doc.get("entries"), list) else []
         self.entries = [(pos, e) for pos, e in enumerate(self.raw) if isinstance(e, dict)]
         hits = sorted(n for n, d in docs.items() if isinstance(d, dict) and d.get("_schema") == ENVELOPE_SCHEMA)
@@ -957,24 +961,24 @@ def payload_rule(ok):
     return lambda c: c.subjects(lambda e: ok(payload_of(e)), [(p, e) for p, e in c.entries if payload_of(e) is not None])
 
 
-def r02(c):
+def output_path_is_canonical(c):
     v = c.doc.get("_output_path")
     return [] if isinstance(v, str) and (v == CANON_OUTPUT or v.endswith("/" + CANON_OUTPUT)) else ["/_output_path"]
 
 
-def r03(c):
+def upstream_refs_are_artifact_paths(c):
     refs = c.doc.get("_upstream_refs")
     if not isinstance(refs, dict):
         return ["/_upstream_refs"]
     return [f"/_upstream_refs/{k}" for k in REF_KEYS if not (isinstance(refs.get(k), str) and ARTIFACT_PATH.fullmatch(refs[k]))]
 
 
-def r08(c):
+def coverage_notes_are_text(c):
     notes = c.doc.get("coverage_notes", [])
     return [] if isinstance(notes, list) and all(isinstance(n, str) for n in notes) else ["/coverage_notes"]
 
 
-def r09(c):
+def entry_ids_follow_list_order(c):
     """The id pattern of the schema, and the list order of its 'DE.NN list, ordered' line."""
     out, last = [], -1
     for pos, e in enumerate(c.raw):
@@ -991,7 +995,7 @@ def r09(c):
     return out
 
 
-def r14(c):
+def payload_name_has_one_shape(c):
     """A payload type name is a string, and one name stands for one shape."""
     shapes = collections.defaultdict(set)
     for pos, e in c.entries:
@@ -1014,7 +1018,7 @@ def good_field(f):
         and (("optional" not in f) or isinstance(f["optional"], bool))
 
 
-def r15(c):
+def payload_fields_are_shaped(c):
     return c.subjects(lambda e: (lambda fl: fl is not None and all(good_field(f) for f in fl))(field_list(payload_of(e))),
                       [(p, e) for p, e in c.entries if payload_of(e) is not None])
 
@@ -1023,18 +1027,17 @@ def good_type(t):
     return t in FIELD_TYPES or bool(re.fullmatch(r"ref<.+>", t))
 
 
-def r16(c):
+def field_types_are_known(c):
     def ok(ps):
         fl = field_list(ps) or []
         return all(good_type(f["type"]) for f in fl if isinstance(f, dict) and isinstance(f.get("type"), str))
     return payload_rule(ok)(c)
 
 
-def schema_pointers(doc, jsonschema):
-    """Every place the file breaks the pinned schema, as a JSON pointer. It is the same view as DF.S1, which ignores unknown keys."""
-    schema, _ = pinned_schema()
+def schema_pointers(errors):
+    """Every place the file breaks the pinned schema, as a JSON pointer, from the same errors as DF.S1."""
     out = []
-    for e in jsonschema.Draft7Validator(schema).iter_errors(doc):
+    for e in errors:
         path = [str(p) for p in e.absolute_path]
         if e.validator == "required" and isinstance(e.instance, dict):
             out += ["/" + "/".join(path + [k]) for k in e.validator_value if k not in e.instance]
@@ -1043,7 +1046,7 @@ def schema_pointers(doc, jsonschema):
     return sorted(set(out))
 
 
-def r37(c):
+def agent_inputs_are_recorded(c):
     """The five inputs the agent takes, as the file records them: its name, producer, output path and the two upstream refs."""
     d, out = c.doc, []
     out += [f"/{k}" for k in ("system_name", "produced_by", "_output_path") if not is_str(d.get(k))]
@@ -1073,11 +1076,11 @@ def class_rule(cls):
     return rule
 
 
-def r30(c):
+def decision_values_use_a_class_prefix(c):
     return [k for k, v in classified(c) if not (isinstance(value_of(v), str) and any(value_of(v).startswith(p) for p in CLASS_PREFIX.values()))]
 
 
-def r32(c):
+def low_confidence_is_user_decided(c):
     judged = [(k, v) for k, v in c.decisions() if isinstance(v, dict) and is_number(v.get("confidence"))]
     if not judged:
         raise NotRun("no decision of the classification map carries a numeric confidence")
@@ -1089,7 +1092,7 @@ def is_system_key(key):
     return bool(m) and m.group(1) in SYSTEM_TOKENS
 
 
-def r33(c):
+def system_decisions_exist(c):
     """The auth and telemetry decisions always exist. The payment one exists when a decision of another entity has a payment value."""
     got = c.decisions()
     need = ["system_auth_flow", "system_telemetry_flow"]
@@ -1099,26 +1102,26 @@ def r33(c):
     return [f"data_flows[{t}].classification" for t in need if f"data_flows[{t}].classification" not in keys]
 
 
-def r35(c):
+def decision_keys_name_an_entity(c):
     tokens = [(k, TARGET_FIELD.match(k).group(1)) for k, _ in c.decisions() if TARGET_FIELD.match(k)]
     if not tokens:
         raise NotRun("no key of the classification map has the form data_flows[<id>].classification, so no decision names an entity id")
     return [k for k, t in tokens if not ENTITY_ID.match(t)]
 
 
-def r38(c):
+def envelope_keys_match_target_field(c):
     fc = c.envelope_map()
     return ["/payload/flow_classifications"] if fc is None else sorted(k for k in fc if not TARGET_FIELD.match(k))
 
 
-def r39(c):
+def decisions_hold_classification_keys(c):
     got = c.decisions()
     if not got:
         raise NotRun("the classification map holds no decision")
     return [k for k, v in got if not (isinstance(v, dict) and all(f in v for f in CLASSIFICATION_KEYS))]
 
 
-def r40(c):
+def envelope_holds_a_classified_value(c):
     fc = c.envelope_map()
     return [] if fc and any(value_of(v) is not None for v in fc.values()) else ["/payload/flow_classifications"]
 
@@ -1127,19 +1130,19 @@ def g1_rules():
     """(id, class, evaluator) for every G-1 rule. The guide_row of a rule is its ID."""
     return [
         ("DF.R01", "stage", root_rule(lambda d: d.get("_schema") == SCHEMA, "/_schema")),
-        ("DF.R02", "stage", r02),
-        ("DF.R03", "stage", r03),
+        ("DF.R02", "stage", output_path_is_canonical),
+        ("DF.R03", "stage", upstream_refs_are_artifact_paths),
         ("DF.R04", "stage", root_rule(lambda d: iso_timestamp(d.get("produced_at")), "/produced_at")),
         ("DF.R06", "stage", root_rule(lambda d: isinstance(d.get("system_name"), str), "/system_name")),
         ("DF.R07", "stage", root_rule(lambda d: isinstance(d.get("entries"), list) and bool(d["entries"]), "/entries")),
-        ("DF.R08", "stage", r08),
-        ("DF.R09", "record", r09),
+        ("DF.R08", "stage", coverage_notes_are_text),
+        ("DF.R09", "record", entry_ids_follow_list_order),
         ("DF.R10", "record", entry_rule(lambda e: is_str(e.get("name")))),
         ("DF.R11", "record", entry_rule(lambda e: is_str(e.get("description")) and not re.search(r"[\r\n]", e["description"]))),
         ("DF.R12", "record", entry_rule(lambda e: isinstance(e.get("source"), str) and isinstance(e.get("sink"), str))),
-        ("DF.R14", "record", r14),
-        ("DF.R15", "record", r15),
-        ("DF.R16", "record", r16),
+        ("DF.R14", "record", payload_name_has_one_shape),
+        ("DF.R15", "record", payload_fields_are_shaped),
+        ("DF.R16", "record", field_types_are_known),
         ("DF.R17", "record", payload_rule(lambda ps: "format_hint" not in ps or isinstance(ps["format_hint"], str))),
         ("DF.R18", "record", enum_rule("criticality", CRITICALITY)),
         ("DF.R19", "record", entry_rule(lambda e: all(isinstance(e.get(k), bool) for k in ("encryption_at_rest_required", "encryption_in_transit_required")))),
@@ -1150,21 +1153,21 @@ def g1_rules():
         ("DF.R27", "record", class_rule("telemetry")),
         ("DF.R28", "record", class_rule("content")),
         ("DF.R29", "record", class_rule("standard")),
-        ("DF.R30", "record", r30),
-        ("DF.R32", "record", r32),
-        ("DF.R33", "stage", r33),
-        ("DF.R35", "record", r35),
-        ("DF.R36", "stage", lambda c: schema_pointers(c.doc, c.jsonschema)),
-        ("DF.R37", "stage", r37),
-        ("DF.R38", "stage", r38),
-        ("DF.R39", "record", r39),
-        ("DF.R40", "stage", r40),
+        ("DF.R30", "record", decision_values_use_a_class_prefix),
+        ("DF.R32", "record", low_confidence_is_user_decided),
+        ("DF.R33", "stage", system_decisions_exist),
+        ("DF.R35", "record", decision_keys_name_an_entity),
+        ("DF.R36", "stage", lambda c: schema_pointers(c.errors)),
+        ("DF.R37", "stage", agent_inputs_are_recorded),
+        ("DF.R38", "stage", envelope_keys_match_target_field),
+        ("DF.R39", "record", decisions_hold_classification_keys),
+        ("DF.R40", "stage", envelope_holds_a_classified_value),
     ]
 
 
-def g1_check(report, docs, doc, jsonschema):
+def g1_check(report, docs, doc, jsonschema, errors):
     """Report every G-1 rule. A rule that cannot read the copy, or has nothing to judge, is not_run and never a pass."""
-    c = G1(docs, doc, jsonschema)
+    c = G1(docs, doc, jsonschema, errors)
     for name in ENGINE_FILES:
         report.source("skills/data-flows/references/" + name, C1V_COMMIT, pinned_engine(name)[1])
     for rid, cls, fn in g1_rules():
@@ -1189,8 +1192,46 @@ def contract_check(args, report):
     m = Model(doc, spec)
     for cid, fn in zip(CHECK_IDS, DCHECKS):
         add_rule(report, cid, safe(fn, m))
-    schema_rules(report, doc, jsonschema)
-    g1_check(report, args.docs, doc, jsonschema)
+    errors = schema_errors(doc, jsonschema)
+    schema_rules(report, doc, errors)
+    g1_check(report, args.docs, doc, jsonschema, errors)
+    if getattr(args, "drawing", None):
+        report.rule("DF.DRAW", "DF.DRAW", "stage", drawing_problems(load_scene(args.drawing), (spec or {}).get("drawing", {}).get("stores", [])))
+
+
+def load_scene(path):
+    try:
+        return load(path)
+    except (OSError, ValueError) as e:
+        raise SC.BadInput(f"the drawing {path} cannot be read: {e}")
+
+
+def drawing_problems(scene, stores):
+    """What is wrong with the level 0 scene: a shape that does not match its kind, a missing store, an external with no arrow,
+    a long arrow label, and the overlaps and out-of-bounds nodes of the shared geometry check."""
+    out = list(GEOMETRY.check_geometry(scene))
+    for page in scene["pages"]:
+        labels = {n["id"]: n["content"].get("label", "") for n in page["nodes"]}
+        out += [f"the label of {labels[i]} is wider than its shape" for i in GEOMETRY.labels_past_shapes({"pages": [page]})]
+        out += [f"the labels of arrows {a} and {b} overlap" for a, b in GEOMETRY.overlapping_labels({"pages": [page]})]
+        shapes = {n["id"]: n["content"].get("shape") for n in page["nodes"]}
+        for node_id, label in labels.items():
+            for pattern, shape, kind in ((r"^P\.\d+", "ellipse", "a process"), (r"^EXT\.\d+", "rectangle", "an external")):
+                if re.match(pattern, label) and shapes[node_id] != shape:
+                    out.append(f"{label.split()[0]} is drawn as a {shapes[node_id]}, and {kind} is a {shape}")
+        for store in stores:
+            ids = [i for i, label in labels.items() if label == store["name"]]
+            if not ids:
+                out.append(f"data store {store['name']} is not drawn")
+            elif shapes[ids[0]] != "cylinder":
+                out.append(f"data store {store['name']} is drawn as a {shapes[ids[0]]}, and a store is a cylinder")
+        ends = {end["nodeId"] for c in page["connectors"] for end in (c["source"], c["target"])}
+        out += [f"{label.split()[0]} has no arrow" for i, label in labels.items() if re.match(r"^EXT\.\d+", label) and i not in ends]
+        for c in page["connectors"]:
+            text = c["labels"][0]["text"] if c["labels"] else ""
+            if len(text) > LABEL_LIMIT:
+                out.append(f"arrow {c['id']} has a label of {len(text)} characters, and the limit is {LABEL_LIMIT}")
+    return out
 
 
 def element_problems(rid, body, validator):
@@ -1284,10 +1325,12 @@ def contract_draw(args):
         known = {x.get("id") for x in drawn[key]}
         drawn[key] += [{"id": k, "name": v} for k, v in doc[key].items() if k not in known]
     try:
-        dsl, _ = level0(doc, {"drawing": spec.get("drawing", {}), **drawn})
+        dsl, _, drawing = level0(doc, {"drawing": spec.get("drawing", {}), **drawn})
     except (KeyError, TypeError, AttributeError) as e:
         raise SC.BadInput(f"the copy cannot be drawn, {type(e).__name__}: {e}")
-    return SC.scene_from_ofk([("Level 0", dsl)], f"Data flows, level 0 ({doc.get('system_name', '')})")
+    scene = SC.scene_from_ofk([("Level 0", dsl)], f"Data flows, level 0 ({doc.get('system_name', '')})")
+    LEVEL0.route_scene(scene, drawing)
+    return scene
 
 
 def main(argv=None):
@@ -1313,5 +1356,6 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(SC.main("data-flows", sys.argv[1:], main, apply=contract_apply, check=contract_check, draw=contract_draw,
-                     check_flags=[("--spec", {"default": None, "help": "the data flows spec, for checks D7, D8, D9, D11 and D12"})],
+                     check_flags=[("--spec", {"default": None, "help": "the data flows spec, for checks D7, D8, D9, D11 and D12"}),
+                                  ("--drawing", {"default": None, "help": "the level 0 .openflow.json that draw wrote, for rule DF.DRAW"})],
                      draw_flags=[("--spec", {"default": None, "help": "the spec, for groups, people and stores in the drawing"})]))

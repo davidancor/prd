@@ -150,15 +150,6 @@ def hk(v):
     return v if isinstance(v, (str, int, float, bool, type(None))) else json.dumps(v, sort_keys=True)
 
 
-def uniq(seq):
-    seen, out = set(), []
-    for s in seq:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
-
-
 def jsonptr(*parts):
     return "/" + "/".join(str(p) for p in parts)
 
@@ -282,7 +273,7 @@ def element_ok(fn, el, ctx):
 
 def element_run(w, fn):
     def run(ctx):
-        return uniq(eid for eid, el in ctx.items(w) if not element_ok(fn, el, ctx))
+        return SC.uniq(eid for eid, el in ctx.items(w) if not element_ok(fn, el, ctx))
     return run
 
 
@@ -303,7 +294,7 @@ def EC(num, w, fn, selfc=False):
 def EALL(num, w, run, need=None):
     """A record rule that judges the whole list at once. run(ctx, items) returns failing IDs."""
     def go(ctx):
-        return uniq(run(ctx, ctx.items(w)))
+        return SC.uniq(run(ctx, ctx.items(w)))
     RULES.append(Rule(num_id(num), "record", go, need=w.need if need is None else need, doc=w.doc))
 
 
@@ -498,7 +489,7 @@ ER(24, METRICS, [(("computation_kind",), EN("additive", "multiplicative", "looku
 EC(25, METRICS, metric_gate)
 
 
-def r26(ctx):
+def dsm_rows_and_cells_are_shaped(ctx):
     d, out = ctx.root.get("decision_dsm"), []
     if not isinstance(d, dict):
         return ["/decision_dsm"]
@@ -512,28 +503,28 @@ def r26(ctx):
     return out
 
 
-S(26, r26)
+S(26, dsm_rows_and_cells_are_shaped)
 DSM_CELLS = W("root", ("decision_dsm", "cells"), mode="matrix")
 ER(27, DSM_CELLS, [(("connection_kind",), EN("logical", "reasonableness", "metric_coupling", "none"), False), (("constraint_ids",), STRS, True)])
 ER(28, W("root", ("decision_dsm", "partitioned_blocks"), "block_id", need=False),
    [(("block_id",), STR, False), (("decisions",), LIST_MIN(1, lambda x: isinstance(x, str)), False), (("decide_simultaneously",), BOOL, False)])
 
 
-def r29(ctx):
+def network_nodes_are_shaped(ctx):
     n = dig(ctx.root, ("decision_network", "nodes"))
     if n is MISSING or not (isinstance(n, list) and n):
         return ["/decision_network/nodes"]
     return [f"/decision_network/nodes/{i}" for i, x in enumerate(n) if not (isinstance(x, dict) and isinstance(x.get("node_id"), str))]
 
 
-S(29, r29)
+S(29, network_nodes_are_shaped)
 ER(30, W("root", ("decision_network", "nodes"), "node_id"), [(("node_kind",), EN("decision", "chance", "leaf"), False)])
 ER(31, W("root", ("decision_network", "edges"), "edge_id", need=False),
    [(("edge_id",), STR, False), (("from_node",), STR, False), (("to_node",), STR, False), (("condition",), STR, True)])
 S_leaf(32, "root", ("decision_network", "topology_kind"), EN("tree", "dag", "general_graph"))
 
 
-def r33(ctx):
+def dss_tasks_are_covered(ctx):
     cov, out = ctx.root.get("dss_task_coverage"), []
     if not isinstance(cov, dict):
         return ["/dss_task_coverage"]
@@ -544,10 +535,10 @@ def r33(ctx):
     return out
 
 
-S(33, r33)
+S(33, dss_tasks_are_covered)
 
 
-def r34(ctx):
+def method_refs_are_shaped(ctx):
     refs = ctx.root.get("method_refs", [])
     if not isinstance(refs, list):
         return ["/method_refs"]
@@ -556,10 +547,10 @@ def r34(ctx):
         and r.get("relationship") in ("sourced_from", "also_appears_in", "derived_from", "refines") and ("note" not in r or isinstance(r["note"], str)))]
 
 
-S(34, r34)
+S(34, method_refs_are_shaped)
 
 
-def r35(ctx):
+def continuous_decisions_stay_under_a_fifth(ctx):
     ds = decisions_of(ctx)
     if not ds:
         raise NotRun("the copy has no decisions, DN.R007 fails")
@@ -569,7 +560,7 @@ def r35(ctx):
     return [f"{round(share * 100)} percent of decisions are continuous"] if share > 0.2 else []
 
 
-S(35, r35)
+S(35, continuous_decisions_stay_under_a_fifth)
 
 
 def status_of(ctx, doc="root"):
@@ -579,7 +570,7 @@ def status_of(ctx, doc="root"):
     return s
 
 
-def r36(ctx):
+def complete_file_covers_three_dss_tasks(ctx):
     if status_of(ctx) != "complete":
         return []
     cov = ctx.root.get("dss_task_coverage")
@@ -589,10 +580,10 @@ def r36(ctx):
             if not (isinstance(cov.get(t), dict) and cov[t].get("covered") is True)]
 
 
-S(36, r36)
+S(36, complete_file_covers_three_dss_tasks)
 
 
-def r37(ctx):
+def tree_has_no_metric_coupling(ctx):
     kind = dig(ctx.root, ("decision_network", "topology_kind"))
     if kind not in ("tree", "dag", "general_graph"):
         raise NotRun("topology_kind is missing or not valid, DN.R032 fails")
@@ -601,7 +592,7 @@ def r37(ctx):
     return bad if kind == "tree" else []
 
 
-S(37, r37)
+S(37, tree_has_no_metric_coupling)
 
 # Phase 14, decision nodes. A node is an element of /decisions.
 
@@ -714,14 +705,14 @@ S_min(57, "p14", ("decision_nodes",), 1)
 S_literal(58, "dsm13")
 
 
-def r59(ctx):
+def dsm_nodes_are_unique_ids(ctx):
     n = ctx.doc("dsm13").get("nodes")
     if not (LIST_MIN(2, DN_ID)(n) and len(set(n)) == len(n)):
         return ["/nodes"]
     return []
 
 
-S(59, r59, doc="dsm13")
+S(59, dsm_nodes_are_unique_ids, doc="dsm13")
 ER(60, EDGES, [(("from",), DN_ID, False), (("to",), DN_ID, False)])
 ER(61, EDGES, [(("weight",), RNG(0, 1), False)])
 ER(62, EDGES, [(("relation_kind",), RELATION, False)])
@@ -744,7 +735,7 @@ def ends_in(doc):
 EC(64, EDGES, ends_in("dsm13"))
 
 
-def r65(ctx, items):
+def edges_are_unique(ctx, items):
     seen, out = set(), []
     for eid, e in items:
         key = (hk(e.get("from")), hk(e.get("to"))) if isinstance(e, dict) else None
@@ -754,7 +745,7 @@ def r65(ctx, items):
     return out
 
 
-EALL(65, EDGES, r65)
+EALL(65, EDGES, edges_are_unique)
 
 # Phase 15, dependencies.
 
@@ -764,14 +755,14 @@ EC(68, EDGES, no_self_loop, selfc=True)
 S_min(69, "p15", ("nodes",), 1, DN_ID)
 
 
-def r70(ctx):
+def dependency_edges_are_acyclic(ctx):
     edges = ctx.root.get("dependency_edges")
     if not (isinstance(edges, list) and all(isinstance(e, dict) and isinstance(e.get("from"), str) and isinstance(e.get("to"), str) for e in edges)):
         raise NotRun("the dependency edges cannot be read, DN.R066 fails")
     return [] if acyclic(edges) else ["the dependency edges hold a cycle"]
 
 
-S(70, r70)
+S(70, dependency_edges_are_acyclic)
 EC(71, EDGES, ends_in("p15"))
 
 # Phase 16, architecture vectors. A separate document with schema_version architecture_vectors.v1.
@@ -784,7 +775,7 @@ ER(74, VEC, [(("criterion_scores", "*", "criterion_id"), PC_ID, False), (("crite
 ER(75, VEC, [(("cost_estimate_usd_monthly",), RNG(0), True)])
 
 
-def r76(ctx):
+def vectors_score_the_same_criteria(ctx):
     vs = ctx.doc("vec16").get("vectors")
     if not (isinstance(vs, list) and vs and all(isinstance(v, dict) and isinstance(v.get("criterion_scores"), list) for v in vs)):
         raise NotRun("the vectors cannot be read, DN.R073 fails")
@@ -792,16 +783,16 @@ def r76(ctx):
     return [str(v.get("alternative_id")) for v in vs[1:] if {hk(s.get("criterion_id")) for s in v["criterion_scores"] if isinstance(s, dict)} != ref]
 
 
-def r77(ctx):
+def vector_alternative_ids_are_unique(ctx):
     vs = ctx.doc("vec16").get("vectors")
     if not (isinstance(vs, list) and vs):
         raise NotRun("the vectors cannot be read, DN.R073 fails")
     ids = [v.get("alternative_id") for v in vs if isinstance(v, dict)]
-    return uniq(str(i) for i in ids if ids.count(i) > 1)
+    return SC.uniq(str(i) for i in ids if ids.count(i) > 1)
 
 
-S(76, r76, doc="vec16")
-S(77, r77, doc="vec16")
+S(76, vectors_score_the_same_criteria, doc="vec16")
+S(77, vector_alternative_ids_are_unique, doc="vec16")
 
 
 def distinct_criteria(el, ctx):
@@ -824,20 +815,21 @@ S(85, lambda ctx: [] if LIST_MIN(1, AV_ID)(ctx.doc("p16").get("frontier_ids")) e
 S(86, lambda ctx: [] if V2_ok(ctx.doc("p16").get("dominance_math")) else ["/dominance_math"], doc="p16")
 
 
-def r87(ctx):
+def frontier_flags_match_frontier_ids(ctx):
     d = ctx.doc("p16")
     vs, ids = d.get("architecture_vectors"), d.get("frontier_ids")
     if not (isinstance(vs, list) and all(isinstance(v, dict) and isinstance(v.get("on_frontier"), bool) for v in vs) and str_list(ids)):
         raise NotRun("on_frontier or frontier_ids cannot be read, DN.R083 or DN.R085 fails")
     flagged = {hk(v.get("id")) for v in vs if v["on_frontier"]}
-    return [] if flagged == set(ids) and len(ids) == len(set(ids)) else sorted(flagged ^ set(ids), key=str)
+    repeated = {i for i in ids if ids.count(i) > 1}
+    return sorted(flagged ^ set(ids) | repeated, key=str)
 
 
-S(87, r87, doc="p16")
+S(87, frontier_flags_match_frontier_ids, doc="p16")
 S(88, lambda ctx: [] if LIST_MIN(1)(ctx.doc("p16").get("frontier_ids")) else ["/frontier_ids"], doc="p16")
 
 
-def r89(ctx):
+def dominance_edges_match_recomputation(ctx):
     d, vs = p16_vectors(ctx)
     es = d.get("dominance_edges")
     if not (isinstance(es, list) and all(isinstance(e, dict) for e in es)):
@@ -847,7 +839,7 @@ def r89(ctx):
     return [f"{a}|{b}" for a, b in sorted(want ^ got, key=str)]
 
 
-def r90(ctx):
+def frontier_ids_match_recomputation(ctx):
     d, vs = p16_vectors(ctx)
     ids = d.get("frontier_ids")
     if not str_list(ids):
@@ -856,8 +848,8 @@ def r90(ctx):
     return sorted(want ^ set(ids), key=str)
 
 
-S(89, r89, doc="p16")
-S(90, r90, doc="p16")
+S(89, dominance_edges_match_recomputation, doc="p16")
+S(90, frontier_ids_match_recomputation, doc="p16")
 # Rows 91 and 92 cite the vector scores schema. They belong to decision-matrix and get no rule here.
 
 # Tradespace, Pareto and sensitivity. A separate document with _schema module-4.tradespace-pareto-sensitivity.v1.
@@ -871,7 +863,7 @@ ER(97, ARCH, [(("pareto_rank",), RNG(0, None, integer=True), False)])
 ER(98, ARCH, [(("dominance",), EN("dominated", "non_dominated", "weakly_dominated"), False)])
 
 
-def r99(ctx):
+def pareto_analysis_is_shaped(ctx):
     p = ctx.doc("trade").get("pareto_analysis")
     if not isinstance(p, dict):
         return ["/pareto_analysis"]
@@ -879,19 +871,19 @@ def r99(ctx):
     return [f"/pareto_analysis/{k}" for k, pr, opt in checks if not leaf_ok(p, (k,), pr, opt)]
 
 
-S(99, r99, doc="trade")
+S(99, pareto_analysis_is_shaped, doc="trade")
 
 
-def r100(ctx):
+def pareto_visible_metrics_are_listed(ctx):
     p = ctx.doc("trade").get("pareto_analysis")
     v = p.get("visible_metric_ids") if isinstance(p, dict) else None
     return [] if LIST_MIN(2, lambda x: isinstance(x, str))(v) else ["/pareto_analysis/visible_metric_ids"]
 
 
-S(100, r100, doc="trade")
+S(100, pareto_visible_metrics_are_listed, doc="trade")
 
 
-def r101(ctx):
+def fuzzy_pareto_is_shaped(ctx):
     f = ctx.doc("trade").get("fuzzy_pareto")
     if f is None:
         return []
@@ -909,10 +901,10 @@ def r101(ctx):
     return out
 
 
-S(101, r101, doc="trade")
+S(101, fuzzy_pareto_is_shaped, doc="trade")
 
 
-def r102(ctx):
+def weak_robustness_has_fuzzy_pareto(ctx):
     d = ctx.doc("trade")
     status, rs = status_of(ctx, "trade"), dig(d, ("sensitivity_analysis", "robustness_score"))
     if not is_num(rs):
@@ -920,13 +912,13 @@ def r102(ctx):
     return ["/fuzzy_pareto"] if status == "complete" and rs < 0.8 and not isinstance(d.get("fuzzy_pareto"), dict) else []
 
 
-S(102, r102, doc="trade")
+S(102, weak_robustness_has_fuzzy_pareto, doc="trade")
 MINING = W("trade", ("frontier_mining",), "decision_id", need=False)
 ER(103, MINING, [(("classification",), EN("driver", "passenger", "fellow_traveler", "opposed"), False)])
 ER(104, MINING, [(("decision_id",), STR, False), (("classification",), STR, False), (("rationale",), STR, False)])
 
 
-def r105(ctx):
+def tradespace_structure_is_shaped(ctx):
     t = ctx.doc("trade").get("tradespace_structure")
     if not isinstance(t, dict):
         return ["/tradespace_structure"]
@@ -947,18 +939,18 @@ def r105(ctx):
     return out
 
 
-S(105, r105, doc="trade")
+S(105, tradespace_structure_is_shaped, doc="trade")
 SCEN = W("trade", ("sensitivity_analysis", "scenarios"), "scenario_id")
 DOE = EN("full_factorial", "fractional_factorial", "lhs", "monte_carlo")
 
 
-def r106(ctx, items):
+def scenarios_are_shaped(ctx, items):
     out = [eid for eid, s in items if not (isinstance(s, dict) and all(leaf_ok(s, (k,), pr) for k, pr in (
         ("scenario_id", STR), ("label", STR), ("sampling", DOE), ("sample_count", RNG(1, None, True)), ("description", STR))))]
     return out + (["/sensitivity_analysis/scenarios"] if len(items) < 3 else [])
 
 
-EALL(106, SCEN, r106)
+EALL(106, SCEN, scenarios_are_shaped)
 ER(107, SCEN, [(("sampling",), DOE, False)])
 PDS = W("trade", ("sensitivity_analysis", "per_decision_sensitivity"), None)
 ER(108, PDS, [(("decision_id",), STR, False), (("metric_id",), STR, False), (("main_effect",), NUM, False), (("region",), EN("low", "moderate", "high"), False),
@@ -984,15 +976,15 @@ def on_frontier_matches(el, ctx):
 EC(114, ROWS, on_frontier_matches, selfc=False)
 
 
-def r115(ctx):
+def mined_alternative_ids_are_unique(ctx):
     rows = ctx.doc("mine").get("rows")
     if not (isinstance(rows, list) and rows):
         raise NotRun("the rows cannot be read, DN.R113 fails")
     ids = [r.get("alternative_id") for r in rows if isinstance(r, dict)]
-    return uniq(str(i) for i in ids if ids.count(i) > 1)
+    return SC.uniq(str(i) for i in ids if ids.count(i) > 1)
 
 
-S(115, r115, doc="mine")
+S(115, mined_alternative_ids_are_unique, doc="mine")
 
 
 def dominators_are_rows(el, ctx):
@@ -1033,7 +1025,7 @@ EC(126, SUBS, pattern_gate(("assigning", "connecting"), "architecture_style", ST
 S_leaf(127, "opt", ("composition", "operator"), EN("cartesian_product", "sequential", "hierarchical", "shared_resource"), opt=True)
 
 
-def r128(ctx):
+def several_sub_problems_have_composition(ctx):
     d = ctx.doc("opt")
     subs = d.get("sub_problems")
     if not isinstance(subs, list):
@@ -1041,10 +1033,10 @@ def r128(ctx):
     return ["/composition"] if len(subs) > 1 and not isinstance(d.get("composition"), dict) else []
 
 
-S(128, r128, doc="opt")
+S(128, several_sub_problems_have_composition, doc="opt")
 
 
-def r129(ctx, items):
+def composition_names_sub_problems(ctx, items):
     d = ctx.doc("opt")
     comp = d.get("composition")
     if comp is None:
@@ -1056,11 +1048,11 @@ def r129(ctx, items):
     return [str(r) for r in refs if hk(r) not in ids]
 
 
-RULES.append(Rule(num_id(129), "record", lambda ctx: uniq(r129(ctx, None)), doc="opt"))
+RULES.append(Rule(num_id(129), "record", lambda ctx: SC.uniq(composition_names_sub_problems(ctx, None)), doc="opt"))
 S_leaf(130, "opt", ("value_function", "kind"), EN("weighted_sum", "multiplicative", "lexicographic", "satisficing"))
 
 
-def r131(ctx):
+def value_function_has_weights(ctx):
     vf = ctx.doc("opt").get("value_function")
     kind = vf.get("kind") if isinstance(vf, dict) else None
     if kind not in ("weighted_sum", "multiplicative", "lexicographic", "satisficing"):
@@ -1068,10 +1060,10 @@ def r131(ctx):
     return [] if kind not in ("weighted_sum", "multiplicative") or NUM_MAP(vf.get("weights")) else ["/value_function/weights"]
 
 
-S(131, r131, doc="opt")
+S(131, value_function_has_weights, doc="opt")
 
 
-def r132(ctx):
+def constraint_hardness_is_shaped(ctx):
     c = ctx.doc("opt").get("constraint_hardness")
     if not isinstance(c, dict):
         return ["/constraint_hardness"]
@@ -1079,11 +1071,11 @@ def r132(ctx):
     return [f"/constraint_hardness/{k}" for k, pr, opt in checks if not leaf_ok(c, (k,), pr, opt)]
 
 
-S(132, r132, doc="opt")
+S(132, constraint_hardness_is_shaped, doc="opt")
 S_leaf(133, "opt", ("solver", "kind"), EN("exhaustive", "branch_and_bound", "genetic_algorithm", "simulated_annealing", "mip"))
 
 
-def r134(ctx):
+def exhaustive_solver_has_few_interactions(ctx):
     d = ctx.doc("opt")
     kind, subs = dig(d, ("solver", "kind")), d.get("sub_problems")
     if kind not in ("exhaustive", "branch_and_bound", "genetic_algorithm", "simulated_annealing", "mip"):
@@ -1096,15 +1088,15 @@ def r134(ctx):
     return [f"{total} element interactions"] if total > 64 else []
 
 
-def r135(ctx):
+def sub_problem_count_is_bounded(ctx):
     subs = ctx.doc("opt").get("sub_problems")
     if not isinstance(subs, list):
         raise NotRun("sub_problems is missing, DN.R120 fails")
     return [f"{len(subs)} sub-problems"] if len(subs) > 9 else []
 
 
-S(134, r134, doc="opt")
-S(135, r135, doc="opt")
+S(134, exhaustive_solver_has_few_interactions, doc="opt")
+S(135, sub_problem_count_is_bounded, doc="opt")
 ER(136, W("opt", ("architect_task_assignments",), None, need=False),
    [(("task",), EN("frame_problem", "select_pattern", "compose_subproblems", "tune_value_function", "verify_constraints", "choose_solver"), False)])
 S_leaf(137, "opt", ("non_dominated_architecture_ids",), STRS, opt=True)
@@ -1126,26 +1118,26 @@ def entries_of(ctx, need=("rank", "variance")):
     return es
 
 
-def r142(ctx):
+def sensitivity_ranks_are_consecutive(ctx):
     ranks = sorted(e["rank"] for e in entries_of(ctx, ("rank",)))
     return [] if ranks == list(range(1, len(ranks) + 1)) else ["/entries ranks " + ",".join(str(r) for r in ranks)]
 
 
-def r143(ctx):
+def repeated_seed_gives_one_variance(ctx):
     groups = {}
     for e in entries_of(ctx, ("variance", "seed")):
         groups.setdefault((hk(e.get("decision_node_id")), e["seed"], hk(e.get("perturbation_band_pct", 10))), []).append(e["variance"])
     return [f"{k[0]}|{k[1]}|{k[2]}" for k, vs in groups.items() if any(v != vs[0] for v in vs)]
 
 
-def r180(ctx):
+def variance_falls_with_rank(ctx):
     es = sorted(entries_of(ctx), key=lambda e: e["rank"])
     return [f"rank {b['rank']}" for a, b in zip(es, es[1:]) if b["variance"] > a["variance"]]
 
 
-S(142, r142, doc="p17b")
-S(143, r143, doc="p17b")
-S(180, r180, doc="p17b")
+S(142, sensitivity_ranks_are_consecutive, doc="p17b")
+S(143, repeated_seed_gives_one_variance, doc="p17b")
+S(180, variance_falls_with_rank, doc="p17b")
 
 # Phase 19, empirical prior binding.
 
@@ -1231,7 +1223,7 @@ for _num, _eid in ((159, "dn_core_node_persistence"), (160, "dn_core_node_orches
     S(_num, exists_target(_eid))
 
 
-def r168(ctx):
+def routing_rules_gate_batch_and_low_tiers(ctx):
     tf = ENGINE_TARGETS["dn_production_routing"]
     d = next((d for d in decisions_of(ctx) if d.get("target_field") == tf), None)
     if d is None:
@@ -1252,7 +1244,7 @@ def r168(ctx):
     return out
 
 
-S(168, r168)
+S(168, routing_rules_gate_batch_and_low_tiers)
 
 
 # The agent header and the phases holder of the c1v agent.
@@ -1260,27 +1252,27 @@ S(168, r168)
 UPSTREAM_REFS = ("ffbd", "n2_matrix", "fmea_early", "nfrs", "constants", "kb_8_atlas")
 
 
-def r172(ctx):
+def header_fields_are_text(ctx):
     return [jsonptr(k) for k in ("_schema", "_output_path", "produced_at", "produced_by", "system_name") if not isinstance(ctx.root.get(k), str)]
 
 
-def r173(ctx):
+def upstream_refs_are_text(ctx):
     refs = ctx.root.get("_upstream_refs")
     if not isinstance(refs, dict):
         return ["/_upstream_refs"]
     return [f"/_upstream_refs/{k}" for k in UPSTREAM_REFS if not isinstance(refs.get(k), str)]
 
 
-def r174(ctx):
+def phase_documents_are_held(ctx):
     ph = ctx.root.get("phases")
     if not isinstance(ph, dict):
         return ["/phases"]
     return [f"/phases/{k}" for k in PHASE_DOCS.values() if not isinstance(ph.get(k), dict)]
 
 
-S(172, r172)
-S(173, r173)
-S(174, r174)
+S(172, header_fields_are_text)
+S(173, upstream_refs_are_text)
+S(174, phase_documents_are_held)
 ER(175, W("root", ("decision_audit",), "row_id"),
    [(("row_id",), STR, False), (("decision_node_id",), STR, False), (("model_version",), STR, False), (("kb_chunk_ids",), STRS, False),
     (("engine_rule_id",), STR, False), (("timestamp",), STR, False), (("hash_chain_prev",), STR, False), (("hash_self",), STR, False),
@@ -1304,9 +1296,9 @@ S_leaf(178, "root", ("scale_tier",), EN(*SCALE_TIERS), opt=True)
 ER(181, DECISIONS, [(("provenance", "atlas_peer_slugs"), P(lambda v: isinstance(v, list) and len(v) <= 5, ["a"] * 6, "at most 5 slugs"), (0, 1))])
 
 
-def r182(ctx):
+def phase_documents_pass_schemas(ctx):
     """The six phase documents pass their pinned generated schemas, the parsers of validateDecisionNetworkArtifact."""
-    jsonschema = load_jsonschema()
+    jsonschema = SC.load_jsonschema()
     ph = ctx.root.get("phases")
     if not isinstance(ph, dict):
         return ["/phases"]
@@ -1328,10 +1320,10 @@ PHASE_SCHEMAS = {"phase_14_decision_nodes": "phase-14-decision-nodes.schema.json
                  "phase_17b_sensitivity": "phase-17b-sensitivity-analysis.schema.json",
                  "phase_19_empirical_prior_binding": "phase-19-empirical-prior-binding.schema.json",
                  "phases_11_13_vector_scores": "phases-11-13-vector-scores.schema.json"}
-S(182, r182)
+S(182, phase_documents_pass_schemas)
 
 
-def r183(ctx, items):
+def binding_rows_chain_hashes(ctx, items):
     """The first binding row starts the chain at GENESIS and each later row names a hash. The stored rows do not hold what was hashed,
     so the hash value itself is not recomputed."""
     out = []
@@ -1344,7 +1336,7 @@ def r183(ctx, items):
     return out
 
 
-EALL(183, BIND, r183)
+EALL(183, BIND, binding_rows_chain_hashes)
 
 # The persisted payload of the c1v decision network node.
 
@@ -1353,14 +1345,14 @@ ER(184, ASSIGN, [(("value",), STR, False), (("status",), STR, False)])
 ER(185, ASSIGN, [(("confidence",), NUM, False), (("matched_rule_id",), STR, False), (("grounding",), P(lambda v: v is not None, None, "present"), False)])
 
 
-def r186(ctx):
+def payload_holds_tier_and_priors(ctx):
     p = ctx.root.get("payload")
     if not isinstance(p, dict):
         return ["/payload"]
     return [f"/payload/{k}" for k in ("scale_tier", "atlas_or_ladder_priors") if p.get(k) is None]
 
 
-S(186, r186)
+S(186, payload_holds_tier_and_priors)
 ER(187, W("root", ("payload", "methodology_citations"), None, need=False),
    [(("kbSource",), STR, False), (("module",), STR, False), (("phase",), STR, False),
     (("section",), P(lambda v: v is None or isinstance(v, str), 7, "a string or null"), False),
@@ -1370,14 +1362,14 @@ ER(187, W("root", ("payload", "methodology_citations"), None, need=False),
 # Tradespace rows.
 
 
-def r196(ctx):
+def architecture_count_is_five_to_seven(ctx):
     n = ctx.doc("trade").get("architectures")
     if not isinstance(n, list):
         raise NotRun("architectures is missing, DN.R094 fails")
     return [] if 5 <= len(n) <= 7 else [f"{len(n)} architectures"]
 
 
-S(196, r196, doc="trade")
+S(196, architecture_count_is_five_to_seven, doc="trade")
 
 
 def excluded_when_violating(el, ctx):
@@ -1390,7 +1382,7 @@ def excluded_when_violating(el, ctx):
 EC(197, ARCH, excluded_when_violating)
 
 
-def r198(ctx):
+def utopia_point_matches_metrics(ctx):
     d = ctx.doc("trade")
     p = d.get("pareto_analysis")
     u = p.get("utopia_point") if isinstance(p, dict) else None
@@ -1406,7 +1398,7 @@ def r198(ctx):
     return out
 
 
-S(198, r198, doc="trade")
+S(198, utopia_point_matches_metrics, doc="trade")
 
 
 def main_effect_matches(el, ctx):
@@ -1417,6 +1409,8 @@ def main_effect_matches(el, ctx):
     pts = [(a["decision_selections"].get(el.get("decision_id")), a["metric_values"].get(el.get("metric_id")))
            for a in archs if isinstance(a, dict) and isinstance(a.get("decision_selections"), dict) and isinstance(a.get("metric_values"), dict)]
     pts = [(k, v) for k, v in pts if k is not None and is_num(v)]
+    if not pts:
+        return False
     total = 0.0
     for k in {k for k, _ in pts}:
         inside, outside = [v for kk, v in pts if kk == k], [v for kk, v in pts if kk != k]
@@ -1428,12 +1422,12 @@ def main_effect_matches(el, ctx):
 EC(201, PDS, main_effect_matches)
 
 
-def r202(ctx):
+def value_function_metrics_are_two_to_five(ctx):
     ms = dig(ctx.doc("opt"), ("value_function", "metrics"))
     return [] if LIST_MIN(2)(ms) and len(ms) <= 5 else ["/value_function/metrics"]
 
 
-S(202, r202, doc="opt")
+S(202, value_function_metrics_are_two_to_five, doc="opt")
 
 # The rules the plan adds. DN.A1 has no G-1 row.
 
@@ -1466,16 +1460,6 @@ NO_RULE = {
 
 
 # The report, apply and draw.
-
-def load_jsonschema():
-    try:
-        import jsonschema
-    except ImportError:
-        raise SC.BadInput("the jsonschema module is missing")
-    except Exception as e:
-        raise SC.BadInput(f"the jsonschema module did not import: {type(e).__name__}: {e}")
-    return jsonschema
-
 
 def schema_errors(jsonschema, schema, doc):
     validator = jsonschema.validators.validator_for(schema)(schema)
@@ -1512,12 +1496,12 @@ def s1(ctx, report, jsonschema):
             by_element.append(eid)
         else:
             at_root.append((jsonptr(*where) if where else "(root)") + ": " + e.message[:300])
-    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", uniq(by_element))
+    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", SC.uniq(by_element))
     report.rule(f"{PREFIX}.S1.root", f"{PREFIX}.S1.root", "stage", at_root)
 
 
 def contract_check(args, report):
-    jsonschema = load_jsonschema()
+    jsonschema = SC.load_jsonschema()
     ctx = Ctx(args.docs)
     for rule in RULES:
         run_rule(report, rule, ctx)
@@ -1560,7 +1544,7 @@ def apply(records, args):
 
 
 def element_schema_problems(rid, el, lst):
-    jsonschema = load_jsonschema()
+    jsonschema = SC.load_jsonschema()
     item = SC.zod_view(json.loads((REFS / f"{FOUNDATIONS}.schema.json").read_text()))["properties"][lst]["items"]
     return [f"{rid}: {PREFIX}.S1 {'/'.join(str(p) for p in e.absolute_path) + ': ' if e.absolute_path else ''}{e.message[:200]}"
             for e in schema_errors(jsonschema, item, el)]

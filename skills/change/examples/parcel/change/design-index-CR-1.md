@@ -25,8 +25,9 @@ This index lists the files of each stage after CR-1 is folded. Paths are relativ
 | coding-guidelines | `design/coding-guidelines-v1-20260110T090000Z.json`, `design/lint-config-biome-20260110T090000Z.json`, and the delta. |
 | test-strategy | `design/test-strategy-v1-20260110T090000Z.json`, and the delta. |
 | acceptance-suite | `design/acceptance-suite-v1-20260110T090000Z.json`, and the delta. |
+| verification-pack | `design/verification-pack-v1-20260110T090000Z.json`, and the delta. |
 | architecture-handoff | `design/architecture-handoff-20260110.json`, and the delta. |
-| slice-plans | `design/slices/slice-1.md` to `slice-3.md`, and the delta. The delta names `change/slice-2-addendum-CR-1.md`. |
+| slice-plans | `design/slice-plans-v1-20260110T090000Z.json`, `design/slices/slice-1.md` to `slice-3.md`, and the delta. The delta names `change/slice-2-addendum-CR-1.md`. |
 
 The change request is `change/change-request-CR-1-20260112T090000Z.json`. The change report is `change/change-report-CR-1.md`. The fold pins all three files.
 

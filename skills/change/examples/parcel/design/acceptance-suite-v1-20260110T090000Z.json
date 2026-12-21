@@ -355,5 +355,13 @@
    ],
    "reason": "The invoice goes out to the sender. Flow TF-3 of the test strategy reads the invoice lines."
   }
+ ],
+ "reviews": [
+  {
+   "id": "RV-1",
+   "kind": "independent",
+   "row_ids": ["TR-1", "TR-2", "TR-3", "TR-4", "TR-5", "TR-6", "TR-7", "TR-8", "TR-9", "TR-10", "TR-11", "TR-12", "TR-13", "TR-14", "TR-15", "TR-16"],
+   "tests": ["one_obligation", "observer_check", "no_promise_away", "faithful"]
+  }
  ]
 }

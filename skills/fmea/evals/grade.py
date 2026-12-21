@@ -59,18 +59,21 @@ def arithmetic_ok():
     return not bad, f'{len(rows)} rows, bad: {bad}'
 
 
+BASIS_FIELDS = ['severity_basis', 'likelihood_basis', 'detectability_basis']
+
+
 def bases_in_files(ids):
-    """Each row id has a likelihood basis sentence inside some JSON output."""
+    """Each row id has a severity, a likelihood and a detectability basis sentence of six words or more on one matching row of a JSON output."""
     missing = []
     for row_id in ids:
         found = False
         for data in jsons.values():
             for holder in ([r for r in data.get('rows', []) if isinstance(r, dict)] if isinstance(data.get('rows'), list) else []) + ([dict(v, id=k) for k, v in data['rows'].items() if isinstance(v, dict)] if isinstance(data.get('rows'), dict) else []) + [r for r in data.get('failure_modes', []) if isinstance(r, dict)] if isinstance(data, dict) else []:
-                if holder.get('id') == row_id and any(len(str(v).split()) >= 6 for k, v in holder.items() if 'basis' in k.lower() or 'rationale' in k.lower() or 'justification' in k.lower()):
+                if holder.get('id') == row_id and all(len(str(holder.get(k, '')).split()) >= 6 for k in BASIS_FIELDS):
                     found = True
         if not found:
             missing.append(row_id)
-    return not missing, f'rows with no basis sentence in any JSON output: {missing}'
+    return not missing, f'rows without all of {", ".join(BASIS_FIELDS)} in any JSON output: {missing}'
 
 
 def rated_from_a_count(ids):

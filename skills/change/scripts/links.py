@@ -12,6 +12,7 @@ STAGES_PATH = os.path.join(SKILL_DIR, "stages.json")
 DELTA_SCHEMA = "prd.change-delta.v1"
 CR_SCHEMA = "prd.change-request.v1"
 MANIFEST_SCHEMA = "prd.change-links.v1"
+ACTIONS = ("add", "revise", "retire")
 SLICE_STAGE = "slice-plans"
 # A map keyed by IDs, such as data-flows processes {"P.1": ...} and externals {"EXT.01": ...}.
 ID_KEY = re.compile(r"^[A-Z][A-Z0-9]{0,5}[.-]\d+(?:\.\d+)*$")
@@ -109,8 +110,20 @@ def ancestors(edges, stage):
     return seen
 
 
+def load_object(path, what):
+    """The parsed JSON object in a file. Ends with a message that names the file when it cannot be read or is not an object."""
+    try:
+        with open(path) as f:
+            doc = json.load(f)
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"{what} {path} cannot be read as JSON: {e}")
+    if not isinstance(doc, dict):
+        raise SystemExit(f"{what} {path} is not a JSON object")
+    return doc
+
+
 def load_manifest(path):
-    m = json.load(open(path))
+    m = load_object(path, "manifest")
     if m.get("_schema") != MANIFEST_SCHEMA:
         raise SystemExit(f"{path}: not a {MANIFEST_SCHEMA} manifest")
     return m
@@ -137,7 +150,7 @@ def newer_manifests(manifest, manifest_path, folders=()):
         for p in glob.glob(os.path.join(folder, f"change-links-{glob.escape(str(project))}-*.json")):
             p = os.path.abspath(p)
             m = name.match(os.path.basename(p))
-            if p in seen or not m or m.group(1) <= own:
+            if p in seen or not m:
                 continue
             seen.add(p)
             try:
@@ -164,7 +177,7 @@ def stale_base_issue(manifest, manifest_path, folders=()):
 
 
 def load_cr(path):
-    cr = json.load(open(path))
+    cr = load_object(path, "change request")
     if cr.get("_schema") != CR_SCHEMA:
         raise SystemExit(f"{path}: not a {CR_SCHEMA} change request")
     return cr
@@ -217,19 +230,49 @@ def utc_stamp():
 
 
 def write_new(path, text):
-    """Refuse to overwrite. Every output gets a new stamped name."""
+    """Refuse to overwrite. Every output gets a new stamped name.
+
+    The text goes to a temporary file first and a hard link publishes it, so the final path holds the whole text or
+    nothing, and a second writer of the same path fails instead of replacing it.
+    """
     if os.path.exists(path):
         raise SystemExit(f"refusing to overwrite {path}")
-    with open(path, "x") as f:
-        f.write(text)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    try:
+        with open(tmp, "x") as f:
+            f.write(text)
+        try:
+            os.link(tmp, path)
+        except FileExistsError:
+            raise SystemExit(f"refusing to overwrite {path}")
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def action_problem(record):
+    """The error text for a record whose action is not one of ACTIONS, or None."""
+    act = record.get("action", "add")
+    if act not in ACTIONS:
+        return f"{record.get('id')}: unknown action {act!r}. Use one of {', '.join(ACTIONS)}."
+    return None
 
 
 def json_pointer(doc, pointer):
+    """Resolve a JSON pointer by the rules of scripts/check-evidence.py: empty tokens are keys, an array index is canonical."""
+    if not isinstance(pointer, str) or (pointer and not pointer.startswith("/")):
+        raise ValueError("JSON pointer must be empty or start with /")
     cur = doc
-    for part in [p for p in pointer.split("/") if p != ""]:
+    for part in pointer.split("/")[1:]:
+        if re.search(r"~(?![01])", part):
+            raise ValueError("Invalid JSON pointer escape")
         part = part.replace("~1", "/").replace("~0", "~")
         if isinstance(cur, list):
+            if not re.fullmatch(r"0|[1-9][0-9]*", part):
+                raise ValueError("Array reference needs a nonnegative canonical index")
             cur = cur[int(part)]
-        else:
+        elif isinstance(cur, dict):
             cur = cur[part]
+        else:
+            raise ValueError("Pointer traverses a scalar")
     return cur

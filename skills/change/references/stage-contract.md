@@ -38,8 +38,9 @@ No command overwrites a file.
 
 `--copy` is the folder that `scripts/merge.py` writes, or one JSON file.
 
-- The data of a copy is every `*.json` file in the folder. `merge-provenance.json` and `*.openflow.json` files are not data.
+- The data of a copy is every `*.json` file in the folder. `merge-provenance.json`, `out-of-scope.json` and `*.openflow.json` files are not data.
 - A stage with merge targets gets one file per targeted artifact, under the artifact's own file name.
+- An artifact name matches with or without a stamp. A script that builds `ffbd-v1.json` and a copy that holds `ffbd-v1-<stamp>.json` both match the pattern `ffbd-v1-*.json` in `stage_contract.one_doc`, and the merge targets in `stages.json` use `ffbd-v1*.json`. Two files of one artifact in a copy are bad input, and the message names both.
 - A stage with no merge target gets `stage-files.json`. It lists each artifact of the stage with its path and hash, and every folded and open change record. Canvas stages and the slice plans work this way. No canvas is ever merged. The check opens each canvas the list names.
 - A file the open change registered with `delta.py --regenerated` takes the place of the files it replaces. The copy is what the fold would leave, so the check, the count and the drawing all judge the regenerated file.
 - `--upstream <stage>=<copy>` gives the copy of a stage this one reads. `fold.py` passes one for every upstream edge in `stages.json`.
@@ -67,10 +68,24 @@ Schema: `references/stage-report.schema.json`, `prd.stage-report.v1`. One entry 
 | `rule_id` | Stable ID, such as `FMEA.R12`. |
 | `guide_row` | The rule ID, the same text as `rule_id`. The c1v source line of a rule stays in the maintainer's private files, so a report names no c1v path. |
 | `class` | `record` or `stage`. |
-| `status` | `pass` or `fail`. |
+| `status` | `pass`, `fail` or `out_of_scope`. |
+| `out_of_scope` | Only on a rule with status `out_of_scope`: the `section`, `reason` and `owner` the copy gave. |
 | `evidence` | Record IDs or JSON pointers that prove the status. |
 
 The report also holds `check_id`, the sha256 of the owning script, and `sources`, the files of the standard the check read with their pinned commit and hash.
+
+### Sections out of scope
+
+A copy may hold `out-of-scope.json`, the file a project writes when a section of the standard has no source yet:
+
+    {"_schema": "prd.out-of-scope.v1",
+     "sections": [{"section": "synthesis documents", "rules": ["FMEA.K5"],
+                   "reason": "the first run has no synthesis source", "owner": "design lead"}]}
+
+- Each section needs `section`, `reason`, `owner` and a list of rule IDs. A section without one of them is bad input, exit 2, and no report is written.
+- A rule named in a section is reported with status `out_of_scope`, no evidence and the section's `section`, `reason` and `owner`. A `per_record` rule is named by its base ID, and both entries get the status.
+- An `out_of_scope` rule counts as no failure, in `counts` and in the verdict. The verdict covers the sections present. The `check` line ends its counts with `out of scope <n>`.
+- Any other rule still counts, so a rule that is not named in a section keeps failing.
 
 ### The schema rule
 
@@ -151,7 +166,7 @@ The re-audit of a design requires zero `stage` failures and zero rules that did 
 
 ### A rule that could not run
 
-A rule that another rule blocks, or that lacks a project input, is reported with `Report.not_run(rule_id, guide_row, class, reason)`. It is a failing `stage` rule with `"not_run": true` and the reason as evidence. It counts one failure. Never report such a rule as a pass, and never leave it out.
+A rule that another rule blocks, or that lacks a project input, is reported with `Report.not_run(rule_id, guide_row, class, reason)`. It is a failing `stage` rule with `"not_run": true` and the reason as evidence. It counts one failure. Never report such a rule as a pass, and never leave it out. A rule of a section the copy records as out of scope is the one exception. See "Sections out of scope".
 
 ## Pluggable diagram viewers
 
@@ -164,7 +179,7 @@ A previously drawn stage still requires a fresh drawing when its data changes, u
 OpenFlowKit is the default viewer. The user's choice sits in `plans/system-design/prd-settings.json`, and `PRD_VIEWER` or the `draw` flag `--viewer` overrides it. Mermaid, PlantUML, Draw.io, Excalidraw and a custom command are the other viewers, and `none` skips `draw`.
 Every viewer shows the same stage data. Keep record IDs and compute `source_sha256` with `stage_contract.copy_sha256`.
 
-`draw` always writes the `.openflow.json` scene. For a viewer other than OpenFlowKit it also writes the viewer's native file beside the scene.
+`draw` always writes the `.openflow.json` scene. For a viewer other than OpenFlowKit it also writes the viewer's native file beside the scene. Both files are built in a hidden folder beside the scene and moved to their names last, the scene after the viewer file. A run that fails leaves neither file, so the same command can run again.
 The gate discovers `<stage>-*.openflow.json` scenes with a matching top-level `source_sha256`. It does not discover the native files.
 No viewer is required for a design that runs without drawings.
 

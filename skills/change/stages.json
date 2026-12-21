@@ -351,7 +351,8 @@
         "--copy",
         "{copy}",
         "--report",
-        "{report}"
+        "{report}",
+        "--require-upstream"
       ],
       "drawing": false,
       "inputs": [
@@ -422,6 +423,26 @@
     },
     {
       "n": 22,
+      "id": "verification-pack",
+      "skill": "prd:verification-pack",
+      "artifact": "verification-pack-v1-*.json",
+      "script": "skills/verification-pack/scripts/verification_pack.py",
+      "check_command": [
+        "{python}",
+        "{script}",
+        "check",
+        "--copy",
+        "{copy}",
+        "--report",
+        "{report}"
+      ],
+      "drawing": false,
+      "inputs": [
+        "skill-dir"
+      ]
+    },
+    {
+      "n": 23,
       "id": "architecture-handoff",
       "skill": "none in prd. The handoff of the first design came from a session script that is not part of this repo",
       "artifact": "architecture-handoff-*.json",
@@ -439,10 +460,10 @@
       "inputs": []
     },
     {
-      "n": 23,
+      "n": 24,
       "id": "slice-plans",
-      "skill": "none in prd. Written in the code repo plans folder",
-      "artifact": "slice-*.md",
+      "skill": "prd:slice-plans",
+      "artifact": "slice-plans-v1-*.json",
       "script": "skills/slice-plans/scripts/slice_plans.py",
       "check_command": [
         "{python}",
@@ -454,7 +475,9 @@
         "{report}"
       ],
       "drawing": false,
-      "inputs": []
+      "inputs": [
+        "markdown"
+      ]
     }
   ],
   "edges": [
@@ -887,6 +910,51 @@
       "from": "interface-contract",
       "to": "architecture-handoff",
       "class": "pinned"
+    },
+    {
+      "from": "use-cases",
+      "to": "verification-pack",
+      "class": "pinned"
+    },
+    {
+      "from": "fmea",
+      "to": "verification-pack",
+      "class": "pinned"
+    },
+    {
+      "from": "interface-contract",
+      "to": "verification-pack",
+      "class": "pinned"
+    },
+    {
+      "from": "test-strategy",
+      "to": "verification-pack",
+      "class": "pinned"
+    },
+    {
+      "from": "acceptance-suite",
+      "to": "verification-pack",
+      "class": "pinned"
+    },
+    {
+      "from": "verification-pack",
+      "to": "architecture-handoff",
+      "class": "pinned"
+    },
+    {
+      "from": "verification-pack",
+      "to": "slice-plans",
+      "class": "pinned"
+    },
+    {
+      "from": "acceptance-suite",
+      "to": "slice-plans",
+      "class": "pinned"
+    },
+    {
+      "from": "interface-contract",
+      "to": "slice-plans",
+      "class": "pinned"
     }
   ],
   "draft_corrections": [
@@ -915,7 +983,7 @@
   "merge_targets": {
     "data-flows": [
       {
-        "artifact": "data-flows-v1-*.json",
+        "artifact": "data-flows-v1*.json",
         "pointer": "/entries",
         "ids": "^DE\\.\\d+$",
         "json_string": [
@@ -927,7 +995,7 @@
         }
       },
       {
-        "artifact": "data-flows-v1-*.json",
+        "artifact": "data-flows-v1*.json",
         "pointer": "/externals",
         "ids": "^EXT\\.\\d+$",
         "value_key": "name"
@@ -946,31 +1014,31 @@
     ],
     "decomposition": [
       {
-        "artifact": "decomposition-functions-v1-*.json",
+        "artifact": "decomposition-functions-v1*.json",
         "pointer": "/functions",
         "ids": "^C\\d+\\.\\d+$"
       },
       {
-        "artifact": "decomposition-functions-v1-*.json",
+        "artifact": "decomposition-functions-v1*.json",
         "pointer": "/groups",
         "ids": "^GROUP\\.C\\d+$",
         "strip_prefix": "GROUP."
       },
       {
-        "artifact": "decomposition-plane-v1-*.json",
+        "artifact": "decomposition-plane-v1*.json",
         "pointer": "/level_1_clusters",
         "id_key": "cluster_id",
         "ids": "^C\\d+$"
       },
       {
-        "artifact": "decomposition-functions-v1-*.json",
+        "artifact": "decomposition-functions-v1*.json",
         "pointer": "/direct_flows",
         "id_key": "flow",
         "ids": "^DIRECT\\.DE\\.\\d+$",
         "strip_prefix": "DIRECT."
       },
       {
-        "artifact": "decomposition-plane-v1-*.json",
+        "artifact": "decomposition-plane-v1*.json",
         "pointer": "",
         "ids": "^PLANE\\.(_phase_status|decomposition_plane|plane_alignment_score|plane_rationale|complexity_measures|complexity_derivations|essential_complexity|delta_above_essential|gratuitous_complexity_flag|conway_law_alignment|method_refs)$",
         "strip_prefix": "PLANE.",
@@ -983,7 +1051,7 @@
     ],
     "ffbd": [
       {
-        "artifact": "ffbd-v1-*.json",
+        "artifact": "ffbd-v1*.json",
         "pointer": "/functions",
         "ids": "^F\\.\\d+(\\.\\d+)*$",
         "append": {
@@ -1003,17 +1071,17 @@
         ]
       },
       {
-        "artifact": "ffbd-v1-*.json",
+        "artifact": "ffbd-v1*.json",
         "pointer": "/logic_gates",
         "ids": "^(AND|OR|IT)\\.\\d+$"
       },
       {
-        "artifact": "ffbd-v1-*.json",
+        "artifact": "ffbd-v1*.json",
         "pointer": "/cross_cutting_pervasive",
         "ids": "^CC\\.\\d+$"
       },
       {
-        "artifact": "ffbd-v1-*.json",
+        "artifact": "ffbd-v1*.json",
         "pointer": "/data_blocks",
         "ids": "^DB\\.",
         "keys": [
@@ -1021,7 +1089,7 @@
         ]
       },
       {
-        "artifact": "ffbd-v1-*.json",
+        "artifact": "ffbd-v1*.json",
         "pointer": "/arrows",
         "ids": "^ARW\\.",
         "keys": [
@@ -1093,12 +1161,12 @@
     ],
     "fmea": [
       {
-        "artifact": "fmea-spec-*.json",
+        "artifact": "fmea-spec*.json",
         "pointer": "/rows",
         "ids": "^FM\\.\\d+$"
       },
       {
-        "artifact": "fmea-spec-*.json",
+        "artifact": "fmea-spec*.json",
         "pointer": "/reviews",
         "ids": "^REV\\.\\d+$"
       },
@@ -1713,6 +1781,12 @@
         "strip_prefix": "ACC."
       },
       {
+        "artifact": "acceptance-suite-v1-[0-9]*.json",
+        "pointer": "/reviews",
+        "ids": "^ACC\\.RV-\\d+$",
+        "strip_prefix": "ACC."
+      },
+      {
         "ids": "^EFF\\.acceptance-suite\\.",
         "effects": true
       }
@@ -1722,10 +1796,45 @@
         "artifact": "interface-contract*.json",
         "pointer": "/routes",
         "ids": "^IC\\.RT\\.[A-Za-z0-9._-]+$",
-        "strip_prefix": "IC.RT."
+        "strip_prefix": "IC.RT.",
+        "id_key": "operation_id"
       },
       {
         "ids": "^EFF\\.interface-contract\\.",
+        "effects": true
+      }
+    ],
+    "verification-pack": [
+      {
+        "artifact": "verification-pack-v1-*.json",
+        "pointer": "/features",
+        "ids": "^VP\\.FT\\.[a-z][a-z0-9-]*$"
+      },
+      {
+        "artifact": "verification-pack-v1-*.json",
+        "pointer": "/formal_verification_candidates",
+        "ids": "^VP\\.FV\\.[A-Za-z0-9._-]+$"
+      },
+      {
+        "artifact": "verification-pack-v1-*.json",
+        "pointer": "/test_bindings",
+        "id_key": "test_row_id",
+        "ids": "^VP\\.TB\\.TR-\\d+$",
+        "strip_prefix": "VP.TB."
+      },
+      {
+        "ids": "^EFF\\.verification-pack\\.",
+        "effects": true
+      }
+    ],
+    "slice-plans": [
+      {
+        "artifact": "slice-plans-v1-*.json",
+        "pointer": "/slices",
+        "ids": "^SL\\.\\d+$"
+      },
+      {
+        "ids": "^EFF\\.slice-plans\\.",
         "effects": true
       }
     ]

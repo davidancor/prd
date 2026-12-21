@@ -5,7 +5,7 @@ license: MIT
 compatibility: A diagram viewer is optional. Only OpenFlowKit uses Node and npx, or its MCP server for live editing.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Diagram viewers
@@ -95,6 +95,17 @@ One browser profile holds one paired canvas.
 For a second live canvas, use another browser profile and port.
 Do not select "Use this tab" in a profile that holds another worker's canvas.
 After pairing, draw one test shape and verify that the other canvas did not change.
+
+## One document for every stage
+
+`create_diagram` draws on the active page and has no tool that adds a page. To keep every stage's pages in one document:
+
+1. After each stage `draw`, run `python3 scripts/merge_pages.py <project>.openflow.json <scene>.openflow.json`. It adds the scene's pages after the pages already in the project. A page with the same id is replaced, so a redraw leaves one copy.
+2. Serve the project file with `python3 scripts/serve_one.py <absolute path of the project file> 43977`.
+3. Run `scripts/load-in-page.js` in the OpenFlowKit home tab with `NAME` set to the project file name.
+4. Call `list_pages` to confirm the open document shows every merged page.
+
+A page created in the live tab by browser automation is not built. It needs a client that clicks the editor's add-page control, reads the new page id with `list_pages`, and selects that page before each draw.
 
 ## Imports and verification
 

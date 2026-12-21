@@ -235,16 +235,6 @@ class Inventory:
         return (t, c) in self.columns
 
 
-def read_json(path, what):
-    try:
-        with open(path) as f:
-            return json.load(f)
-    except OSError as e:
-        raise SC.BadInput(f'{what} {path} cannot be read: {e.strerror}')
-    except ValueError as e:
-        raise SC.BadInput(f'{what} {path} is not JSON: {e}')
-
-
 # The build: spec plus upstream into one model.
 
 def derive(spec, up, inv, stamp):
@@ -341,6 +331,42 @@ def derive(spec, up, inv, stamp):
         return field
 
     out_classes, kinds_of, auto = [], {}, collections.OrderedDict()
+
+    def collect_refs(c, wflows):
+        cid = c['id']
+        sharing = lambda f: [i for i in C if f in taken[i]]  # noqa: E731
+        for f in wflows:
+            if len(sharing(f)) > 1 and not any(cid in whole_holders(r) for r in c.get('records', [])):
+                continue
+            if cid in spec.get('ref_skip_classes', []):
+                continue
+            for x in up.fields(f):
+                m = REF.match(str(x.get('type', '')))
+                if not m:
+                    continue
+                to = ref_class(m.group(1), f"{f}#{x.get('name')}")
+                if to is None or (to == cid and cid not in spec.get('self_ref_roles', {})):
+                    continue
+                if any({h['from'], h['to']} == {cid, to} for h in hand):
+                    continue
+                auto.setdefault((cid, to), []).append((x.get('name'), f, bool(x.get('optional'))))
+
+    def add_inferred_assocs():
+        for (frm, to), refs in auto.items():
+            per_flow = collections.Counter(r[1] for r in refs)
+            many = any(k > 1 for k in per_flow.values()) or any(r[0].endswith(('_ids', '_refs')) for r in refs)
+            roles = sorted({role_of(r[0]) for r in refs}, key=lambda r: (len(r), r))
+            if frm == to:
+                roles, many = [spec['self_ref_roles'][frm]], False
+            optional = any(o.get('from') == frm and o.get('to') == to for o in spec.get('optional_refs', []))
+            partial = bool(C[frm].get('content_from_payloads')) and bool(set(taken[frm]) - set(per_flow))
+            flows = sorted({f'{r[1]}#{r[0]}' for r in refs}, key=id_key)
+            ucs = sorted({uc_key(u) for r in refs for u in up.flows[r[1]]['_notes'].get('use_cases', []) or []} - {None})
+            add_assoc({'from': frm, 'to': to, 'from_mult': '*',
+                       'to_mult': '*' if many else ('0..1' if optional or all(r[2] for r in refs) or partial else '1'),
+                       'kind': 'association', 'roles': roles, 'flows': flows, 'built_columns': [],
+                       'use_cases': [up.uc_id(u) for u in ucs], 'source': None, 'distinct_reason': None})
+
     for c in classes:
         cid = c['id']
         num = '.'.join(re.findall(r'\d+', cid)) or cid
@@ -371,22 +397,7 @@ def derive(spec, up, inv, stamp):
                 content.append({'kind': kind, 'from_flow': f, 'value_object': shape.get('name'),
                                 'fields': [{'name': x.get('name'), 'type': x.get('type'), 'optional': bool(x.get('optional'))}
                                            for x in up.fields(f)]})
-        sharing = lambda f: [i for i in C if f in taken[i]]  # noqa: E731
-        for f in wflows:
-            if len(sharing(f)) > 1 and not any(cid in whole_holders(r) for r in c.get('records', [])):
-                continue
-            if cid in spec.get('ref_skip_classes', []):
-                continue
-            for x in up.fields(f):
-                m = REF.match(str(x.get('type', '')))
-                if not m:
-                    continue
-                to = ref_class(m.group(1), f"{f}#{x.get('name')}")
-                if to is None or (to == cid and cid not in spec.get('self_ref_roles', {})):
-                    continue
-                if any({h['from'], h['to']} == {cid, to} for h in hand):
-                    continue
-                auto.setdefault((cid, to), []).append((x.get('name'), f, bool(x.get('optional'))))
+        collect_refs(c, wflows)
         by_fn = collections.defaultdict(list)
         open_flows = []
         for f in wflows:
@@ -426,20 +437,7 @@ def derive(spec, up, inv, stamp):
                             'functions': sorted(by_fn, key=id_key), 'attributes': attrs, 'content_kinds': content,
                             'operations': ops, 'open_writer_flows': open_flows, 'design_gap': c.get('design_gap')})
 
-    for (frm, to), refs in auto.items():
-        per_flow = collections.Counter(r[1] for r in refs)
-        many = any(k > 1 for k in per_flow.values()) or any(r[0].endswith(('_ids', '_refs')) for r in refs)
-        roles = sorted({role_of(r[0]) for r in refs}, key=lambda r: (len(r), r))
-        if frm == to:
-            roles, many = [spec['self_ref_roles'][frm]], False
-        optional = any(o.get('from') == frm and o.get('to') == to for o in spec.get('optional_refs', []))
-        partial = bool(C[frm].get('content_from_payloads')) and bool(set(taken[frm]) - set(per_flow))
-        flows = sorted({f'{r[1]}#{r[0]}' for r in refs}, key=id_key)
-        ucs = sorted({uc_key(u) for r in refs for u in up.flows[r[1]]['_notes'].get('use_cases', []) or []} - {None})
-        add_assoc({'from': frm, 'to': to, 'from_mult': '*',
-                   'to_mult': '*' if many else ('0..1' if optional or all(r[2] for r in refs) or partial else '1'),
-                   'kind': 'association', 'roles': roles, 'flows': flows, 'built_columns': [],
-                   'use_cases': [up.uc_id(u) for u in ucs], 'source': None, 'distinct_reason': None})
+    add_inferred_assocs()
 
     enums = []
     for e in spec.get('enums', []):
@@ -595,7 +593,7 @@ def wid(w):
     return str(w.get('id') or w.get('word'))
 
 
-def r1(x):
+def record_cites_upstream(x):
     out = []
     for c in x.classes():
         cid = c['id']
@@ -637,7 +635,7 @@ def flow_cite_problem(x, rid, ref):
     return None
 
 
-def r2(x):
+def cited_flow_exists(x):
     found = []
     for c in x.classes():
         cid = c['id']
@@ -661,7 +659,7 @@ def r2(x):
     return [(owner, p) for owner, rid, ref in found for p in [flow_cite_problem(x, rid, ref)] if p]
 
 
-def r3(x):
+def cited_use_case_exists(x):
     if not x.up.use_cases:
         raise _NotRun('the use-cases copy names no use case' + ''.join('. ' + p for p in x.up.use_case_problems))
     found = []
@@ -678,15 +676,15 @@ def r3(x):
     return [(o, f'{rid} cites use case {u}, which the use cases lack') for o, rid, u in found if uc_key(u) not in x.up.use_cases]
 
 
-def r4(x):
+def class_cites_use_case(x):
     return [(c['id'], f"{c['id']} cites no use case") for c in x.classes() if not c.get('use_cases')]
 
 
-def r5(x):
+def class_holds_data_flow(x):
     return [(c['id'], f"{c['id']} holds no data flow record") for c in x.classes() if not c.get('records')]
 
 
-def r6(x):
+def taken_flow_matches_record(x):
     out = []
     for c in x.classes():
         mine = set(c.get('records') or [])
@@ -699,7 +697,7 @@ def r6(x):
     return out
 
 
-def r7(x):
+def record_flows_have_a_class(x):
     out = []
     for r in sorted(set(x.up.writers) | set(x.up.readers)):
         holders = [c for c in x.classes() if r in (c.get('records') or [])]
@@ -711,7 +709,7 @@ def r7(x):
     return out
 
 
-def r8(x):
+def record_belongs_to_class(x):
     held = {r for c in x.classes() for r in (c.get('records') or [])}
     mapped = x.m.get('ref_classes') if isinstance(x.m.get('ref_classes'), dict) else {}
     classes = {c['id'] for c in x.classes()}
@@ -719,16 +717,16 @@ def r8(x):
             if r not in held and not (r in x.up.ref_targets and mapped.get(r) in classes)]
 
 
-def r9(x):
+def record_class_has_writer(x):
     return [(c['id'], f"{c['id']} has no writer flow") for c in x.classes()
             if c.get('records') and c.get('kind') != 'reference' and not x.flows(c, 'writes')]
 
 
-def r10(x):
+def record_class_has_reader(x):
     return [(c['id'], f"{c['id']} has no reader flow") for c in x.classes() if c.get('records') and not x.flows(c, 'reads')]
 
 
-def r11(x):
+def association_ends_are_classes(x):
     classes, out = {c['id'] for c in x.classes()}, []
     for a in x.assocs():
         aid = a.get('id')
@@ -738,7 +736,7 @@ def r11(x):
     return out
 
 
-def r12(x):
+def no_association_is_an_inverse(x):
     out, earlier = [], []
     for a in x.assocs():
         for b in earlier:
@@ -750,7 +748,7 @@ def r12(x):
     return out
 
 
-def r13(x):
+def enum_is_used_and_has_values(x):
     enums, used, out = {e.get('id') for e in x.enums()}, set(), []
     for c in x.classes():
         for a in x.attrs(c):
@@ -767,12 +765,12 @@ def r13(x):
     return out
 
 
-def r14(x):
+def operation_cites_function(x):
     return [(c['id'], f"{o.get('id')} cites function {o.get('function')}, which the decomposition and the FFBD lack")
             for c in x.classes() for o in x.ops(c) if o.get('function') and x.up.function_flows(o['function']) is None]
 
 
-def r15(x):
+def function_has_one_owner_operation(x):
     on = collections.defaultdict(list)
     for c in x.classes():
         for o in x.ops(c):
@@ -796,7 +794,7 @@ def r15(x):
     return out
 
 
-def r16(x):
+def decomposition_writer_has_operation(x):
     cited = {o.get('function') for c in x.classes() for o in x.ops(c)}
     out = []
     for g, fn in x.up.functions.items():
@@ -806,12 +804,12 @@ def r16(x):
     return out
 
 
-def r17(x):
+def writer_flow_has_function(x):
     return [(c['id'], f"{c['id']} writer flow {f} has no decomposition function")
             for c in x.classes() for f in x.flows(c, 'writes') if not x.up.fn_by_flow.get(f)]
 
 
-def r18(x):
+def operation_cites_behavior(x):
     out = []
     for c in x.classes():
         for o in x.ops(c):
@@ -828,7 +826,7 @@ def r18(x):
     return out
 
 
-def r19(x):
+def attribute_type_is_domain_type(x):
     types = x.m.get('domain_types')
     if not isinstance(types, list):
         raise _NotRun('the model lists no domain types')
@@ -851,7 +849,7 @@ def sql_type(t):
     return array or base != s or word == word.lower() or word == word.upper()
 
 
-def r20(x):
+def attribute_type_is_not_sql(x):
     return [(c['id'], f"{a.get('id')} domain type {a.get('domain_type')} is an SQL type")
             for c in x.classes() for a in x.attrs(c) if sql_type(a.get('domain_type'))]
 
@@ -865,12 +863,12 @@ def all_ids(x):
     return [i for i in ids if i]
 
 
-def r21(x):
+def ids_are_unique(x):
     counts = collections.Counter(all_ids(x))
     return [(None, f'{i} is used {k} times') for i, k in counts.items() if k > 1]
 
 
-def r22(x):
+def names_and_definitions_are_distinct(x):
     out, defs, names = [], {}, {}
     for c in x.classes():
         d = c.get('definition')
@@ -897,12 +895,12 @@ def r22(x):
     return out
 
 
-def r23(x):
+def rule_text_is_not_repeated(x):
     rules = collections.Counter(a.get('rule') for c in x.classes() for a in x.attrs(c) if a.get('rule'))
     return [(None, f'rule text on {k} attributes: {r}') for r, k in rules.items() if k > 2]
 
 
-def r24(x):
+def personal_data_attribute_has_flow(x):
     out = []
     for c in x.classes():
         for a in x.attrs(c):
@@ -917,7 +915,7 @@ def r24(x):
     return out
 
 
-def r25(x):
+def personal_data_flow_reaches_class(x):
     pii_classes = {c['id'] for c in x.classes() if any(a.get('pii_class') not in (None, 'none') for a in x.attrs(c))}
     taken = collections.defaultdict(set)
     for c in x.classes():
@@ -941,17 +939,17 @@ def r25(x):
     return out
 
 
-def r26(x):
+def class_has_association_or_flow(x):
     linked = {a.get('from') for a in x.assocs()} | {a.get('to') for a in x.assocs()}
     return [(c['id'], f"{c['id']} has no association and no flow") for c in x.classes()
             if c['id'] not in linked and not x.flows(c, 'writes') and not x.flows(c, 'reads')]
 
 
-def r27(x):
+def value_object_has_fields(x):
     return [(vid(v), f"{vid(v)} {v.get('name')} has no designed fields") for v in x.vos() if not v.get('fields') or v.get('open')]
 
 
-def r28(x):
+def built_cites_are_in_inventory(x):
     cites = []
     for c in x.classes():
         cites += [(c['id'], c['id'], t, True) for t in as_list(c.get('built_tables'), 'built_tables')]
@@ -971,7 +969,7 @@ def r28(x):
     return out
 
 
-def r29(x):
+def class_kind_shapes_are_bounded(x):
     out = []
     for c in x.classes():
         n = len(as_list(c.get('content_kinds'), f"{c['id']} content_kinds"))
@@ -980,7 +978,7 @@ def r29(x):
     return out
 
 
-def r30(x):
+def operation_writes_join_up(x):
     out = []
     for c in x.classes():
         at, ops = x.attrs(c), x.ops(c)
@@ -1006,7 +1004,7 @@ def r30(x):
     return out
 
 
-def r31(x):
+def text_attribute_names_no_fixed_set(x):
     enums, out = {e.get('id') for e in x.enums()}, []
     for c in x.classes():
         for a in x.attrs(c):
@@ -1062,13 +1060,13 @@ def scene_ids(scene):
     return [i for i in ids if re.fullmatch(r'(CL|AT|OP|AS)\.[0-9.]*[0-9]', i)]
 
 
-def r32(x):
+def markdown_matches_json(x):
     if x.markdown is None:
         raise _NotRun('check needs --markdown <the markdown built from this JSON>')
     return [(None, p) for p in compare_ids(x.m, markdown_ids(x.markdown), 'markdown')]
 
 
-def r33(x):
+def drawing_matches_json(x):
     if x.drawing is None:
         raise _NotRun('check needs --drawing <the drawing of this JSON>')
     out = []
@@ -1077,9 +1075,41 @@ def r33(x):
     return out + [(None, p) for p in compare_ids(x.m, scene_ids(x.drawing), 'drawing')]
 
 
-CHECKS = {f'CM.R{n}': fn for n, fn in enumerate(
-    [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25,
-     r26, r27, r28, r29, r30, r31, r32, r33], 1)}
+CHECKS = {
+    'CM.R1': record_cites_upstream,
+    'CM.R2': cited_flow_exists,
+    'CM.R3': cited_use_case_exists,
+    'CM.R4': class_cites_use_case,
+    'CM.R5': class_holds_data_flow,
+    'CM.R6': taken_flow_matches_record,
+    'CM.R7': record_flows_have_a_class,
+    'CM.R8': record_belongs_to_class,
+    'CM.R9': record_class_has_writer,
+    'CM.R10': record_class_has_reader,
+    'CM.R11': association_ends_are_classes,
+    'CM.R12': no_association_is_an_inverse,
+    'CM.R13': enum_is_used_and_has_values,
+    'CM.R14': operation_cites_function,
+    'CM.R15': function_has_one_owner_operation,
+    'CM.R16': decomposition_writer_has_operation,
+    'CM.R17': writer_flow_has_function,
+    'CM.R18': operation_cites_behavior,
+    'CM.R19': attribute_type_is_domain_type,
+    'CM.R20': attribute_type_is_not_sql,
+    'CM.R21': ids_are_unique,
+    'CM.R22': names_and_definitions_are_distinct,
+    'CM.R23': rule_text_is_not_repeated,
+    'CM.R24': personal_data_attribute_has_flow,
+    'CM.R25': personal_data_flow_reaches_class,
+    'CM.R26': class_has_association_or_flow,
+    'CM.R27': value_object_has_fields,
+    'CM.R28': built_cites_are_in_inventory,
+    'CM.R29': class_kind_shapes_are_bounded,
+    'CM.R30': operation_writes_join_up,
+    'CM.R31': text_attribute_names_no_fixed_set,
+    'CM.R32': markdown_matches_json,
+    'CM.R33': drawing_matches_json,
+}
 
 
 def evaluate(model, up, inv, markdown=None, drawing=None, copy_hash=None, rules=None):
@@ -1236,14 +1266,14 @@ def contract_check(args, report):
     if not isinstance(model, dict):
         raise SC.BadInput(f'the {ARTIFACT} file of the copy is not a JSON object')
     up = Upstream.from_copies({s: args.upstream[s] for s in UPSTREAM if s in args.upstream})
-    inv = Inventory(read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
+    inv = Inventory(SC.read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
     markdown = None
     if args.markdown:
         try:
             markdown = Path(args.markdown).read_text()
         except OSError as e:
             raise SC.BadInput(f'the markdown {args.markdown} cannot be read: {e.strerror}')
-    drawing = read_json(args.drawing, 'the drawing') if args.drawing else None
+    drawing = SC.read_json(args.drawing, 'the drawing') if args.drawing else None
     report.source(SCHEMA_PATH, '', SC.sha256_bytes(SCHEMA))
     schema_rule(report, model)
     report_rules(report, evaluate(model, up, inv, markdown, drawing, SC.copy_sha256(args.copy)))
@@ -1315,13 +1345,13 @@ def build(argv):
     except SystemExit:
         return SC.BAD_INPUT
     try:
-        paths = SC._upstream(args.upstream)
+        paths = SC.upstream_paths(args.upstream)
         missing = [s for s in UPSTREAM if s not in paths]
         if missing:
             raise SC.BadInput('build needs --upstream ' + ' '.join(f'{s}=<copy>' for s in missing))
-        spec = read_json(args.spec, 'the spec')
+        spec = SC.read_json(args.spec, 'the spec')
         up = Upstream.from_copies(paths)
-        inv = Inventory(read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
+        inv = Inventory(SC.read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
         stamp = stamp_now()
         out_json = Path(args.out_dir) / f'class-model-v1-{stamp}.json'
         out_md = Path(args.out_dir) / f'class-model-{stamp}.md'
@@ -1355,7 +1385,7 @@ def build(argv):
     return SC.PASS
 
 
-def legacy_main(argv):
+def other_commands(argv):
     if argv and argv[0] == 'build':
         return build(argv[1:])
     print('class_model.py commands: build, check --copy, apply, draw. See the docstring.', file=sys.stderr)
@@ -1365,5 +1395,5 @@ def legacy_main(argv):
 CHECK_FLAGS = (('--built-inventory', {}), ('--markdown', {}), ('--drawing', {}))
 
 if __name__ == '__main__':
-    raise SystemExit(SC.main(STAGE, sys.argv[1:], legacy_main, apply=contract_apply, check=contract_check, draw=contract_draw,
+    raise SystemExit(SC.main(STAGE, sys.argv[1:], other_commands, apply=contract_apply, check=contract_check, draw=contract_draw,
                              check_flags=CHECK_FLAGS, script=__file__))

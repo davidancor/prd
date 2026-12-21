@@ -2,7 +2,7 @@
 
 This folder holds a small public design and one change to it. The design is a parcel delivery pilot in one city. It has one depot, about 300 parcels a day and 40 business senders. All names in it are made up.
 
-The design covers all 23 stages of `skills/change/stages.json`, from the context diagram down to the slice plans. The change is CR-1. The owner asked for it in these words:
+The design covers all 24 stages of `skills/change/stages.json`, from the context diagram down to the slice plans. The change is CR-1. The owner asked for it in these words:
 
 > Let a recipient collect the parcel at a pickup point when nobody is home.
 
@@ -30,7 +30,7 @@ The command exits 0 only when four things hold. The fold passes. No `record` rul
 | `design/slices/` | The three slice plans S1, S2 and S3. |
 | `links-spec.json` | The binding of each file to its stage, and of each stage graph edge to the pin that records it. |
 | `change/change-request-CR-1-20260112T090000Z.json` | The change request: the owner words, the design calls and the entry stages. |
-| `change/records-<stage>.json` | The CR-1 records of one stage, 94 records in all. |
+| `change/records-<stage>.json` | The CR-1 records of one stage, 99 records in all. |
 | `change/regenerated/` | Four files that a generator wrote again from the merged copies. They replace a baseline file each. |
 | `change/parcel-change-CR-1-2026-01-12.openflow.json` | The canvas that draws the new external and the new use case UC04. |
 | `change/slice-2-addendum-CR-1.md` | The pickup point work of slice 2. Slice 2 itself is not edited. |
@@ -51,7 +51,7 @@ Every step runs with the work folder as the working directory. Records name the 
 | 7 | `fold.py` | Runs each stage check before and after CR-1 and applies the gate. Writes the new manifest. |
 | 8 | `check.py` | Checks the new manifest. |
 
-In step 4, 18 stages run their own `apply`, which validates the records first. Decomposition, N2 and FMEA take `delta.py --regenerated`. Their files hold upstream hashes and derived measures, and no record can change those fields. The architecture handoff and the slice plans have no stage script yet, so `delta.py` writes their deltas.
+In step 4, 20 stages run their own `apply`, which validates the records first. Decomposition, N2 and FMEA take `delta.py --regenerated`. Their files hold upstream hashes and derived measures, and no record can change those fields. The architecture handoff has no stage script yet, so `delta.py` writes its delta.
 
 In step 7 the data flows check and the ffbd check read the specs that end in `-cr1`. Those specs expect UC04 and F.3.3. With the baseline specs, `DF.D7`, `FFBD.K1` and `FFBD.K2` would rise, and gate G3 would refuse the fold.
 
@@ -68,7 +68,7 @@ The baseline counts come from `seed.py` on the baseline manifest, with the same 
 | data-flows | 2 | 0 | 0 | 0 |
 | decomposition | 2 | 0 | 1 | 0 |
 | ffbd | 75 | 62 | 71 | 62 |
-| n2 | 6 | 0 | 5 | 0 |
+| n2 | 7 | 0 | 6 | 0 |
 | use-case-behavior | 27 | 27 | 27 | 27 |
 | fmea | 21 | 19 | 20 | 19 |
 | requirements | 24 | 23 | 23 | 23 |
@@ -77,15 +77,16 @@ The baseline counts come from `seed.py` on the baseline manifest, with the same 
 | decision-triage | 0 | 0 | 0 | 0 |
 | house-of-quality | 5 | 3 | 4 | 3 |
 | class-model | 3 | 2 | 2 | 2 |
-| interface-matrix | 2 | 2 | 2 | 2 |
+| interface-matrix | 10 | 2 | 8 | 2 |
 | data-schema | 7 | 6 | 6 | 6 |
 | api-design | 5 | 4 | 5 | 4 |
 | interface-contract | 0 | 0 | 0 | 0 |
 | coding-guidelines | 0 | 0 | 0 | 0 |
 | test-strategy | 1 | 1 | 1 | 1 |
 | acceptance-suite | 1 | 1 | 1 | 1 |
+| verification-pack | 2 | 2 | 2 | 2 |
 | architecture-handoff | 1 | 0 | 1 | 0 |
-| slice-plans | 1 | 0 | 1 | 0 |
+| slice-plans | 0 | 0 | 0 | 0 |
 
 The decision network falls from 10 to 8 in part because `DN.R163` passes after CR-1. The rule looks for a decision in slot D-05, and DN.05 fills that slot. It does not judge the content of DN.05.
 
@@ -101,7 +102,8 @@ Each rule that still fails reads an input that this example does not hold. Many 
 | decomposition | `DEC.R31` | Five or more level 1 clusters. The design has four. |
 | ffbd | 62 rules not run, `R40`, `R62`, `R72` | The phase documents of a process run. |
 | ffbd | `R105`, `R107`, `R108`, `R111` | An authentication function, an AI function, five top-level functions and three children each. |
-| n2 | `N2.R12`, `R24`, `R44` | A schema tag that another rule forbids, loop cells joined across gate nodes, and endpoint counts. |
+| n2 | `N2.K5` | The hash of the current `skills/n2/scripts/n2.py`. The two n2 files pin the hash of an older version of the script. |
+| n2 | `N2.R12`, `R24` on 3 interfaces, `R44` | A schema tag that another rule forbids, loop cells joined across gate nodes, and endpoint counts. |
 | use-case-behavior | 27 rules not run | An activity canvas as a stage file, and the context diagram as an upstream copy. |
 | fmea | 19 rules not run, `FMEA.K4` | A residual risks file, and a rated row for the re-route loop CL-1. |
 | requirements | 23 rules not run | An engine evaluation, two final reviews and a delving report. |
@@ -109,11 +111,13 @@ Each rule that still fails reads an input that this example does not hold. Many 
 | decision-network | `DN.R164` to `R171` | Seven engine decisions of the rule source, such as agent topology and memory. |
 | house-of-quality | `HOQ.R090` to `R093` | Customer priorities and engine intake fields. |
 | class-model | `CM.R32`, `CM.R33` | The markdown and the drawing of the merged copy. The runner passes neither to the check. |
+| interface-matrix | `IM.R8`, 6 items | The form pairs of IF-01 to IF-05. The form-function allocation lists one pair for each, and the interface specs hold an empty `form_pairs` for each. |
 | interface-matrix | `IM.R12`, `IM.R14` | The workbook and the markdown that `export` builds from the merged copy. The runner passes neither. |
 | data-schema | `DS.R15`, `R16`, `R18`, `R29` to `R31` | The DBML, the markdown and the drawing of the merged copy. The runner passes none of them. |
 | api-design | `API.R23`, `R24`, `R41`, `R42`, `API.R36` | The OpenAPI file and the markdown of the merged copy. `API.R36` fails the read API.002, because its flow DE.04 carries fields that no class attribute holds. |
 | test-strategy, acceptance-suite | `TS.R10`, `AS.R7` | The markdown that `build` writes. The runner passes none. |
-| architecture-handoff, slice-plans | `NOT_BUILT` | A stage script. Neither stage has one yet. |
+| verification-pack | `VP.R5`, `VP.R6` | The rendered `verify-<app>/` folder, with its `SKILL.md` and `features/` map. The runner passes no `--skill-dir`. |
+| architecture-handoff | `NOT_BUILT` | A stage script. The stage has none yet. |
 
 ## Changing the example
 

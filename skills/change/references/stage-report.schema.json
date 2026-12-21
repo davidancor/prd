@@ -12,8 +12,8 @@
     "script": {"type": "string", "minLength": 1, "description": "The owning script that wrote the report."},
     "check_id": {
       "type": "string",
-      "pattern": "^([0-9a-f]{64}|not-built)$",
-      "description": "sha256 of the owning script file, or `not-built`. fold.py compares counts only between reports with one check_id."
+      "pattern": "^([0-9a-f]{64}|not-built|no-file)$",
+      "description": "sha256 of the owning script file, `not-built` for a stage with no script, or `no-file` for a project with no file of the stage. fold.py compares counts only between reports with one check_id."
     },
     "copy": {
       "type": "object",
@@ -49,8 +49,15 @@
           "rule_id": {"type": "string", "minLength": 1, "description": "Stable ID, such as FMEA.R12."},
           "guide_row": {"type": "string", "minLength": 1, "description": "The rule ID, the same text as rule_id. The c1v source line of a rule stays in private files."},
           "class": {"enum": ["record", "stage"]},
-          "status": {"enum": ["pass", "fail"]},
+          "status": {"enum": ["pass", "fail", "out_of_scope"], "description": "out_of_scope: the copy lists the rule's section in out-of-scope.json. The rule is not judged and counts as no failure."},
           "evidence": {"type": "array", "items": {"type": "string"}, "description": "Record IDs or JSON pointers that prove the status."},
+          "out_of_scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["section", "reason", "owner"],
+            "description": "Present exactly when status is out_of_scope. Copied from the section of out-of-scope.json that names the rule.",
+            "properties": {"section": {"type": "string", "minLength": 1}, "reason": {"type": "string", "minLength": 1}, "owner": {"type": "string", "minLength": 1}}
+          },
           "not_run": {"const": true, "description": "Present on a failing stage rule that could not be judged: another rule blocks it, or a project input is missing. The evidence is the reason. fold.py leaves such a rule out of the count comparison."}
         }
       }

@@ -95,8 +95,9 @@ class Project:
         self.count = 0
 
     def pin(self, spec):
-        spec['source_hashes'] = {'n2': SC.sha256_bytes(self.up['n2'] / 'n2-chart-fixture.json'), 'ffbd': SC.sha256_bytes(self.up['ffbd'] / 'ffbd-v1-fixture.json'),
-                                 'flows': SC.sha256_bytes(self.up['data-flows'] / 'data-flows-v1-fixture.json'), 'scales': SC.sha256_bytes(self.scales)}
+        first = lambda stage: sorted(self.up[stage].glob('*.json'))[0]
+        spec['source_hashes'] = {'n2': SC.sha256_bytes(first('n2')), 'ffbd': SC.sha256_bytes(first('ffbd')),
+                                 'flows': SC.sha256_bytes(first('data-flows')), 'scales': SC.sha256_bytes(self.scales)}
 
     def copy_of(self, spec, changed=(), residual=True):
         """A new copy folder holding the spec and the residual file. changed lists the record IDs the open change touches.
@@ -214,7 +215,7 @@ class ContractCheck(unittest.TestCase):
         mutation('K2 invented exchange', {'FMEA.K2.baseline', 'FMEA.K3'}, lambda s: s['rows'][s['rows'].index(next(r for r in s['rows'] if r['id'] == interface['id']))].update(exchanges=['an exchange the chart does not hold']))
         mutation('K3 row removed', {'FMEA.K3'}, lambda s: s.update(rows=[r for r in s['rows'] if r['target']['kind'] != 'loop']))
         mutation('K4 parked gap', {'FMEA.K4'}, lambda s: s.update(rows=[r for r in s['rows'] if r['target']['ref'] != 'CL-1'], gaps=[{'kind': 'loop', 'ref': 'CL-1', 'reason': 'Waiting for the re-route rule.'}]))
-        mutation('K5 severity out of range', {'FMEA.K5.baseline', 'FMEA.S1.baseline'}, lambda s: s['rows'][0].update(severity=9))
+        mutation('K5 severity out of range', {'FMEA.K5.baseline', 'FMEA.R007.baseline'}, lambda s: s['rows'][0].update(severity=9))
         mutation('K6 short basis', {'FMEA.K6.baseline', 'FMEA.K6B.baseline'}, lambda s: s['rows'][0].update(likelihood_basis='Likely.'))
         mutation('K7 baseline missing', {'FMEA.K7'}, lambda s: s.update(baseline=''))
         mutation('K8 repeated cause', {'FMEA.K8.baseline'}, lambda s: s['rows'].append(dict(s['rows'][0], id='FM.99')))
@@ -313,7 +314,7 @@ class ContractCheck(unittest.TestCase):
         spec['rows'][0]['likelihood_basis'] = 'Likely.'
         spec['rows'][0]['severity'] = 9
         result, report = self.p.check(spec, changed=[spec['rows'][0]['id']])
-        self.assertTrue({'FMEA.K4', 'FMEA.K11', 'FMEA.K6', 'FMEA.S1', 'FMEA.K5'} <= failing(report), failing(report))
+        self.assertTrue({'FMEA.K4', 'FMEA.K11', 'FMEA.K6', 'FMEA.R007', 'FMEA.K5'} <= failing(report), failing(report))
         self.assertEqual(not_run(report), {})
 
     def test_owner_words_need_the_rulings_file_and_are_not_run_without_the_flag(self):
@@ -390,6 +391,42 @@ class ContractCheck(unittest.TestCase):
         result, report = self.p.check(upstream=False)
         self.assertEqual(result.returncode, 2)
         self.assertIn('n2', result.stderr)
+        self.assertIsNone(report)
+
+    def rename_upstream(self, stage, name):
+        folder = self.p.up[stage]
+        source = next(folder.glob('*.json'))
+        renamed = folder.parent / f'{folder.name}-renamed'
+        renamed.mkdir()
+        shutil.copy(source, renamed / name)
+        self.p.up[stage] = renamed
+
+    def test_check_reads_an_ffbd_copy_that_holds_the_unstamped_name(self):
+        self.rename_upstream('ffbd', 'ffbd-v1.json')
+        result, report = self.p.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(failing(report), set())
+
+    def test_check_reads_a_data_flows_copy_that_holds_the_unstamped_name(self):
+        self.rename_upstream('data-flows', 'data-flows-v1.json')
+        result, report = self.p.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(failing(report), set())
+
+    def test_check_names_both_files_when_an_ffbd_copy_holds_an_unstamped_and_a_stamped_file(self):
+        shutil.copy(self.p.up['ffbd'] / 'ffbd-v1-fixture.json', self.p.up['ffbd'] / 'ffbd-v1.json')
+        result, report = self.p.check()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn('ffbd-v1.json', result.stderr)
+        self.assertIn('ffbd-v1-fixture.json', result.stderr)
+        self.assertIsNone(report)
+
+    def test_check_names_both_files_when_a_data_flows_copy_holds_two_stamped_files(self):
+        shutil.copy(self.p.up['data-flows'] / 'data-flows-v1-fixture.json', self.p.up['data-flows'] / 'data-flows-v1-other.json')
+        result, report = self.p.check()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn('data-flows-v1-fixture.json', result.stderr)
+        self.assertIn('data-flows-v1-other.json', result.stderr)
         self.assertIsNone(report)
 
     def test_a_report_is_never_overwritten(self):

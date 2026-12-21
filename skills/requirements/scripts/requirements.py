@@ -81,26 +81,7 @@ def rid_of(r, i=0):
     return str(r["id"]) if r.get("id") is not None else f"#{i}"
 
 
-def uniq(seq):
-    seen, out = set(), []
-    for s in seq:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
-
-
 # ---------------------------------------------------------------- the pinned c1v files
-
-def load_jsonschema():
-    try:
-        import jsonschema
-    except ImportError:
-        raise SC.BadInput("the jsonschema module is missing")
-    except Exception as e:  # under `python3 -I` the jsonschema of /usr/local/bin/python3 fails with a TypeError
-        raise SC.BadInput(f"the jsonschema module did not import: {type(e).__name__}: {e}")
-    return jsonschema
-
 
 WIDER_REFS = {r"^DE\.[0-9]{2}$": r"^DE\.[0-9]{2,}$", r"^FM\.[0-9]{2}$": r"^FM\.[0-9]{2,}$"}
 
@@ -145,7 +126,7 @@ def problems(schema, value, limit=8):
     """Every way the value breaks the pinned subschema, up to a limit."""
     entry = _VALIDATORS.get(id(schema))
     if entry is None:
-        js = load_jsonschema()
+        js = SC.load_jsonschema()
         entry = _VALIDATORS[id(schema)] = (schema, js.validators.validator_for(schema)(schema))
     errors = sorted(entry[1].iter_errors(value), key=lambda e: ([str(p) for p in e.absolute_path], e.message))
     return [e.message[:160] for e in errors[:limit]]
@@ -678,13 +659,13 @@ def _(c):
         out += nested_issues(d, pinned(HANDOFF), ["operational_primitives"], PRIMITIVES, f"{n}: ")
         for prim in PRIMITIVES:
             out += nested_issues(d, pinned(HANDOFF), ["operational_primitives", prim], ["value", "unit", "math_derivation"], f"{n}: {prim} ")
-    return uniq(out)
+    return SC.uniq(out)
 
 
 @rule(P + "071")
 def _(c):
-    return uniq([p for n, d in artifact(c, "packet") for prim in PRIMITIVES
-                 for p in nested_issues(d, pinned(HANDOFF), ["operational_primitives", prim], ["value"], f"{n}: {prim} ")])
+    return SC.uniq([p for n, d in artifact(c, "packet") for prim in PRIMITIVES
+                    for p in nested_issues(d, pinned(HANDOFF), ["operational_primitives", prim], ["value"], f"{n}: {prim} ")])
 
 
 for _row, _field in (("072", "duration_s"), ("073", "actions_count"), ("074", "burstiness"), ("075", "think_time_s")):
@@ -1166,7 +1147,10 @@ record_rule(P + "161", ALL3, lambda r, c: not any(re.search(r"\b(TODO|TBD)\b", t
 
 def system_steps(c):
     """(record id, step id, action text) of each system step of the use case behavior copy."""
-    doc = c.upstream_one("use-case-behavior", UCB_FILE)
+    return behavior_system_steps(c.upstream_one("use-case-behavior", UCB_FILE))
+
+
+def behavior_system_steps(doc):
     return [(rec.get("id"), st.get("id"), st.get("action")) for rec in dicts(doc.get("records")) for st in dicts(rec.get("steps"))
             if isinstance(st.get("actor"), str) and st["actor"].strip().lower() in ("the system", "system")]
 
@@ -1324,30 +1308,35 @@ RULES[P + "182"] = lambda c: [f"{n}: problem_statement.is_solution_neutral is mi
 
 # ---------------------------------------------------------------- whole-copy schema rules: REQ.S1, REQ.S2, REQ.S3
 
-def schema_errors(schema_name, doc, list_key, records):
-    """Validate one virtual artifact. An error inside /<list_key>/<i> belongs to record i. Any other error is a root error."""
+def schema_errors(schema_name, doc, list_key, records, copy_key):
+    """Validate one virtual artifact. An error inside /<list_key>/<i> belongs to record i. Any other error is a root error.
+    records is the list as the copy holds it, so an entry that is not an object is named by its place in copy_key."""
     schema = pinned(schema_name)
-    validator = load_jsonschema().validators.validator_for(schema)(schema)
+    validator = SC.load_jsonschema().validators.validator_for(schema)(schema)
     ids, root = [], []
     for e in sorted(validator.iter_errors(doc), key=lambda e: ([str(p) for p in e.absolute_path], e.message)):
         where = list(e.absolute_path)
         if len(where) > 1 and where[0] == list_key and isinstance(where[1], int) and where[1] < len(records):
-            ids.append(rid_of(records[where[1]], where[1]))
+            rec = records[where[1]]
+            ids.append(rid_of(rec, where[1]) if isinstance(rec, dict) else f"{copy_key}/{where[1]}")
         else:
             root.append(("/" + "/".join(str(w) for w in where) if where else "(root)") + ": " + e.message[:300])
-    return uniq(ids), root
+    return SC.uniq(ids), root
 
 
 def schema_views(c):
-    """(rule id, c1v schema file, schema name, virtual artifact, list key, records). The copy files are not c1v artifacts, so each view
-    is built from the file root plus the record list under the c1v key: rows for phases 6 and 8, nfrs for the NFR list."""
-    nfr_doc = {"nfrs": c.nfr}
+    """(rule id, c1v schema file, virtual artifact, list key, records, key in the copy). The copy files are not c1v artifacts, so each view
+    is built from the file root plus the record list under the c1v key: rows for phases 6 and 8, nfrs for the NFR list.
+    The lists are the raw lists of the copy, so a malformed entry reaches the schema."""
+    fr, nfr, par = (as_list(c.req.get("functional_requirements")), as_list(c.req.get("nonfunctional_requirements")),
+                    as_list(c.con.get("parameters")))
+    nfr_doc = {"nfrs": nfr}
     if "system_name" in c.req:
         nfr_doc["system_name"] = c.req["system_name"]
     return [
-        (PREFIX + ".S1", "phase-6-requirements-table", {**c.req, "rows": c.fr}, "rows", c.fr),
-        (PREFIX + ".S2", "nfrs-v21", nfr_doc, "nfrs", c.nfr),
-        (PREFIX + ".S3", "phase-8-constants-table", {**c.con, "rows": c.par}, "rows", c.par),
+        (PREFIX + ".S1", "phase-6-requirements-table", {**c.req, "rows": fr}, "rows", fr, "functional_requirements"),
+        (PREFIX + ".S2", "nfrs-v21", nfr_doc, "nfrs", nfr, "nonfunctional_requirements"),
+        (PREFIX + ".S3", "phase-8-constants-table", {**c.con, "rows": par}, "rows", par, "parameters"),
     ]
 
 
@@ -1567,7 +1556,7 @@ for _n in range(79, 101):  # the flat shape of the c1v schemas file and its mirr
 # ---------------------------------------------------------------- the check
 
 def contract_check(args, report):
-    load_jsonschema()
+    SC.load_jsonschema()
     c = Ctx(args.docs, args.upstream)
     for name in PINNED_SCHEMAS:
         copy = REF / "schemas" / f"{name}.schema.json"
@@ -1591,8 +1580,8 @@ def contract_check(args, report):
             report.per_record(rid, rid, failing)
         else:
             report.rule(rid, rid, cls, failing)
-    for rid, schema_name, doc, key, records in schema_views(c):
-        ids, root = schema_errors(schema_name, doc, key, records)
+    for rid, schema_name, doc, key, records, copy_key in schema_views(c):
+        ids, root = schema_errors(schema_name, doc, key, records, copy_key)
         report.per_record(rid, rid, ids)
         report.rule(rid + ".root", rid + ".root", "stage", root)
 
@@ -1664,10 +1653,90 @@ def contract_draw(args):
     return SC.scene_from_ofk(draw_pages(doc), "Functional requirements")
 
 
-def legacy_main(argv):
+# ---------------------------------------------------------------- check of a fresh package
+
+PLAIN_DISPOSITIONS = ("requirement", "traced")  # these two need a requirement id. Any other word is a documented disposition
+
+
+def untraced(entries, key, wanted, known):
+    """The wanted names whose entry under key is missing, names an id that does not exist, or names none without a documented disposition."""
+    by_name = {e.get(key): e for e in dicts(entries)}
+    out = []
+    for name in wanted:
+        e = by_name.get(name)
+        ids = [i for i in as_list(e.get("requirement_ids")) if isinstance(i, str)] if e else []
+        documented = e is not None and text_ok(e.get("disposition")) and e["disposition"] not in PLAIN_DISPOSITIONS
+        if e is None or any(i not in known for i in ids) or not (ids or documented):
+            out.append(name)
+    return out
+
+
+def package_rules(pkg, steps, fmea_rows, report):
+    rows = pkg["requirements.json"]["requirements"]
+    ids = [r.get("id") for r in rows]
+    counts = {i: ids.count(i) for i in ids if text_ok(i)}
+    report.rule(PREFIX + ".P1", PREFIX + ".P1", "stage",
+                [f"requirements/{n} has no id" for n, i in enumerate(ids) if not text_ok(i)] + [i for i, n in counts.items() if n > 1])
+    coverage = pkg.get("coverage.json", {})
+    known = set(counts)
+    for rid, what, wanted, entries, key in ((".P2", "system step", steps, coverage.get("system_steps"), "step"),
+                                            (".P3", "FMEA row", fmea_rows, coverage.get("fmea_ledger"), "fm")):
+        if wanted is None:
+            report.not_run(PREFIX + rid, PREFIX + rid, "stage", f"no upstream copy gives the {what}s")
+        else:
+            report.rule(PREFIX + rid, PREFIX + rid, "stage", untraced(entries, key, wanted, known))
+    report.rule(PREFIX + ".P4", PREFIX + ".P4", "stage", [str(r.get("id")) for r in rows if not text_ok(r.get("acceptance_check"))])
+    report.rule(PREFIX + ".P5", PREFIX + ".P5", "stage", SC.unread_rows(pkg.get("verification.json", {}).get("reviews"), [i for i in ids if text_ok(i)]))
+
+
+def package_check(argv):
+    """check --package DIR --report R.json [--upstream use-case-behavior=DIR] [--upstream fmea=DIR]: the rules of a fresh package in the shape of references/extraction.md."""
+    try:
+        ap = argparse.ArgumentParser(prog="requirements.py check")
+        ap.add_argument("command")
+        ap.add_argument("--package", required=True)
+        ap.add_argument("--report", required=True)
+        ap.add_argument("--upstream", action="append", default=[])
+        try:
+            args = ap.parse_args(argv)
+        except SystemExit:
+            return SC.BAD_INPUT
+        upstream = SC.upstream_paths(args.upstream)
+        docs = SC.copy_docs(args.package)
+        if not isinstance(docs.get("requirements.json"), dict) or not isinstance(docs["requirements.json"].get("requirements"), list):
+            raise SC.BadInput(f"{args.package} needs a requirements.json that holds a requirements list")
+        for name in ("coverage.json", "verification.json"):
+            if name in docs and not isinstance(docs[name], dict):
+                raise SC.BadInput(f"{name} is not a JSON object")
+        for n, r in enumerate(docs["requirements.json"]["requirements"]):
+            if not isinstance(r, dict):
+                raise SC.BadInput(f"requirements.json requirements/{n} is not an object")
+        steps = fmea_rows = None
+        if "use-case-behavior" in upstream:
+            steps = [f"{rec}/{st}" for rec, st, _ in behavior_system_steps(SC.one_doc(SC.copy_docs(upstream["use-case-behavior"]), UCB_FILE))]
+        if "fmea" in upstream:
+            fmea_rows = [r.get("id") for r in dicts(SC.one_doc(SC.copy_docs(upstream["fmea"]), "fmea-spec-*.json").get("rows"))]
+        report = SC.Report(STAGE, __file__, args.package)
+        package_rules(docs, steps, fmea_rows, report)
+        doc = report.doc()
+        problems = SC.report_problems(doc)
+        if problems:
+            raise SC.BadInput("the report breaks its schema: " + "; ".join(problems))
+        SC.write_new(args.report, json.dumps(doc, indent=1) + "\n")
+        c = doc["counts"]
+        print(f"{doc['verdict'].upper()} {STAGE}: {len(doc['rules'])} rules, stage failures {c['stage_failures']}. {args.report}")
+        return SC.FAIL if doc["verdict"] == "fail" else SC.PASS
+    except SC.BadInput as e:
+        print(f"BAD INPUT {STAGE} check: {e}", file=sys.stderr)
+        return SC.BAD_INPUT
+
+
+def other_commands(argv):
+    if argv[:1] == ["check"] and "--package" in argv:
+        return package_check(argv)
     print("requirements has only the stage contract commands: apply, check and draw", file=sys.stderr)
     return SC.BAD_INPUT
 
 
 if __name__ == "__main__":
-    sys.exit(SC.main(STAGE, sys.argv[1:], legacy_main, apply=apply, check=contract_check, draw=contract_draw))
+    sys.exit(SC.main(STAGE, sys.argv[1:], other_commands, apply=apply, check=contract_check, draw=contract_draw))

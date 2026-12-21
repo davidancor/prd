@@ -8,6 +8,8 @@ with the work folder as the working directory: baseline, the baseline check, imp
 stage, a drawing of each drawing stage, the trace check and the fold. Prints one line per step with
 its exit code, then the counts of the new manifest.
 
+Exit 1 before the first step when a stage owner is missing, apart from the two stages that have none, or
+when a drawing stage's owner has no draw command.
 Exit 0 only when the fold passes, no record rule fails, check.py passes on the new manifest, and
 every drawing stage has a drawing in it. --no-draw skips the drawings and that last condition.
 """
@@ -49,6 +51,8 @@ STAGE_INPUTS = {
     "coding-guidelines": {"tooling": "design/inputs/tooling-20260110.json", "rule-catalog": "design/inputs/rule-catalog-20260110.json"},
     "test-strategy": {"tooling": "design/inputs/tooling-20260110.json"},
 }
+# The stages that have no owner script yet. Every other stage must have one.
+NO_OWNER = ("architecture-handoff",)
 # The project inputs that a stage's draw command takes.
 DRAW_INPUTS = {"data-flows": ["spec"], "fmea": ["scales"]}
 
@@ -79,6 +83,23 @@ class Run:
         sys.exit(1)
 
 
+def require_owners(stages, python, draw):
+    """Exit 1 before the first step when a stage owner is missing, or a drawing stage's owner has no draw command."""
+    problems = []
+    for s in stages:
+        script = os.path.join(PRD_ROOT, s["script"])
+        if not os.path.exists(script):
+            if s["id"] not in NO_OWNER:
+                problems.append(f"{s['script']}: the owner of {s['id']} is missing")
+        elif draw and s.get("drawing"):
+            r = subprocess.run([python, script, "draw", "--help"], capture_output=True, text=True)
+            if f"{os.path.basename(script)} draw" not in r.stdout:
+                problems.append(f"{s['script']}: {s['id']} has no draw command")
+    if problems:
+        print("FAIL: the example needs every stage owner\n" + "\n".join(problems))
+        sys.exit(1)
+
+
 def change(name):
     return [sys.executable, os.path.join(SCRIPTS, name)]
 
@@ -88,6 +109,13 @@ def main():
     ap.add_argument("--work", help="an empty or new folder for the run. Default: a new temp folder")
     ap.add_argument("--no-draw", action="store_true", help="skip the drawings")
     args = ap.parse_args()
+
+    sys.path.insert(0, SCRIPTS)
+    from gate import interpreter  # the Python that fold.py runs the stage checks with
+    sdoc = json.load(open(STAGES))
+    python = interpreter(sdoc)
+    stages = sorted(sdoc["stages"], key=lambda s: s["n"])
+    require_owners(stages, python, not args.no_draw)
 
     if args.work:
         work = os.path.realpath(args.work)
@@ -103,11 +131,6 @@ def main():
     os.makedirs(os.path.join(work, "merged"))
     print(f"work folder: {work}")
 
-    sys.path.insert(0, SCRIPTS)
-    from gate import interpreter  # the Python that fold.py runs the stage checks with
-    sdoc = json.load(open(STAGES))
-    python = interpreter(sdoc)
-    stages = sorted(sdoc["stages"], key=lambda s: s["n"])
     run = Run(work)
 
     out = run.step("baseline.py, the link manifest", change("baseline.py") + ["--spec", "links-spec.json", "--out-dir", PLANS])
@@ -131,7 +154,7 @@ def main():
             run.step(f"{sid}: delta.py, no stage script", change("delta.py") + [
                 "--manifest", manifest, "--cr", CR_FILE, "--stage", sid, "--records", records, "--out-dir", PLANS])
 
-    drawing_stages = [s for s in stages if s.get("drawing") and os.path.exists(os.path.join(PRD_ROOT, s["script"]))]
+    drawing_stages = [s for s in stages if s.get("drawing")]
     copies = {}
 
     def merged(sid):

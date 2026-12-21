@@ -14,9 +14,12 @@ import collections
 import datetime
 import fnmatch
 import json
+import os
 import pathlib
 import re
+import shutil
 import sys
+import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "change" / "scripts"))
 import stage_contract as SC  # noqa: E402
@@ -60,7 +63,7 @@ class Model:
         self.groups = [f["id"] for f in ffbd["functions"] if f.get("delves_to") is not None]
         self.leaves = [f for f in ffbd["functions"] if f.get("delves_to") is None]
         self.gates = {g["id"]: g for g in ffbd.get("logic_gates", [])}
-        self.arrows = ffbd["arrows"]
+        self.arrows = [{**a, "from": self.gate_id_of_open(a["from"]), "to": self.gate_id_of_open(a["to"])} for a in ffbd["arrows"]]
         self.top = ffbd.get("top_level_diagram_id", "F.0")
         self.sfunc = {f["id"]: f for f in self.spec.get("functions", []) + self.spec.get("groups", [])}
         self.sgate = {g["id"]: g for g in self.spec.get("gates", [])}
@@ -72,7 +75,11 @@ class Model:
         for a in self.spec.get("arrows", []):
             if a.get("kind_reason"):
                 self.kind_reasons[(a["from"], a["to"], a.get("kind", "trigger"), a.get("label", ""))] = a["kind_reason"]
-        self.home = self._gate_homes()
+        self.home, self.inferred_homes = self._gate_homes()
+
+    def gate_id_of_open(self, x):
+        """A gate opens at its id or at <id>.open. The model reads both as the id."""
+        return x[:-5] if x.endswith(".open") and x[:-5] in self.gates else x
 
     def gate_of(self, x):
         if x in self.gates:
@@ -94,13 +101,18 @@ class Model:
             return self.home.get(g)
         return self.fdiag(x) if x in self.funcs else None
 
-    def _gate_homes(self):
-        """Home diagram per gate. Declared in the spec or the gate record, else inferred from the arrows."""
-        home = {}
+    def _declared_homes(self):
+        """Home diagram per gate that the spec or the gate record declares."""
+        homes = {}
         for gid, g in self.gates.items():
             d = self.sgate.get(gid, {}).get("diagram") or g.get("diagram")
             if d:
-                home[gid] = d
+                homes[gid] = d
+        return homes
+
+    def _gate_homes(self):
+        """The home diagram per gate, and the part of it inferred from the arrows: declared homes first, then inferred ones."""
+        home = self._declared_homes()
         inferred = collections.OrderedDict()
 
         def nbrs(g, direction):
@@ -158,8 +170,7 @@ class Model:
                         break
                 if changed:
                     break
-        self.inferred_homes = inferred
-        return home
+        return home, inferred
 
     def declared(self, fid, key):
         return bool(self.sfunc.get(fid, {}).get(key))
@@ -197,29 +208,11 @@ class Model:
 
 # ---------------------------------------------------------------- checks
 
-def PASS(detail=""):
-    return {"status": "PASS", "items": [], "detail": detail}
-
-
-def FAIL(items, note=""):
-    return {"status": "FAIL", "items": items, "note": note}
-
-
-def GAP(reason):
-    return {"status": "GAP", "items": [], "reason": reason}
-
-
-def uniq(seq):
-    seen, out = set(), []
-    for s in seq:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
+PASS, FAIL, GAP = SC.pass_result, SC.fail_result, SC.gap_result
 
 
 def verdict_of(items, note=""):
-    return FAIL(uniq(items), note) if items else PASS()
+    return FAIL(SC.uniq(items), note) if items else PASS()
 
 
 def k1(m):
@@ -581,18 +574,7 @@ def run_checks(m, ffbd_path):
 
 
 def report_lines(res, counts, verdict, limit=20):
-    out = []
-    for cid in CHECK_IDS:
-        r = res[cid]
-        if r["status"] == "PASS":
-            out.append(f"{cid} PASS" + (f" {r['detail']}" if r.get("detail") else ""))
-        elif r["status"] == "GAP":
-            out.append(f"{cid} GAP {r['reason']}")
-        else:
-            it = r["items"]
-            more = f" (+{len(it) - limit} more)" if len(it) > limit else ""
-            note = f" [{r['note']}]" if r.get("note") else ""
-            out.append(f"{cid} FAIL {len(it)}: " + "; ".join(it[:limit]) + more + note)
+    out = SC.check_lines(res, CHECK_IDS, limit)
     c = counts
     ak = ", ".join(f"{k} {v}" for k, v in sorted(c["arrows"].items()))
     gk = ", ".join(f"{k} {v}" for k, v in c["gates"].items())
@@ -603,24 +585,15 @@ def report_lines(res, counts, verdict, limit=20):
 
 
 def report_json(res, counts, verdict):
-    checks = {}
-    for cid in CHECK_IDS:
-        r = res[cid]
-        checks[cid] = {"status": r["status"], "count": len(r["items"]), "items": r["items"]}
-        for k in ("reason", "detail", "note"):
-            if r.get(k):
-                checks[cid][k] = r[k]
-    return {"checks": checks, "counts": counts, "verdict": verdict}
+    return {"checks": SC.checks_json(res, CHECK_IDS), "counts": counts, "verdict": verdict}
 
-
-EXIT = {"PASS": 0, "ISSUES": 1, "BLOCKED": 2}
 
 
 def finish(res, counts, verdict, report_path):
     print("\n".join(report_lines(res, counts, verdict)))
     if report_path:
         pathlib.Path(report_path).write_text(json.dumps(report_json(res, counts, verdict), indent=2) + "\n")
-    return EXIT[verdict]
+    return SC.EXIT[verdict]
 
 
 # ---------------------------------------------------------------- build
@@ -799,11 +772,38 @@ def titles(m, spec):
     return t
 
 
+def diagram_section(m, diag, title):
+    """The markdown lines of one diagram: its heading, Mermaid block, gate table and function table."""
+    L = []
+    A = L.append
+    A(f"## {title}\n")
+    mm, nodes, edges = mermaid(m, diag)
+    if not edges:
+        A("No arrows are drawn in this diagram.\n")
+    else:
+        A("```mermaid\n" + mm + "\n```\n")
+    gs = [g for g in m.gates.values() if m.home.get(g["id"]) == diag]
+    if gs:
+        A("| Gate | Kind | Condition | Purpose |")
+        A("|---|---|---|---|")
+        for g in gs:
+            A(f"| {g['id']} | {g['kind']} | {g.get('guard') or g.get('termination') or ''} | {g.get('purpose', '')} |")
+        A("")
+    if diag != m.top:
+        A("| Function | Use cases | Inputs | Outputs |")
+        A("|---|---|---|---|")
+        for f in m.leaves:
+            if f["id"].rsplit(".", 1)[0] == diag:
+                A(f"| {f['id']} {f['name']} | {f.get('source_uc', '')} | {', '.join(m.refs(f, 'inputs')) or 'none'} | "
+                  f"{', '.join(m.refs(f, 'outputs')) or 'none'} |")
+        A("")
+    return L
+
+
 def write_page(m, spec, res, counts, verdict, out_dir, built):
     L, A = [], None
     A = L.append
     ttl = titles(m, spec)
-    leaves = m.leaves
     A(f"# FFBD for {spec['system_name']}\n")
     A(f"Built {built} by `scripts/ffbd.py build`. Data file: `ffbd-v1.json`. OpenFlowKit files: `ofk/<diagram>.ofk`.\n")
     A(cut_status_line(spec) + "\n")
@@ -828,27 +828,7 @@ def write_page(m, spec, res, counts, verdict, out_dir, built):
     A(f"\nVerdict: {verdict}. Diagrams {c['diagrams']}, groups {c['groups']}, leaves {c['leaves']}, arrows {c['arrows_total']}, "
       f"gates {c['gates_total']}, flows used {c['flows_used']} of {c['flows_total']}.\n")
     for diag in m.diagrams():
-        A(f"## {ttl[diag]}\n")
-        mm, nodes, edges = mermaid(m, diag)
-        if not edges:
-            A("No arrows are drawn in this diagram.\n")
-        else:
-            A("```mermaid\n" + mm + "\n```\n")
-        gs = [g for g in m.gates.values() if m.home.get(g["id"]) == diag]
-        if gs:
-            A("| Gate | Kind | Condition | Purpose |")
-            A("|---|---|---|---|")
-            for g in gs:
-                A(f"| {g['id']} | {g['kind']} | {g.get('guard') or g.get('termination') or ''} | {g.get('purpose', '')} |")
-            A("")
-        if diag != m.top:
-            A("| Function | Use cases | Inputs | Outputs |")
-            A("|---|---|---|---|")
-            for f in leaves:
-                if f["id"].rsplit(".", 1)[0] == diag:
-                    A(f"| {f['id']} {f['name']} | {f.get('source_uc', '')} | {', '.join(m.refs(f, 'inputs')) or 'none'} | "
-                      f"{', '.join(m.refs(f, 'outputs')) or 'none'} |")
-            A("")
+        L += diagram_section(m, diag, ttl[diag])
     A("## Findings\n")
     shown = False
     for cid in CHECK_IDS:
@@ -889,26 +869,30 @@ def cmd_build(args):
         print(f"refused: {out_dir / 'ffbd-v1.json'} already exists. Use a fresh folder.", file=sys.stderr)
         return 3
     spec, flows = load(args.spec), load(args.flows)
+    decomp = load(args.decomposition) if args.decomposition else None
     errs = validate_spec(spec)
     if errs:
         print("spec errors:\n  " + "\n  ".join(errs), file=sys.stderr)
         return 3
-    out_dir.mkdir(parents=True, exist_ok=True)
     art = make_artifact(spec, flows, out_dir)
-    ffbd_path = out_dir / "ffbd-v1.json"
-    ffbd_path.write_text(json.dumps(art, indent=2) + "\n")
-    decomp = load(args.decomposition) if args.decomposition else None
-    m = Model(art, flows, spec, decomp, page_text=cut_status_line(spec))
-    res, counts, verdict = run_checks(m, ffbd_path)
-    built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    write_page(m, spec, res, counts, verdict, out_dir, built)
-    ttl = titles(m, spec)
-    (out_dir / "ofk").mkdir(exist_ok=True)
-    wrote = ["ffbd-v1.json", "ffbd.md"]
-    for diag in m.diagrams():
-        if nodes_and_edges(m, diag)[1]:
-            (out_dir / "ofk" / f"{diag}.ofk").write_text(ofk(m, diag, ttl[diag]))
-            wrote.append(f"ofk/{diag}.ofk")
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out_dir.parent) as staged:
+        os.chmod(staged, 0o755)
+        staging = pathlib.Path(staged)
+        ffbd_path = staging / "ffbd-v1.json"
+        ffbd_path.write_text(json.dumps(art, indent=2) + "\n")
+        m = Model(art, flows, spec, decomp, page_text=cut_status_line(spec))
+        res, counts, verdict = run_checks(m, ffbd_path)
+        built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        write_page(m, spec, res, counts, verdict, staging, built)
+        ttl = titles(m, spec)
+        (staging / "ofk").mkdir()
+        wrote = ["ffbd-v1.json", "ffbd.md"]
+        for diag in m.diagrams():
+            if nodes_and_edges(m, diag)[1]:
+                (staging / "ofk" / f"{diag}.ofk").write_text(ofk(m, diag, ttl[diag]))
+                wrote.append(f"ofk/{diag}.ofk")
+        shutil.copytree(staging, out_dir, dirs_exist_ok=True)
     print(f"wrote {len(wrote)} files in {out_dir}: " + ", ".join(wrote))
     return finish(res, counts, verdict, args.report)
 
@@ -1066,8 +1050,8 @@ def schema_rules(report, doc, jsonschema):
             records.append(fn["id"])
         else:
             root.append(f"/{'/'.join(str(p) for p in path)} {e.message[:160]}")
-    report.per_record("FFBD.S1", "FFBD.S1", uniq(records))
-    report.rule("FFBD.S1.root", "FFBD.S1.root", "stage", uniq(root))
+    report.per_record("FFBD.S1", "FFBD.S1", SC.uniq(records))
+    report.rule("FFBD.S1.root", "FFBD.S1.root", "stage", SC.uniq(root))
 
 
 # ---------------------------------------------------------------- the G-1 rules
@@ -1330,8 +1314,10 @@ def optional_upstream_doc(args, stage, pattern):
     if stage not in args.upstream:
         return None
     docs = SC.copy_docs(args.upstream[stage])
-    hits = [n for n in docs if fnmatch.fnmatch(n, pattern)]
-    return docs[hits[0]] if len(hits) == 1 else None
+    unstamped = pattern[:-len("-*.json")] + ".json"
+    if not any(fnmatch.fnmatch(n, pattern) or n == unstamped for n in docs):
+        return None
+    return SC.one_doc(docs, pattern)
 
 
 def use_case_ids(functions_doc):
@@ -1371,7 +1357,7 @@ def run_g1(report, c, rules=None):
                 else:
                     report.not_run(rule_id, row, rule_class, reason)
                 continue
-            found = uniq(evaluator(c))
+            found = SC.uniq(evaluator(c))
         except NotRun as e:
             report.not_run(rule_id, row, rule_class, str(e))
             continue
@@ -1407,14 +1393,14 @@ g1("FFBD.R05", frag({"produced_by": True}))
 g1("FFBD.R06", frag({"top_level_diagram_id": True}))
 g1("FFBD.R07", frag({"functions": ("only", "type", "minItems")}))
 g1("FFBD.R08", frag({"functions": {"id": True}}, elem=FUNCS))
-def r09(c):
+def function_ids_follow_nesting(c):
     """A top-level ID is F.N. A nested ID is F.N.M, or deeper, and the function it sits in is in the list."""
     ids = {f["id"] for _, f in listed(c.doc.get("functions")) if isinstance(f.get("id"), str)}
     return [fid(f, i) for i, f in listed(c.doc.get("functions"))
             if not (isinstance(f.get("id"), str) and re.fullmatch(r"F(\.\d+)+", f["id"]) and (f["id"].count(".") == 1 or f["id"].rsplit(".", 1)[0] in ids))]
 
 
-g1("FFBD.R09", r09)
+g1("FFBD.R09", function_ids_follow_nesting)
 g1("FFBD.R10", frag({"functions": {"name": True}}, elem=FUNCS))
 g1("FFBD.R11", frag({"functions": {"type": True}}, elem=FUNCS))
 g1("FFBD.R12", frag({"functions": {"uncertainty": True}}, elem=FUNCS))
@@ -1422,14 +1408,14 @@ g1("FFBD.R13", frag({"functions": {"delves_to": True}}, elem=FUNCS))
 g1("FFBD.R14", frag({"functions": {"inputs": ("drop", "pattern")}}, elem=FUNCS))
 
 
-def r15(c):
+def data_flow_input_refs_match_pattern(c):
     ref = c.schema["ffbd"]["properties"]["functions"]["items"]["properties"]["inputs"]["items"]["anyOf"][0]["properties"]["ref"]
     pattern = re.compile(ref["pattern"])
     return [fid(f, i) for i, f in listed(c.doc.get("functions")) for x in input_items(f)
             if x.get("kind") == "data_flow" and not (isinstance(x.get("ref"), str) and pattern.search(x["ref"]))]
 
 
-g1("FFBD.R15", r15)
+g1("FFBD.R15", data_flow_input_refs_match_pattern)
 g1("FFBD.R16", frag({"functions": {"outputs": True}}, elem=FUNCS))
 g1("FFBD.R17", frag({"functions": {"source_uc": True}}, elem=FUNCS))
 g1("FFBD.R18", frag({"functions": {"source_cc": True}}, elem=FUNCS))
@@ -1442,14 +1428,14 @@ g1("FFBD.R23", frag({"logic_gates": {"id": ("only", "type"), "kind": True, "open
                                                 if isinstance(g.get("id"), str) and not GATE_ID.match(g["id"])]))
 
 
-def r24(c):
+def gate_has_guard_or_termination(c):
     """A gate carries a guard or a termination, as the refine of the c1v ffbd schema and its header say.
     The message of the refine says guard for OR and AND and termination for IT. K7 and R117 judge that reading."""
     return [gate_id(g, i) for i, g in listed(c.doc.get("logic_gates"))
             if not any(isinstance(g.get(k), str) and g[k].strip() for k in ("guard", "termination"))]
 
 
-g1("FFBD.R24", r24)
+g1("FFBD.R24", gate_has_guard_or_termination)
 g1("FFBD.R25", frag({"data_blocks": True}))
 g1("FFBD.R26", frag({"cross_cutting_pervasive": True}))
 g1("FFBD.R27", frag({"mermaid_paths": True}, more=lambda c: [
@@ -1498,17 +1484,17 @@ phase_rule("FFBD.R60", "0a", {"ready_for_m3_phase_1": True}, more=lambda c: [
     and x.get("cross_ref_pass") is not True])
 
 
-def r61(c):
+def use_case_primitives_are_flows(c):
     """Every use case the Phase 12 operational primitives name is also a use case flow. The checkpoints carry the primitives."""
     flows = {x.get("use_case_id") for _, x in listed(c.phase["0a"].get("use_case_flows"))}
     return [f"{x.get('uc_id')} has operational primitives and no use case flow" for _, x in listed(c.phase["0a"].get("per_uc_checkpoints"))
             if x.get("operational_primitives_present") is True and x.get("uc_id") not in flows]
 
 
-g1("FFBD.R61", r61, phase="0a")
+g1("FFBD.R61", use_case_primitives_are_flows, phase="0a")
 
 
-def r66(c):
+def reference_title_equals_function_name(c):
     """The title of a reference block equals the name of the function it points at."""
     names = {f["id"]: f["name"] for f in c.funcs}
     return [pointer(["reference_blocks", i], "6") for i, b in listed(c.phase["6"].get("reference_blocks"))
@@ -1521,7 +1507,7 @@ phase_rule("FFBD.R63", "6", {"arrow_shortcuts": {"label": True}}, elem=("arrow_s
 phase_rule("FFBD.R64", "6", {"arrow_shortcuts": {"source_block_id": True, "dest_block_id": True, "diagram_scope": True}},
            elem=("arrow_shortcuts",))
 phase_rule("FFBD.R65", "6", {"reference_blocks": {"ref_block_id": True}}, elem=("reference_blocks",))
-phase_rule("FFBD.R66", "6", {"reference_blocks": {"referenced_diagram_title": True}}, elem=("reference_blocks",), more=r66)
+phase_rule("FFBD.R66", "6", {"reference_blocks": {"referenced_diagram_title": True}}, elem=("reference_blocks",), more=reference_title_equals_function_name)
 phase_rule("FFBD.R67", "6", {"reference_blocks": {"boundary_side": True}}, elem=("reference_blocks",))
 phase_rule("FFBD.R68", "6", {"cache_strategy": True})
 phase_rule("FFBD.R69", "6", {"cache_ttl_sec": {"value": True}})
@@ -1542,13 +1528,13 @@ def has_math(x):
     return isinstance(x, dict) and isinstance(x.get("formula"), str) and isinstance(x.get("kb_source"), str)
 
 
-def r75(c):
+def flat_list_holds_every_function(c):
     """The flat list holds every function of every diagram. The functions are those of the ffbd copy."""
     have = {b.get("block_id") for _, b in listed(c.phase["11"].get("functions_flat_list"))}
     return [f"{f['id']} is not in functions_flat_list" for f in c.funcs if f["id"] not in have]
 
 
-def r77(c):
+def abstract_name_matches_function(c):
     """An abstract name is snake_case and equals a function name of the phase 0a document. Without that document the match
     is not judged. A snake_case failure still fails the rule, and a copy that passes it is not run."""
     found = frag({"functions_flat_list": {"abstract_name": True}}, elem=FLAT, doc="11")(c)
@@ -1571,7 +1557,7 @@ def kb_source_is(path, source):
     return run
 
 
-def r104(c):
+def module_4_readiness_is_earned(c):
     """ready_for_module_4 is true only with 6 criteria, 2 alternatives and every math derivation present."""
     p = c.phase["11"]
     if p.get("ready_for_module_4") is not True:
@@ -1591,9 +1577,9 @@ def r104(c):
 phase_rule("FFBD.R72", "11", ENVELOPE, exists=True)
 phase_rule("FFBD.R73", "11", {"system_name": True, "system_description": True})
 phase_rule("FFBD.R74", "11", {"upstream_artifacts": True})
-phase_rule("FFBD.R75", "11", {"functions_flat_list": ("only", "type", "minItems")}, more=r75)
+phase_rule("FFBD.R75", "11", {"functions_flat_list": ("only", "type", "minItems")}, more=flat_list_holds_every_function)
 phase_rule("FFBD.R76", "11", {"functions_flat_list": {"block_id": True}}, elem=FLAT)
-g1("FFBD.R77", r77, phase="11")
+g1("FFBD.R77", abstract_name_matches_function, phase="11")
 phase_rule("FFBD.R78", "11", {"functions_flat_list": {"level": True}}, elem=FLAT)
 phase_rule("FFBD.R79", "11", {"functions_flat_list": {"uncertainty": True}}, elem=FLAT)
 phase_rule("FFBD.R80", "11", {"functions_flat_list": {"name": True, "parent_diagram": True, "notes": True}}, elem=FLAT)
@@ -1623,7 +1609,7 @@ phase_rule("FFBD.R100", "11", {"peak_RPS": {"math_derivation": True}}, more=kb_s
 phase_rule("FFBD.R101", "11", {"summary": {"total_functions": True, "red_functions": True, "yellow_functions": True, "green_functions": True}})
 phase_rule("FFBD.R102", "11", {"summary": {"total_candidate_criteria": True}})
 phase_rule("FFBD.R103", "11", {"summary": {"total_alternatives": True}})
-phase_rule("FFBD.R104", "11", {"ready_for_module_4": True}, more=r104)
+phase_rule("FFBD.R104", "11", {"ready_for_module_4": True}, more=module_4_readiness_is_earned)
 
 
 def engine_values(c, decision_id):
@@ -1704,13 +1690,13 @@ g1("FFBD.R112", lambda c: [p for p, n in sorted(child_counts(c).items()) if n > 
 g1("FFBD.R114", lambda c: [f["id"] for f in c.funcs if NOUN_PHRASE.match(f["name"])])
 
 
-def r115(c):
+def arrow_ends_are_known(c):
     known = {f["id"] for f in c.funcs} | {n for g in c.gates for n in (g["id"], g["id"] + ".open", g["id"] + ".close")}
     out = [arrow_owner(a, i, c.changed) for i, a in enumerate(c.arrows) if a["from"] not in known or a["to"] not in known]
     return out + ([] if c.arrows else ["(no arrows)"])
 
 
-g1("FFBD.R115", r115)
+g1("FFBD.R115", arrow_ends_are_known)
 g1("FFBD.R116", lambda c: [g["id"] for g in c.gates if drawn(c, gate_nodes(g["id"])[0]) and not drawn(c, {gate_nodes(g["id"])[1]})])
 g1("FFBD.R117", lambda c: [g["id"] for g in gates_of(c, "IT") if not (isinstance(g.get("termination"), str) and g["termination"].strip())])
 
@@ -1726,13 +1712,13 @@ def cited(f):
     return [x for x in re.split(r"[,\s]+", f["source_uc"].strip()) if x] if isinstance(f.get("source_uc"), str) else []
 
 
-def r118(c):
+def function_cites_listed_use_cases(c):
     """Each function cites the use cases it implements, and only use cases of the list."""
     known = uc_list(c)
     return [fid(f, i) for i, f in listed(c.doc.get("functions")) if not cited(f) or any(u not in known for u in cited(f))]
 
 
-def r119(c):
+def offline_inputs_are_recorded(c):
     """The offline agent takes eight inputs. The file records each of them: four upstream refs, the system name, the producer, the path."""
     refs = c.doc.get("_upstream_refs") if isinstance(c.doc.get("_upstream_refs"), dict) else {}
     named = [(f"/_upstream_refs/{k}", refs.get(k)) for k in ("scope_tree", "context_diagram", "data_flows", "ffbd_top_level")]
@@ -1740,8 +1726,8 @@ def r119(c):
     return [f"{where} is empty" for where, v in named if not (isinstance(v, str) and v.strip())]
 
 
-g1("FFBD.R118", r118)
-g1("FFBD.R119", r119)
+g1("FFBD.R118", function_cites_listed_use_cases)
+g1("FFBD.R119", offline_inputs_are_recorded)
 g1("FFBD.R120", lambda c: [f"no {k} arrow" for k in ("trigger", "precedes") if not any(a["kind"] == k for a in c.arrows)])
 g1("FFBD.R121", lambda c: [f"{n} gate pairs, the least is 2"] if (n := sum(
     1 for g in c.gates if drawn(c, gate_nodes(g["id"])[0]) and drawn(c, {gate_nodes(g["id"])[1]}))) < 2 else [])
@@ -1754,25 +1740,25 @@ g1("FFBD.R126", lambda c: [g["id"] for g in gates_of(c, "IT")
                            if not any(a["from"] == g["id"] + ".close" and a["to"] in gate_nodes(g["id"])[0] and labeled(a) for a in c.arrows)])
 
 
-def r128(c):
+def parent_function_delves_to_children(c):
     ids = {f["id"] for f in c.funcs}
     kids = child_counts(c)
     out = [f["id"] for f in c.funcs if kids[f["id"]] and not (isinstance(f.get("delves_to"), str) and f["delves_to"])]
     return out + [f["id"] for f in c.funcs if f["id"].count(".") >= 2 and parent_of(f["id"]) not in ids]
 
 
-def r129(c):
+def diagram_size_is_bounded(c):
     sizes = collections.Counter({"F.0": len(top_ids(c))})
     sizes.update(parent_of(f["id"]) for f in c.funcs if f["id"].count(".") >= 2)
     return [f"{d} holds {n} functions, the most is about 15" for d, n in sorted(sizes.items()) if n > 15]
 
 
-def r132(c):
+def use_case_has_function(c):
     cites = {u for f in c.funcs for u in cited(f)}
     return [f"use case {u} has no function" for u in sorted(uc_list(c), key=natkey) if u not in cites]
 
 
-def r134(c):
+def function_names_a_cluster(c):
     """Each function carries the name of a cluster (top level) or of an entity of a cluster (nested) of the plane, and the plane has a name."""
     clusters = [x for _, x in listed(c.plane.get("level_1_clusters"))]
     cluster_names = {x.get("name") for x in clusters}
@@ -1783,10 +1769,10 @@ def r134(c):
         f["id"] for f in c.funcs if f["name"] not in (cluster_names if TOP.fullmatch(f["id"]) else entity_names)]
 
 
-g1("FFBD.R128", r128)
-g1("FFBD.R129", r129)
-g1("FFBD.R132", r132)
-g1("FFBD.R134", r134)
+g1("FFBD.R128", parent_function_delves_to_children)
+g1("FFBD.R129", diagram_size_is_bounded)
+g1("FFBD.R132", use_case_has_function)
+g1("FFBD.R134", function_names_a_cluster)
 
 
 def contract_check(args, report):
@@ -1815,9 +1801,9 @@ def contract_check(args, report):
         if res["status"] == "GAP":
             report.not_run(rule_id, row, rule_class, res["reason"])  # A GAP is a rule that could not be judged.
         elif cid in PER_RECORD:
-            report.per_record(rule_id, row, uniq(i.split(" ", 1)[0] for i in res["items"]))
+            report.per_record(rule_id, row, SC.uniq(i.split(" ", 1)[0] for i in res["items"]))
         else:
-            report.rule(rule_id, row, rule_class, uniq(res["items"]))
+            report.rule(rule_id, row, rule_class, SC.uniq(res["items"]))
     schema_rules(report, doc, jsonschema)
     run_g1(report, g1_context(args, doc, m, jsonschema, report, entries, plane))
 

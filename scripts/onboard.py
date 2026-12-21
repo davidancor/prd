@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 
 SETTINGS_PATH = os.path.join("plans", "system-design", "prd-settings.json")
 
@@ -136,6 +137,19 @@ def build_parser():
     return ap
 
 
+def write_atomically(path, text):
+    fd, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".prd-settings-")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    except BaseException:
+        if os.path.exists(temporary):
+            os.remove(temporary)
+        raise
+
+
 def run(args, stdin, stdout):
     if not os.path.isdir(args.project):
         raise Stop(f"{args.project} is not a folder.", 2)
@@ -166,8 +180,7 @@ def run(args, stdin, stdout):
             raise Stop(f"Left {path} as it was.", 1)
     settings = {"version": 1, "viewer": viewer, "mode": mode, "custom_command": command}
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
-        f.write(json.dumps(settings) + "\n")
+    write_atomically(path, json.dumps(settings) + "\n")
 
     stdout.write(f"\nSaved {path}\n")
     for line in notes(viewer) + [""] + next_steps(mode):

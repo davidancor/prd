@@ -1,0 +1,172 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prd.slice-plans.v1",
+  "title": "Vertical-path slice plans",
+  "description": "Ordered vertical-path build plan replacing flat technical layer waves with Slice 0 (scaffold and first-boot proof), Path 1 (core vertical spine + minimal shared infra), Path 2 (smallest high-reuse proof), and disjoint parallel paths.",
+  "type": "object",
+  "required": ["_schema", "project", "slices", "deferred"],
+  "properties": {
+    "_schema": { "const": "prd.slice-plans.v1" },
+    "project": { "type": "string", "minLength": 1 },
+    "slices": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/definitions/slice" }
+    },
+    "deferred": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/deferred_item" }
+    },
+    "interface_contract": {
+      "type": "object",
+      "required": ["version", "sha256"],
+      "properties": {
+        "version": { "type": "string", "enum": ["1", "2"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "acceptance_suite": {
+      "type": "object",
+      "required": ["suite_sha"],
+      "properties": {
+        "suite_sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "definitions": {
+    "build_step": {
+      "type": "object",
+      "required": ["layer", "summary"],
+      "properties": {
+        "layer": {
+          "type": "string",
+          "enum": ["scaffold", "schema", "api", "ui", "acceptance_flow", "feature_map"]
+        },
+        "summary": { "type": "string", "minLength": 1 }
+      }
+    },
+    "external_check": {
+      "type": "object",
+      "required": ["provider", "standin_test_id", "standin_blocks_merge", "live_check_status", "live_blocks_merge"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "standin_test_id": { "type": "string", "minLength": 1 },
+        "standin_blocks_merge": { "type": "boolean" },
+        "live_check_status": { "type": "string", "enum": ["TBD", "MANUAL_POST_DEPLOY"] },
+        "live_blocks_merge": { "type": "boolean" }
+      }
+    },
+    "slice": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "slice_kind",
+        "layer_scope",
+        "depends_on",
+        "use_case_ids",
+        "feature_slugs",
+        "acceptance_test_ids",
+        "interface_contract_ops",
+        "ui_hooks",
+        "shared_infra_refs",
+        "new_tables_count",
+        "new_operations_count",
+        "reuse_ratio",
+        "prebuild_contract_and_tests_required",
+        "build_steps",
+        "external_checks"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^SL\\.\\d+$" },
+        "title": { "type": "string", "minLength": 1 },
+        "slice_kind": {
+          "type": "string",
+          "enum": ["scaffold", "core_spine", "reuse_proof", "parallel_path"]
+        },
+        "layer_scope": {
+          "type": "string",
+          "enum": ["scaffold", "vertical_path", "tables_only", "apis_only", "ui_only", "ffbd_group_only"]
+        },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^SL\\.\\d+$" }
+        },
+        "use_case_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "feature_slugs": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+        },
+        "acceptance_test_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^TR-\\d+$" }
+        },
+        "interface_contract_ops": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "ui_hooks": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "shared_infra_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "new_tables_count": { "type": "integer", "minimum": 0 },
+        "new_operations_count": { "type": "integer", "minimum": 0 },
+        "reuse_ratio": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "rank_override_reason": { "type": ["string", "null"] },
+        "prebuild_contract_and_tests_required": { "type": "boolean" },
+        "grounds_verification_skill": { "type": "boolean" },
+        "build_steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/build_step" }
+        },
+        "external_checks": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/external_check" }
+        },
+        "owned_files": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "owned_tables": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "owned_routes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "upstream_ids": {
+          "type": "object",
+          "required": ["functions", "interfaces", "nfrs", "failure_modes"],
+          "properties": {
+            "functions": { "type": "array", "items": { "type": "string" } },
+            "interfaces": { "type": "array", "items": { "type": "string" } },
+            "nfrs": { "type": "array", "items": { "type": "string" } },
+            "failure_modes": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "acceptance_checks": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "deferred_item": {
+      "type": "object",
+      "required": ["kind", "id", "reason"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["feature", "test_row", "story"] },
+        "id": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

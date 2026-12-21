@@ -9,13 +9,13 @@ import argparse
 import collections
 import copy
 import datetime
-import fnmatch
 import hashlib
 import html
 import json
 import math
 import os
 import re
+import shutil
 import sys
 import types
 from pathlib import Path
@@ -30,6 +30,7 @@ SCORES = ['severity', 'likelihood', 'detectability']
 BASES = [s + '_basis' for s in SCORES]
 LIMITS = {'severity': 4, 'likelihood': 5, 'detectability': 5}
 SOURCES = {'Man': 'Human', 'Machine': 'Infrastructure', 'Method': 'Process', 'Material': 'Dependencies', 'Environment': 'Operating conditions'}
+CONTROLLABILITY = ['preventable', 'recoverable', 'operator_owned']
 REPORTED_BY_OUTSIDER = re.compile(r'customer report|client report|complain|dispute|client ask|customer ask|sender ask|recipient ask|external party|incident', re.I)
 
 
@@ -154,13 +155,44 @@ def band(scales, rpn):
     return next((name for name, (low, high) in ranges.items() if low <= rpn <= high), None)
 
 
+def register_rows(register):
+    """The register rows that carry what K12 and K13 read. A row without them is a schema error, and S1 reports it."""
+    rows = register.get('failure_modes') if isinstance(register, dict) else None
+    return [r for r in rows if isinstance(r, dict) and 'id' in r and 'criticality_category' in r and all(is_int(r.get(k)) for k in ['severity', 'likelihood', 'rpn'])] if isinstance(rows, list) else []
+
+
 def rpn_off(register, scales):
     """Ids of the register rows whose rpn is not severity times likelihood, or whose band does not follow the scale."""
-    return [row['id'] for row in register['failure_modes'] if row['rpn'] != row['severity'] * row['likelihood'] or row['criticality_category'] != band(scales, row['rpn'])]
+    return [row['id'] for row in register_rows(register) if row['rpn'] != row['severity'] * row['likelihood'] or row['criticality_category'] != band(scales, row['rpn'])]
+
+
+def is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def in_range(value, low, high):
+    return is_int(value) and low <= value <= high
 
 
 def is_rated(row):
-    return all(isinstance(row.get(k), int) for k in SCORES)
+    return all(in_range(row.get(k), 1, LIMITS[k]) for k in SCORES)
+
+
+def is_scored(row):
+    return all(is_int(row.get(k)) for k in SCORES)
+
+
+ASSUMED_SHARE = re.compile(r'\bassum\w*\b.*?(\d+(?:\.\d+)?)\s*%', re.I | re.S)
+SHARE_KINDS = 4
+
+
+def share_problems(rated):
+    """One likelihood band that most rated rows hold, each on an assumed percentage share, with at most SHARE_KINDS different shares between them."""
+    level, count = collections.Counter(r['likelihood'] for r in rated).most_common(1)[0]
+    shares = [m.group(1) for r in rated if r['likelihood'] == level and (m := ASSUMED_SHARE.search(r['likelihood_basis']))]
+    if count / len(rated) > 0.5 and len(shares) / len(rated) > 0.5 and len(set(shares)) <= SHARE_KINDS:
+        return [f'{len(shares)} of {len(rated)} rows rest L{level} on an assumed share, and only {len(set(shares))} different shares appear ({", ".join(sorted(set(shares), key=float))}%). Rate each failure from its own count.']
+    return []
 
 
 def active(spec):
@@ -180,11 +212,17 @@ def empty_row(number, kind, ref, exchange=None):
     return row
 
 
+def rel_path(path, out):
+    """path as the spec at out holds it: relative to the spec's folder when it sits inside, absolute otherwise."""
+    path, folder = Path(path).resolve(), Path(out).resolve().parent
+    return str(path.relative_to(folder)) if path.is_relative_to(folder) else str(path)
+
+
 def cmd_init(args):
     out = Path(args.out)
     if out.exists():
         raise Blocked(f'{out} exists. init never overwrites a spec.')
-    rel = lambda p: str(Path(p).resolve().relative_to(out.resolve().parent)) if Path(p).resolve().is_relative_to(out.resolve().parent) else str(Path(p).resolve())
+    rel = lambda p: rel_path(p, out)
     spec = {'_schema': SPEC_SCHEMA, 'project_id': args.project_id, 'system_name': '',
             'inputs': {'n2': rel(args.n2), 'ffbd': rel(args.ffbd), 'flows': rel(args.flows), 'scales': rel(args.scales)},
             'rulings_file': rel(args.rulings) if args.rulings else None, 'baseline': '', 'rows': [], 'gaps': [], 'reviews': []}
@@ -219,6 +257,19 @@ def cmd_init(args):
     return 0
 
 
+def register_checks(register, scales):
+    """S1 and K12 on a supplied register, each as (id, name, problems, gap, row ids). K12 reads only the rows S1 can read."""
+    name = 'The register matches the pinned fmea-early.v1 schema'
+    try:
+        import jsonschema
+        errors = sorted(jsonschema.Draft7Validator(load(SKILL / 'references' / 'fmea-early.schema.json')).iter_errors(register), key=lambda e: list(e.path))
+        schema = ('S1', name, [f'{"/".join(map(str, e.path))}: {e.message}' for e in errors[:20]], False, None)
+    except ImportError:
+        schema = ('S1', name, ['jsonschema is not installed. pip install jsonschema'], True, None)
+    off = rpn_off(register, scales)
+    return [schema, ('K12', 'RPN equals severity times likelihood and the band follows the scale', [f'{i}: rpn or band does not follow severity times likelihood' for i in off], False, off)]
+
+
 def run_checks(spec, model, register=None, who=None):
     """Every data check. Each is PASS, FAIL or GAP with the row ids or targets that caused it.
 
@@ -245,6 +296,9 @@ def run_checks(spec, model, register=None, who=None):
             bad.append(row['id'])
         seen.add(row['id'])
         source = model.source(row)
+        if row.get('status') == 'unresolved':
+            problems.append(f'{row["id"]}: its pair left the chart and the row is not credited. Re-target it and set its status to active, or retire it')
+            bad.append(row['id'])
         if source is None:
             problems.append(f'{row["id"]}: target {row["target"]} is not in the pinned inputs')
             bad.append(row['id'])
@@ -268,21 +322,28 @@ def run_checks(spec, model, register=None, who=None):
             for key in (row.get('exchanges') or []) if kind == 'interface' else [None]:
                 covered[(kind, ref, key)].append(row['id'])
     gaps = {(g['kind'], g['ref'], g.get('exchange')) for g in spec.get('gaps', []) if g.get('reason')}
+    quoted, unquoted = [], []
+    for entry in (e for e in spec.get('no_credible_failure', []) if isinstance(e, dict)):
+        sentence = text_of(entry.get('baseline_sentence')).strip()
+        (quoted if sentence and sentence in spec.get('baseline', '') else unquoted).append(entry)
+    for entry in quoted:
+        covered[(entry.get('kind'), entry.get('ref'), entry.get('exchange'))].append('no_credible_failure')
     uncovered = [{'kind': k, 'ref': r, 'exchange': x} for k, r, x in model.targets() if not covered[(k, r, x)] and (k, r, x) not in gaps]
-    add('K3', 'Every leaf function, N² cell exchange, external exchange and loop has a rated active row or a build checklist item', [f'{u["kind"]} {u["ref"]}' + (f' exchange "{u["exchange"]}"' if u['exchange'] else '') + ' has no rated row' for u in uncovered])
+    off_baseline = [f'{e.get("kind")} {e.get("ref")}: the no_credible_failure sentence is not a verbatim part of the baseline, so the target stays uncovered' for e in unquoted]
+    add('K3', 'Every leaf function, N² cell exchange, external exchange and loop has a rated active row, a build checklist item, or a no_credible_failure sentence from the baseline',
+        [f'{u["kind"]} {u["ref"]}' + (f' exchange "{u["exchange"]}"' if u['exchange'] else '') + ' has no rated row' for u in uncovered] + off_baseline)
     untested = [r['id'] for r in listed if not (r.get('candidate_mitigation') and str(r.get('detection_method', '')).strip())]
     add('K16', 'Every build checklist item says what the code must do and how to test it', [f'{len(untested)} checklist items lack a corrective action or a test: {", ".join(untested[:10])}'] if untested else [], ids=untested)
     add('K4', 'No target is parked as a gap', [f'{k} {r} {x or ""}: recorded gap' for k, r, x in sorted(gaps, key=str)], gap=True)
 
     problems, bad = [], []
     for row in live:
-        if not is_rated(row):
+        off = [k for k in SCORES if not in_range(row.get(k), 1, LIMITS[k])]
+        if len(off) == len(SCORES) and all(row.get(k) is None for k in off):
             problems.append(f'{row["id"]}: not rated')
-            bad.append(row['id'])
-            continue
-        out = [f'{row["id"]}: {k} {row[k]} is outside 1 to {LIMITS[k]}' for k in SCORES if not 1 <= row[k] <= LIMITS[k]]
-        problems += out
-        if out:
+        else:
+            problems += [f'{row["id"]}: {k} {row.get(k)!r} is not an integer from 1 to {LIMITS[k]}' for k in off]
+        if off:
             bad.append(row['id'])
     add('K5', 'Every active row has severity 1 to 4, likelihood 1 to 5 and detectability 1 to 5', problems, ids=bad)
 
@@ -291,7 +352,7 @@ def run_checks(spec, model, register=None, who=None):
         for k in PROSE:
             if not str(row.get(k, '')).strip():
                 lacking[f'{k} is empty'].append(row['id'])
-        if is_rated(row):
+        if is_scored(row):
             for k in BASES:
                 if len(str(row.get(k, '')).split()) < 6:
                     lacking[f'{k} is empty or under six words'].append(row['id'])
@@ -320,6 +381,10 @@ def run_checks(spec, model, register=None, who=None):
         basis, count = collections.Counter(r['likelihood_basis'].strip().lower() for r in rated).most_common(1)[0]
         if basis and count > 2:
             problems.append(f'{count} rows share one likelihood basis word for word.')
+        problems += share_problems(rated)
+        adjusted, count = collections.Counter(str(r.get('adjusted_basis', '')).strip().lower() for r in rated).most_common(1)[0]
+        if adjusted and count == len(rated):
+            problems.append(f'All {count} rows share one adjusted basis word for word. State what the corrective action changes in each row.')
     add('K9', 'Scores are rated row by row, not in a block', problems)
 
     problems, text, bad, unverified = [], None, [], []
@@ -330,7 +395,7 @@ def run_checks(spec, model, register=None, who=None):
                 problems.append(f'{row["id"]}: owner_review has no words')
                 bad.append(row['id'])
             elif not spec.get('rulings_file'):
-                problems.append(f'{row["id"]}: owner words are recorded but the spec names no rulings_file')
+                problems.append(f'{row["id"]}: owner words are recorded but the spec names no rulings_file. Run review with --rulings <file>, or init with --rulings')
                 bad.append(row['id'])
             else:
                 text = text if text is not None else model.rulings()
@@ -351,7 +416,7 @@ def run_checks(spec, model, register=None, who=None):
             lacking['no corrective action'].append(row['id'])
             continue
         a_s, a_l = row.get('adjusted_severity'), row.get('adjusted_likelihood')
-        if not (isinstance(a_s, int) and isinstance(a_l, int)):
+        if not (is_int(a_s) and is_int(a_l)):
             lacking['no adjusted severity and likelihood after the corrective action'].append(row['id'])
         elif not (1 <= a_s <= row['severity'] and 1 <= a_l <= row['likelihood']):
             problems.append(f'{row["id"]}: adjusted S{a_s} L{a_l} is outside 1 to the current S{row["severity"]} L{row["likelihood"]}. A corrective action cannot raise the risk.')
@@ -365,23 +430,20 @@ def run_checks(spec, model, register=None, who=None):
     add('K14', 'Every row has a corrective action, the risk after it, and its effort', problems, ids=bad)
 
     unsourced = [r['id'] for r in live if r.get('cause_source') not in SOURCES]
-    add('K15', 'Every cause names its source: Man, Machine, Method, Material or Environment', [f'{len(unsourced)} rows have no cause_source: {", ".join(unsourced[:10])}' + (' …' if len(unsourced) > 10 else '')] if unsourced else [], ids=unsourced)
+    unknown = [r['id'] for r in live if r.get('controllability') is not None and r['controllability'] not in CONTROLLABILITY]
+    problems = [f'{len(ids)} rows have {what}: {", ".join(ids[:10])}' + (' …' if len(ids) > 10 else '') for what, ids in [('no cause_source', unsourced), (f'a controllability outside {", ".join(CONTROLLABILITY)}', unknown)] if ids]
+    add('K15', 'Every cause names its source: Man, Machine, Method, Material or Environment, and a controllability is one of the three dispositions', problems, ids=unsourced + unknown)
 
     reviewed = {i for r in spec.get('reviews', []) if r.get('kind') == 'independent' for i in r.get('row_ids', [])}
     missing = [r['id'] for r in live if r['id'] not in reviewed]
     add('K11', 'An independent reader has judged every active row against the chart', [f'{len(missing)} rows have no independent review: {", ".join(missing[:12])}' + (' …' if len(missing) > 12 else '')] if missing else [], gap=True)
 
     if register is not None:
-        try:
-            import jsonschema
-            errors = sorted(jsonschema.Draft7Validator(load(SKILL / 'references' / 'fmea-early.schema.json')).iter_errors(register), key=lambda e: list(e.path))
-            add('S1', 'The register matches the pinned fmea-early.v1 schema', [f'{"/".join(map(str, e.path))}: {e.message}' for e in errors[:20]])
-        except ImportError:
-            add('S1', 'The register matches the pinned fmea-early.v1 schema', ['jsonschema is not installed. pip install jsonschema'], gap=True)
-        add('K12', 'RPN equals severity times likelihood and the band follows the scale', [f'{i}: rpn or band does not follow severity times likelihood' for i in rpn_off(register, scales)])
+        for found in register_checks(register, scales):
+            add(*found)
 
     failed = [r for r in results if r['status'] != 'PASS']
-    return {'verdict': 'ISSUES' if failed else 'PASS', 'checks': results, 'uncovered': uncovered,
+    return {'verdict': 'ISSUES' if failed else 'PASS', 'checks': results, 'uncovered': uncovered, 'no_credible_failure': quoted,
             'counts': {'rows': len(rows), 'active': len(live), 'build_checklist': len(listed), 'rated': len(rated), 'targets': len(model.targets()), 'uncovered': len(uncovered), 'gaps': len(gaps)},
             'render_checks': {'R1': 'pending', 'R2': 'pending', 'R3': 'pending'}}
 
@@ -424,7 +486,7 @@ def sheet_rows(spec, model, register, evidence):
     for reg in register['failure_modes']:
         row, source = spec_rows[reg['id']], evidence[reg['id']]['source']
         adjusted = None
-        if isinstance(row.get('adjusted_severity'), int) and isinstance(row.get('adjusted_likelihood'), int):
+        if in_range(row.get('adjusted_severity'), 1, LIMITS['severity']) and in_range(row.get('adjusted_likelihood'), 1, LIMITS['likelihood']):
             rpn = row['adjusted_severity'] * row['adjusted_likelihood']
             adjusted = (row['adjusted_severity'], row['adjusted_likelihood'], rpn, band(model.scales, rpn))
         group = source.get('group', '')
@@ -465,6 +527,8 @@ def render_page(spec, model, register, evidence, report, xlsx=True):
                     f'<td>{e(x["action"])}</td>{adjusted}<td>{e(str(x["effort"] or ""))}</td><td>{e(x["troubleshooting"])} <small>[detectability: {x["d"]}]</small></td></tr>')
     checks = ''.join(f'<tr><td>{c["id"]}</td><td>{e(c["check"])}</td><td>{c["status"]}</td><td>{e(" ".join(c["problems"][:6]))}</td></tr>' for c in report['checks'])
     head = ''.join(f'<th>{e(h)}</th>' for h in HEADERS)
+    quiet = ''.join(f'<li>{e(q.get("kind"))} {e(q.get("ref"))} {e(q.get("exchange") or "")}: “{e(q["baseline_sentence"])}”</li>' for q in report.get('no_credible_failure', []))
+    quiet = f'<h2>Targets with no credible failure</h2><p>Each rests on a sentence of the baseline. The owner reads them.</p><ul>{quiet}</ul>' if quiet else ''
     after = stoplight(lines, model, 'After the planned fixes', True) if any(x['adjusted'] for x in lines) else '<p class="note">No row has adjusted ratings yet. The second risk grid appears once the planned fixes are rated.</p>'
     options = lambda values: ''.join(f'<option value="{e(v)}">{e(t)}</option>' for v, t in values)
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(spec['system_name'])} FMEA</title><style>{css}
@@ -482,7 +546,7 @@ span.tag{{display:inline-block;margin-top:6px;padding:1px 6px;border:1px solid #
 <label>Search <input id="search" type="search"></label> <span id="count"></span></p>
 <p>{' · '.join(f'<b>{n}</b> {k} ({SOURCES[k]})' for k, n in collections.Counter(x['cause_source'] for x in lines if x['cause_source'] in SOURCES).most_common())}</p>
 <table class="fmea"><thead><tr><th class="block" colspan="9">Failure mode and current risk</th><th class="block" colspan="6">Corrective action and adjusted risk</th><th class="block"></th></tr><tr>{head}</tr></thead><tbody id="rows">{''.join(body)}</tbody></table>
-<h2>Checks, verdict {report['verdict']}</h2><table><thead><tr><th>Id</th><th>Check</th><th>Status</th><th>Problems</th></tr></thead><tbody>{checks}</tbody></table>
+{quiet}<h2>Checks, verdict {report['verdict']}</h2><table><thead><tr><th>Id</th><th>Check</th><th>Status</th><th>Problems</th></tr></thead><tbody>{checks}</tbody></table>
 <p class="note">Built {register['produced_at']} from {e(spec['inputs']['n2'])} and {e(spec['inputs']['ffbd'])}.{' The same table is in fmea.xlsx, on the workbook template.' if xlsx else ''}</p>
 <script>const rows=[...document.querySelectorAll('#rows tr')],f=['group','band','source','search'].map(i=>document.getElementById(i));
 function go(){{const [g,b,c,q]=f.map(x=>x.value.toLowerCase());let n=0;for(const r of rows){{r.hidden=!!((g&&r.dataset.group.toLowerCase()!==g)||(b&&r.dataset.band.toLowerCase()!==b)||(c&&r.dataset.source.toLowerCase()!==c)||(q&&!r.textContent.toLowerCase().includes(q)));if(!r.hidden)n++}}document.getElementById('count').textContent=n+' of '+rows.length+' failure modes'}}
@@ -502,7 +566,7 @@ def render_checklist(spec, model, evidence):
         body.append(f'<tr><td><b>{row["id"]}</b><br><small>{e(row["target"]["ref"])}</small></td>{name}<td>{e(must)}</td><td>{e(row.get("detection_method", ""))}</td><td>{e(row["failure_mode"])} <small>{e(row["potential_cause"])}</small></td><td style="text-align:center">{row.get("severity") or ""}</td><td>{e(str(row.get("corrective_action_effort") or ""))}</td></tr>')
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>{e(spec['system_name'])} build checklist</title><style>{css} small{{color:#aab2c0;display:block;margin-top:4px}} td{{vertical-align:top}}</style>
 <h1>{e(spec['system_name'])} build checklist</h1>
-<p><b>{len(items)} items.</b> Each one came off the FMEA because its cause is our own code. The code must do the thing in column three, and the test in column four proves it. Severity is the harm if the code gets it wrong.</p>
+<p><b>{len(items)} items.</b> Each one came off the FMEA because its cause is our own code or the product alone can prevent it. The code must do the thing in column three, and the test in column four proves it. Severity is the harm if the code gets it wrong.</p>
 <table><thead><tr><th>Item</th><th>Subsystem</th><th>The code must</th><th>Test that proves it</th><th>Failure it prevents</th><th>Severity if wrong</th><th>Effort</th></tr></thead><tbody>{''.join(body)}</tbody></table></html>"""
 
 
@@ -609,30 +673,38 @@ def cmd_build(args):
         if source is None:
             raise Blocked(f'{row["id"]} targets {row["target"]}, which is not in the pinned inputs.')
         evidence[row['id']] = {'target': row['target'], 'exchanges': row.get('exchanges'), 'source': source, 'status': row.get('status', 'active'),
-                               **{k: row.get(k) for k in ['local_effect', 'detection_method', 'cause_source'] + BASES + ['adjusted_severity', 'adjusted_likelihood', 'adjusted_basis', 'corrective_action_effort', 'owner_review', 'history', 'related', 'previous_ref', 'retired_reason'] if row.get(k) not in (None, '', [])}}
+                               **{k: row.get(k) for k in ['local_effect', 'detection_method', 'cause_source'] + BASES + ['adjusted_severity', 'adjusted_likelihood', 'adjusted_basis', 'corrective_action_effort', 'owner_review', 'history', 'previous_ref', 'retired_reason'] if row.get(k) not in (None, '', [])}}
     register = to_register(spec, model, evidence)
     if not register['failure_modes']:
         raise Blocked('No rated active row. Fill the spec rows first.')
     report = run_checks(spec, model, register)
-    out.mkdir(parents=True)
-    frozen = copy.deepcopy(spec)
-    frozen['inputs'] = {k: str(p) for k, p in model.paths.items()}
-    if spec.get('rulings_file'):
-        frozen['rulings_file'] = str((model.root / spec['rulings_file']).resolve())
-    write = lambda name, value: (out / name).write_text(json.dumps(value, indent=2, ensure_ascii=False) + '\n')
-    write('fmea-spec.json', frozen)
-    write('fmea-early-v1.json', register)
-    write('fmea-evidence.json', {'baseline': spec['baseline'], 'source_hashes': spec['source_hashes'], 'gaps': spec.get('gaps', []), 'reviews': spec.get('reviews', []), 'rows': evidence})
-    write('check-report.json', report)
-    xlsx = render_xlsx(spec, model, register, evidence, out / 'fmea.xlsx')
-    (out / 'fmea.html').write_text(render_page(spec, model, register, evidence, report, xlsx))
-    if any(r.get('status') == 'checklist' for r in spec['rows']):
-        (out / 'build-checklist.html').write_text(render_checklist(spec, model, evidence))
-    frames = render_frames(spec, model, register, evidence)
-    for i, frame in enumerate(frames, 1):
-        frame['path'] = str((out / f'fmea-{i}.ofk').resolve())
-        Path(frame['path']).write_text(frame['dsl'] + '\n')
-    write('fmea-draw.json', frames)
+    work = out.parent / f'.{out.name}.staging'
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    try:
+        frozen = copy.deepcopy(spec)
+        frozen['inputs'] = {k: str(p) for k, p in model.paths.items()}
+        if spec.get('rulings_file'):
+            frozen['rulings_file'] = str((model.root / spec['rulings_file']).resolve())
+        write = lambda name, value: (work / name).write_text(json.dumps(value, indent=2, ensure_ascii=False) + '\n')
+        write('fmea-spec.json', frozen)
+        write('fmea-early-v1.json', register)
+        write('fmea-evidence.json', {'baseline': spec['baseline'], 'source_hashes': spec['source_hashes'], 'gaps': spec.get('gaps', []), 'reviews': spec.get('reviews', []), 'rows': evidence})
+        write('check-report.json', report)
+        xlsx = render_xlsx(spec, model, register, evidence, work / 'fmea.xlsx')
+        (work / 'fmea.html').write_text(render_page(spec, model, register, evidence, report, xlsx))
+        if any(r.get('status') == 'checklist' for r in spec['rows']):
+            (work / 'build-checklist.html').write_text(render_checklist(spec, model, evidence))
+        frames = render_frames(spec, model, register, evidence)
+        for i, frame in enumerate(frames, 1):
+            frame['path'] = str((out / f'fmea-{i}.ofk').resolve())
+            (work / f'fmea-{i}.ofk').write_text(frame['dsl'] + '\n')
+        write('fmea-draw.json', frames)
+        work.rename(out)
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
     print(json.dumps({'verdict': report['verdict'], 'out': str(out.resolve()), 'counts': report['counts'], 'not_passing': [{k: c[k] for k in ['id', 'status', 'problems']} for c in report['checks'] if c['status'] != 'PASS']}, indent=2, ensure_ascii=False))
     return 0 if report['verdict'] == 'PASS' else 1
 
@@ -644,11 +716,11 @@ def cmd_check(args):
     report = run_checks(spec, model, register)
     if register is not None:
         want = {r['id'] for r in active(spec) if is_rated(r)}
-        have = {r['id'] for r in register['failure_modes']}
+        have = {r['id'] for r in register_rows(register)}
         if want != have:
             report['checks'].append({'id': 'K13', 'check': 'The register holds exactly the rated active rows of the spec', 'status': 'FAIL', 'problems': [f'only in spec: {sorted(want - have)}', f'only in register: {sorted(have - want)}']})
             report['verdict'] = 'ISSUES'
-    print(json.dumps({'verdict': report['verdict'], 'counts': report['counts'], 'not_passing': [{k: c[k] for k in ['id', 'status', 'problems']} for c in report['checks'] if c['status'] != 'PASS']}, indent=2, ensure_ascii=False))
+    print(json.dumps({'verdict': report['verdict'], 'counts': report['counts'], 'no_credible_failure': report['no_credible_failure'], 'not_passing': [{k: c[k] for k in ['id', 'status', 'problems']} for c in report['checks'] if c['status'] != 'PASS']}, indent=2, ensure_ascii=False))
     return 0 if report['verdict'] == 'PASS' else 1
 
 
@@ -660,7 +732,7 @@ def cmd_add(args):
         raise Blocked(f'{out} exists. add never overwrites a spec.')
     old = Model(old_spec, args.spec)
     spec = copy.deepcopy(old_spec)
-    rel = lambda p: str(Path(p).resolve().relative_to(out.resolve().parent)) if Path(p).resolve().is_relative_to(out.resolve().parent) else str(Path(p).resolve())
+    rel = lambda p: rel_path(p, out)
     spec['inputs'] = {k: rel(old.paths[k]) for k in old.paths}
     spec['inputs']['n2'] = rel(args.n2)
     if args.ffbd:
@@ -675,7 +747,8 @@ def cmd_add(args):
         if kind == 'interface' and ref in old.cells:
             pair = (old.cells[ref]['from'], old.cells[ref]['to'])
             if pair not in by_pair:
-                orphaned.append({'id': row['id'], 'was': ref, 'pair': list(pair), 'do': 'Retire it with a reason, or re-target it by judgment.'})
+                orphaned.append({'id': row['id'], 'was': ref, 'pair': list(pair), 'do': 'Retire it with a reason, or re-target it by judgment and set its status to active.'})
+                row['status'] = 'unresolved'
             else:
                 if by_pair[pair] != ref:
                     moved.append({'id': row['id'], 'from': ref, 'to': by_pair[pair], 'pair': list(pair)})
@@ -710,6 +783,8 @@ def cmd_review(args):
             raise Blocked(f'The review file needs "{key}".')
     if review['kind'] not in ('owner', 'independent'):
         raise Blocked('review.kind is "owner" or "independent".')
+    if args.rulings:
+        spec['rulings_file'] = rel_path(args.rulings, out)
     by_id = {r['id']: r for r in spec['rows']}
     touched = []
     for change in review.get('changes', []):
@@ -727,6 +802,10 @@ def cmd_review(args):
             if row.get(field) != value:
                 row.setdefault('history', []).append({'date': review['date'], 'kind': review['kind'], 'reviewer': review['reviewer'], 'field': field, 'before': row.get(field), 'after': value, 'note': words})
                 row[field] = value
+        for current, adjusted in [('severity', 'adjusted_severity'), ('likelihood', 'adjusted_likelihood')]:
+            if current in change.get('set', {}) and is_int(row.get(current)) and is_int(row.get(adjusted)) and row[adjusted] > row[current]:
+                row.setdefault('history', []).append({'date': review['date'], 'kind': review['kind'], 'reviewer': review['reviewer'], 'field': adjusted, 'before': row[adjusted], 'after': row[current], 'note': f'Lowered with {current}, because a corrective action cannot raise the risk.'})
+                row[adjusted] = row[current]
         touched.append(change['id'])
     spec.setdefault('reviews', []).append({'kind': review['kind'], 'reviewer': review['reviewer'], 'date': review['date'], 'row_ids': review.get('row_ids', touched), 'changed': touched, 'summary': review.get('summary', '')})
     out.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + '\n')
@@ -735,7 +814,7 @@ def cmd_review(args):
 
 
 def cmd_triage(args):
-    """Move every active row whose cause is our own code (Method) off the FMEA and onto the build checklist."""
+    """Move every active row whose cause is our own code (Method) or that the product alone can prevent off the FMEA and onto the build checklist."""
     spec = load(args.spec)
     out = Path(args.out)
     if out.exists():
@@ -745,11 +824,12 @@ def cmd_triage(args):
         raise Blocked(f'{len(unsourced)} rows have no cause_source. Classify every cause before triage: {", ".join(unsourced[:8])}')
     moved = []
     for row in active(spec):
-        if row['cause_source'] == 'Method':
+        if row['cause_source'] == 'Method' or row.get('controllability') == 'preventable':
             row.setdefault('history', []).append({'date': args.date, 'kind': 'owner', 'reviewer': 'owner', 'field': 'status', 'before': 'active', 'after': 'checklist', 'note': args.words})
             row['status'] = 'checklist'
+            row.setdefault('owner_review', {'date': args.date, 'words': args.words, 'ruling_ref': None})
             moved.append(row['id'])
-    spec['triage'] = {'date': args.date, 'words': args.words, 'rule': 'A cause in our own code leaves the FMEA and becomes a build checklist item with a test.', 'moved': len(moved)}
+    spec['triage'] = {'date': args.date, 'words': args.words, 'rule': 'A cause in our own code, or a failure the product alone can prevent, leaves the FMEA and becomes a build checklist item with a test.', 'moved': len(moved)}
     out.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + '\n')
     kept = collections.Counter(r['cause_source'] for r in active(spec))
     print(json.dumps({'spec': str(out), 'moved_to_build_checklist': len(moved), 'kept_on_fmea': dict(kept), 'severity_4_items_now_on_the_checklist': sum(1 for r in spec['rows'] if r.get('status') == 'checklist' and r.get('severity') == 4)}, indent=2))
@@ -807,7 +887,8 @@ def checkable(spec):
         rows.append(row)
     gaps = [{**g, 'kind': g.get('kind'), 'ref': g.get('ref')} for g in spec.get('gaps') or [] if isinstance(g, dict)]
     reviews = [{**r, 'row_ids': r['row_ids'] if isinstance(r.get('row_ids'), list) else []} for r in spec.get('reviews') or [] if isinstance(r, dict)]
-    return {**spec, 'rows': rows, 'gaps': gaps, 'reviews': reviews, 'baseline': text_of(spec.get('baseline'))}
+    quiet = [{**q, 'baseline_sentence': text_of(q.get('baseline_sentence'))} for q in spec.get('no_credible_failure') or [] if isinstance(q, dict)]
+    return {**spec, 'rows': rows, 'gaps': gaps, 'reviews': reviews, 'no_credible_failure': quiet, 'baseline': text_of(spec.get('baseline'))}
 
 
 def upstream_files(args):
@@ -817,10 +898,11 @@ def upstream_files(args):
         if stage not in args.upstream:
             raise SC.BadInput(f'fmea needs --upstream {stage}=<copy>')
         docs = SC.copy_docs(args.upstream[stage])
-        names = [n for n in docs if fnmatch.fnmatch(n, pattern)]
-        if len(names) != 1:
-            raise SC.BadInput(f'the {stage} copy needs one file named {pattern}, found {len(names)}')
-        found[key] = (names[0], docs[names[0]], args.upstream[stage])
+        try:
+            name, doc = SC.one_file(docs, pattern)
+        except SC.BadInput as error:
+            raise SC.BadInput(f'the {stage} copy: {error}')
+        found[key] = (name, doc, args.upstream[stage])
     return found
 
 
@@ -909,14 +991,6 @@ BANDS = ['LOW', 'MEDIUM LOW', 'MEDIUM', 'MEDIUM HIGH', 'HIGH']
 EFFORT = re.compile(r'\b\d+(\.\d+)?\s*(hrs?|hours?|days?|weeks?)\b', re.I)
 NO_SCALES = '--scales is not given, so the scales file and the criticality bands cannot be judged'
 NO_RESIDUAL = f'the copy holds no {RESIDUAL_GLOB}'
-
-
-def is_int(value):
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def in_range(value, low, high):
-    return is_int(value) and low <= value <= high
 
 
 def filled(value):
@@ -1086,9 +1160,9 @@ def residual_weighted_ok(row):
 
 
 def residual_flag_ok(row, c):
-    """flagged_high_rpn is severity * likelihood * 100 / detectability over the threshold, as shouldFlagHighRpn computes it."""
+    """flagged_high_rpn is severity * likelihood * 100 / detectability over the threshold, as shouldFlagHighRpn computes it. A row with no threshold at hand keeps only its type."""
     flag, scores = row.get('flagged_high_rpn'), residual_scores(row)
-    return isinstance(flag, bool) and (scores is None or flag == (scores[0] * scores[1] * 100 / scores[2] > c.threshold))
+    return isinstance(flag, bool) and (scores is None or c.threshold is None or flag == (scores[0] * scores[1] * 100 / scores[2] > c.threshold))
 
 
 def residual_anchor_ok(row):
@@ -1202,12 +1276,12 @@ G1_RULES = [
 
 def residual_file(args):
     """The residual artifact of the copy, or None when the copy holds none."""
-    names = [n for n in args.docs if fnmatch.fnmatch(n, RESIDUAL_GLOB)]
-    if len(names) > 1:
-        raise SC.BadInput(f'the copy needs one file named {RESIDUAL_GLOB}, found {len(names)}')
-    if names and not isinstance(args.docs[names[0]], dict):
-        raise SC.BadInput(f'{names[0]} is not a JSON object')
-    return args.docs[names[0]] if names else None
+    if not any(n.startswith(RESIDUAL_GLOB.split('*')[0].rstrip('-')) for n in args.docs):
+        return None
+    residual = SC.one_doc(args.docs, RESIDUAL_GLOB)
+    if not isinstance(residual, dict):
+        raise SC.BadInput(f'the {RESIDUAL_GLOB} file is not a JSON object')
+    return residual
 
 
 def g1_rules(report, spec, view, model, args, register, results, who):
@@ -1344,7 +1418,7 @@ def residual_problems(rid, body, jsonschema):
     out = [f'{rid}: {"/".join(map(str, e.absolute_path)) or "body"}: {e.message}'[:300] for e in errors]
     if out:
         return out
-    ctx = types.SimpleNamespace(residual_rows=[(rid, row)], threshold=100)
+    ctx = types.SimpleNamespace(residual_rows=[(rid, row)], threshold=None)
     return [f'{rid}: FMEA.{rule_id} fails (FMEA.{rule_id})' for rule_id, rule_class, needs, judge in G1_RULES if needs == 'residual' and rule_class == 'record' and judge(ctx)]
 
 
@@ -1415,7 +1489,7 @@ def main(argv=None):
     p = sub.add_parser('add', help='Move a spec onto a newer N² and list what needs rows.')
     p.add_argument('--spec', required=True), p.add_argument('--n2', required=True), p.add_argument('--ffbd'), p.add_argument('--out', required=True), p.set_defaults(run=cmd_add)
     p = sub.add_parser('review', help='Apply an owner or independent review file.')
-    p.add_argument('--spec', required=True), p.add_argument('--review', required=True), p.add_argument('--out', required=True), p.set_defaults(run=cmd_review)
+    p.add_argument('--spec', required=True), p.add_argument('--review', required=True), p.add_argument('--rulings', help='The file that holds the owner\'s rulings, verbatim. Sets rulings_file in the new spec.'), p.add_argument('--out', required=True), p.set_defaults(run=cmd_review)
     p = sub.add_parser('triage', help='Move rows whose cause is our own code onto the build checklist.')
     p.add_argument('--spec', required=True), p.add_argument('--words', required=True, help='The owner ruling, verbatim.'), p.add_argument('--date', required=True), p.add_argument('--out', required=True), p.set_defaults(run=cmd_triage)
     args = parser.parse_args(argv)

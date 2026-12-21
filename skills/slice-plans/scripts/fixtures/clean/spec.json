@@ -1,0 +1,111 @@
+{
+  "_schema": "prd.slice-plans.v1",
+  "project": "ticketing",
+  "slices": [
+    {
+      "id": "SL.0",
+      "title": "Scaffold, QA gate, and verify-ticketing first-boot grounding",
+      "slice_kind": "scaffold",
+      "layer_scope": "scaffold",
+      "depends_on": [],
+      "use_case_ids": [],
+      "feature_slugs": [],
+      "acceptance_test_ids": [],
+      "interface_contract_ops": [],
+      "ui_hooks": [],
+      "shared_infra_refs": ["local-db", "qa-runner"],
+      "new_tables_count": 0,
+      "new_operations_count": 0,
+      "reuse_ratio": 0.0,
+      "prebuild_contract_and_tests_required": true,
+      "grounds_verification_skill": true,
+      "build_steps": [
+        { "layer": "scaffold", "summary": "Boot local stack, run doctor, and flip verify-ticketing from design-seed to proven." }
+      ],
+      "external_checks": []
+    },
+    {
+      "id": "SL.1",
+      "title": "Path 1: Core ticket escalation spine",
+      "slice_kind": "core_spine",
+      "layer_scope": "vertical_path",
+      "depends_on": ["SL.0"],
+      "use_case_ids": ["UC01"],
+      "feature_slugs": ["escalate-ticket"],
+      "acceptance_test_ids": ["TR-1", "TR-2", "TR-3"],
+      "interface_contract_ops": ["TKT.001", "TKT.002"],
+      "ui_hooks": ["escalate-ticket-btn", "confirm-escalate-btn", "ticket-status-badge"],
+      "shared_infra_refs": ["F.8.1-auth-session", "F.8.2-audit-log"],
+      "new_tables_count": 2,
+      "new_operations_count": 2,
+      "reuse_ratio": 0.0,
+      "prebuild_contract_and_tests_required": true,
+      "build_steps": [
+        { "layer": "schema", "summary": "Add tickets and escalations migrations." },
+        { "layer": "api", "summary": "Implement TKT.001 and TKT.002 with contract tests." },
+        { "layer": "ui", "summary": "Wire /tickets escalate controls to TKT.001." },
+        { "layer": "acceptance_flow", "summary": "Run TR-1, TR-2, and TR-3 against pager stand-in." },
+        { "layer": "feature_map", "summary": "Mark escalate-ticket sub-features verified." }
+      ],
+      "external_checks": [
+        {
+          "provider": "pager-webhook",
+          "standin_test_id": "TR-1",
+          "standin_blocks_merge": true,
+          "live_check_status": "TBD",
+          "live_blocks_merge": false
+        }
+      ]
+    },
+    {
+      "id": "SL.2",
+      "title": "Path 2: Ticket reassignment reuse proof",
+      "slice_kind": "reuse_proof",
+      "layer_scope": "vertical_path",
+      "depends_on": ["SL.1"],
+      "use_case_ids": ["UC02"],
+      "feature_slugs": ["reassign-ticket"],
+      "acceptance_test_ids": ["TR-4"],
+      "interface_contract_ops": ["TKT.003"],
+      "ui_hooks": ["reassign-ticket-btn"],
+      "shared_infra_refs": [],
+      "new_tables_count": 0,
+      "new_operations_count": 1,
+      "reuse_ratio": 0.85,
+      "prebuild_contract_and_tests_required": true,
+      "build_steps": [
+        { "layer": "api", "summary": "Implement TKT.003 reusing tickets table." },
+        { "layer": "ui", "summary": "Add reassign control on /tickets." },
+        { "layer": "acceptance_flow", "summary": "Run TR-4." },
+        { "layer": "feature_map", "summary": "Mark reassign-ticket verified." }
+      ],
+      "external_checks": []
+    },
+    {
+      "id": "SL.3",
+      "title": "Path 3: SLA digest export",
+      "slice_kind": "parallel_path",
+      "layer_scope": "vertical_path",
+      "depends_on": ["SL.2"],
+      "use_case_ids": ["UC03"],
+      "feature_slugs": ["sla-digest"],
+      "acceptance_test_ids": ["TR-5"],
+      "interface_contract_ops": ["TKT.004", "TKT.005"],
+      "ui_hooks": ["export-digest-btn"],
+      "shared_infra_refs": [],
+      "new_tables_count": 1,
+      "new_operations_count": 2,
+      "reuse_ratio": 0.5,
+      "prebuild_contract_and_tests_required": true,
+      "build_steps": [
+        { "layer": "schema", "summary": "Add sla_digests table." },
+        { "layer": "api", "summary": "Implement TKT.004 and TKT.005." },
+        { "layer": "ui", "summary": "Add export button on /reports." },
+        { "layer": "acceptance_flow", "summary": "Run TR-5." },
+        { "layer": "feature_map", "summary": "Mark sla-digest verified." }
+      ],
+      "external_checks": []
+    }
+  ],
+  "deferred": []
+}

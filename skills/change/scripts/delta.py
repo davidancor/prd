@@ -47,7 +47,12 @@ def build_delta(manifest, cr, stage, records, regenerated=(), note="", produced_
         for r in g["replaces"]:
             if r not in known:
                 raise SystemExit(f"{r} is not an artifact of stage {stage}")
-    for r in records:
+    for i, r in enumerate(records):
+        if not isinstance(r, dict):
+            raise SystemExit(f"record {i} is not an object")
+        bad = L.action_problem(r)
+        if bad:
+            raise SystemExit(bad)
         if r.get("plan_path"):
             if not os.path.exists(r["plan_path"]):
                 raise SystemExit(f"{r.get('id')}: plan file {r['plan_path']} does not exist. Write it first.")

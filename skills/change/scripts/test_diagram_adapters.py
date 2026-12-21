@@ -256,6 +256,33 @@ def mermaid_edge_lines(text):
     return [l for l in text.splitlines() if re.match(r"^\s*\S+ (-->|---|-\.->|-\.-|<-->)", l)]
 
 
+class EdgeLabels(unittest.TestCase):
+    def pages(self, edge_line):
+        graph = A.parse_dsl(f'flowchart right\na = "A"\nb = "B"\n{edge_line}\n')
+        return [("p", graph)]
+
+    def shown(self, edge_line):
+        pages = self.pages(edge_line)
+        scene = A.scene_from_graphs(pages, "p")
+        connector = scene["pages"][0]["connectors"][0]
+        scene_label = connector["labels"][0]["text"] if connector["labels"] else ""
+        (mermaid_edge,) = mermaid_edge_lines(A.to_mermaid(pages))
+        mermaid_label = re.search(r'\|"([^"]*)"\|', mermaid_edge)
+        return scene_label, mermaid_label.group(1) if mermaid_label else ""
+
+    def test_a_quoted_label_before_an_attribute_list_shows_the_label_text_alone(self):
+        self.assertEqual(self.shown('a -> b : "DE 01" [from: right, to: left]'), ("DE 01", "DE 01"))
+
+    def test_an_attribute_list_with_no_label_gives_an_empty_label(self):
+        self.assertEqual(self.shown("a -> b [from: right, to: left]"), ("", ""))
+
+    def test_a_quoted_label_with_no_attribute_list_keeps_its_text(self):
+        self.assertEqual(self.shown('a -> b : "DE 01"'), ("DE 01", "DE 01"))
+
+    def test_an_unquoted_label_with_no_attribute_list_keeps_its_text(self):
+        self.assertEqual(self.shown("a -> b : DE 01"), ("DE 01", "DE 01"))
+
+
 class Emitters(unittest.TestCase):
     def test_mermaid_starts_with_flowchart_and_has_one_line_per_edge(self):
         for name, graph in sample_pages():

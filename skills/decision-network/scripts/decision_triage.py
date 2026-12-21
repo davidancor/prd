@@ -49,7 +49,7 @@ def rows_of(docs):
     rows = doc.get("rows")
     if not isinstance(rows, list) or not rows:
         raise NotRun("/rows is missing or empty")
-    return [r for r in rows if isinstance(r, dict)]
+    return [r if isinstance(r, dict) else {} for r in rows]
 
 
 def rid_of(r, i):
@@ -76,7 +76,9 @@ def duplicate_decisions(rows):
     seen, out = set(), []
     for i, r in enumerate(rows):
         d = r.get("decision_id")
-        if isinstance(d, str) and d in seen:
+        if not isinstance(d, str):
+            continue
+        if d in seen:
             out.append(rid_of(r, i))
         seen.add(d)
     return out
@@ -120,7 +122,7 @@ def a1(args):
         rows = rows_of(args.docs)
     except NotRun:
         rows = []
-    have = {r.get("decision_id") for r in rows}
+    have = {r["decision_id"] for r in rows if isinstance(r.get("decision_id"), str)}
     return [d for d in ids if d not in have]
 
 

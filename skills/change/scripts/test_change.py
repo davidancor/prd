@@ -4,12 +4,16 @@ The synthetic tests build a tiny project on the real stage graph in a temp folde
 The real-design test runs when CHANGE_MANIFEST names a real manifest and CHANGE_MANIFEST_OLD_ROOT names
 the path prefix of its artifacts. It copies every artifact to a temp folder and edits only the copies.
 """
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import links as L  # noqa: E402
@@ -19,6 +23,51 @@ from check import check  # noqa: E402
 _, ORDER, EDGES = L.load_stages()
 CR_ID = "CR-1"
 _REAL_ROOT = L.PRD_ROOT
+
+
+@contextlib.contextmanager
+def writes_die_half_way(name_part):
+    """Make the write of any file whose path holds name_part store half its text and then fail, as a full disk does."""
+    real_open = open
+
+    class Half:
+        def __init__(self, f):
+            self.f = f
+
+        def write(self, text):
+            self.f.write(text[:len(text) // 2])
+            self.f.flush()
+            raise OSError("disk full")
+
+        def __getattr__(self, attr):
+            return getattr(self.f, attr)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.f.close()
+            return False
+
+    def flaky(path, mode="r", *args, **kw):
+        f = real_open(path, mode, *args, **kw)
+        return Half(f) if name_part in str(path) and ("x" in mode or "w" in mode) else f
+
+    with mock.patch("builtins.open", flaky):
+        yield
+
+
+@contextlib.contextmanager
+def without_fcntl():
+    """Make `import fcntl` fail, as on Windows, and let fold.py import afresh."""
+    saved = {name: sys.modules.pop(name) for name in ("fcntl", "fold") if name in sys.modules}
+    sys.modules["fcntl"] = None
+    try:
+        yield
+    finally:
+        sys.modules.pop("fcntl", None)
+        sys.modules.pop("fold", None)
+        sys.modules.update(saved)
 
 
 def setUpModule():
@@ -121,6 +170,34 @@ class BaselineSpecTests(unittest.TestCase):
             self.assertEqual(os.path.realpath(path), os.path.join(real, "design", f"{stage['id']}.json"))
 
 
+class BaselineEvidenceTests(unittest.TestCase):
+    """A link whose evidence pointer is malformed is reported as an error of that link, with the documented exit 1."""
+
+    def test_a_malformed_evidence_pointer_is_reported_by_its_link_and_exits_1(self):
+        import subprocess
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        for sid in ORDER:
+            json.dump({"items": [{"id": f"{sid}-1"}], "pin": "x"}, open(os.path.join(tmp, f"{sid}.json"), "w"))
+        first, second = EDGES[0]
+        links = [{"from": a, "to": b, "class": "inferred", "note": "test"} for a, b in EDGES]
+        links[0] = {"from": first, "to": second, "class": "pinned",
+                    "evidence": [{"kind": "sha256", "artifact": os.path.join(tmp, f"{second}.json"), "pointer": "pin"}]}
+        spec = {"_schema": "prd.change-links-spec.v1", "project": "bad", "root": tmp,
+                "stages": {sid: [{"path": os.path.join(tmp, f"{sid}.json")}] for sid in ORDER}, "links": links}
+        spec_path = os.path.join(tmp, "links-spec.json")
+        json.dump(spec, open(spec_path, "w"))
+        out = os.path.join(tmp, "out")
+        os.makedirs(out)
+        done = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "baseline.py"),
+                               "--spec", spec_path, "--out-dir", out], capture_output=True, text=True,
+                              env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertTrue(any(line.startswith("ERROR") and f"{first} -> {second}" in line and "pin" in line
+                            for line in done.stdout.splitlines()), done.stdout)
+
+
 class ImpactTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -151,7 +228,7 @@ class ImpactTests(unittest.TestCase):
         self.assertEqual(st["stale"], ["requirements", "form-function", "decision-network", "decision-triage",
                                        "house-of-quality", "class-model", "interface-matrix", "data-schema", "api-design",
                                        "interface-contract", "coding-guidelines", "test-strategy", "acceptance-suite",
-                                       "architecture-handoff", "slice-plans"])
+                                       "verification-pack", "architecture-handoff", "slice-plans"])
         for sid in ("context-diagram", "use-cases", "data-flows", "decomposition", "ffbd", "n2", "fmea"):
             self.assertNotIn(sid, st["stale"])
 
@@ -161,6 +238,30 @@ class ImpactTests(unittest.TestCase):
         self.f.run_full_change()
         st = compute_state(self.f.manifest, self.f.cr)
         self.assertEqual(st["stale"], [])
+
+    def run_impact_writing_briefs(self, out_dir):
+        import impact
+        manifest, cr = os.path.join(self.tmp, "m.json"), os.path.join(self.tmp, "cr.json")
+        json.dump(self.f.manifest, open(manifest, "w"))
+        json.dump(self.f.cr, open(cr, "w"))
+        argv = ["impact.py", "--manifest", manifest, "--cr", cr, "--write-briefs", out_dir]
+        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            impact.main()
+
+    def test_an_interrupted_brief_write_leaves_no_partial_brief_and_a_second_run_succeeds(self):
+        out_dir = os.path.join(self.tmp, "briefs")
+        os.makedirs(out_dir)
+        with writes_die_half_way("change-impact"):
+            try:
+                self.run_impact_writing_briefs(out_dir)
+            except (OSError, SystemExit):
+                pass
+        self.run_impact_writing_briefs(out_dir)
+        briefs = [n for n in os.listdir(out_dir) if n.startswith("change-impact")]
+        self.assertEqual(len(briefs), 1, briefs)
+        want = open(os.path.join(out_dir, briefs[0])).read()
+        for name in os.listdir(out_dir):
+            self.assertEqual(open(os.path.join(out_dir, name)).read(), want, name)
 
 
 class CheckTests(unittest.TestCase):
@@ -278,6 +379,22 @@ class DeltaScriptTests(unittest.TestCase):
             [p for p in os.listdir(self.tmp) if p.startswith("change-delta-context-diagram")][0])})
 
 
+    def test_refuses_a_record_with_an_unknown_action_and_writes_no_delta(self):
+        r = self.delta("context-diagram", [{"id": "ctx-x", "action": "rename", "up": ["CR-1"]}])
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("ctx-x", r.stdout + r.stderr)
+        self.assertIn("rename", r.stdout + r.stderr)
+        self.assertEqual([p for p in os.listdir(self.tmp) if p.startswith("change-delta-")], [])
+
+    def test_build_delta_refuses_a_record_with_an_unknown_action(self):
+        from delta import build_delta
+        with self.assertRaises(SystemExit) as ctx:
+            build_delta(self.f.manifest, self.f.cr, "context-diagram",
+                        [{"id": "ctx-x", "action": "rename", "up": ["CR-1"]}])
+        self.assertIn("ctx-x", str(ctx.exception))
+        self.assertIn("rename", str(ctx.exception))
+
+
 CR2 = {"_schema": L.CR_SCHEMA, "id": "CR-2", "entry_stages": ["requirements"]}
 
 
@@ -348,6 +465,32 @@ class FoldAndHashTests(unittest.TestCase):
     def test_folded_change_cannot_be_rechecked(self):
         new = self.folded()
         self.assertEqual(check(new, self.f.cr)[0][0][0], "C1")
+
+    def test_fold_runs_on_a_platform_with_no_fcntl_module(self):
+        self.f.run_full_change()
+        with without_fcntl():
+            import fold
+            argv = ["fold.py", "--manifest", self.mpath, "--cr", self.crpath, "--out-dir", self.tmp]
+            out = io.StringIO()
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out):
+                fold.main()
+        self.assertIn(f"folded {CR_ID}", out.getvalue())
+        self.assertEqual(len([n for n in os.listdir(self.tmp) if n.startswith("change-links-fx-")]), 1)
+
+    @unittest.skipIf(importlib.util.find_spec("fcntl") is None, "this platform has no fcntl")
+    def test_a_second_fold_waits_while_the_project_lock_is_held(self):
+        import subprocess
+        import fold
+        here = os.path.dirname(os.path.abspath(__file__))
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import fold\n"
+                "with fold.project_lock(sys.argv[2], 'fx'):\n    print('held', flush=True)\n")
+        with fold.project_lock(self.tmp, "fx"):
+            other = subprocess.Popen([sys.executable, "-c", code, here, self.tmp], stdout=subprocess.PIPE, text=True,
+                                     env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+            self.addCleanup(other.kill)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                other.wait(timeout=1.5)
+        self.assertEqual(other.communicate(timeout=20)[0].strip(), "held")
 
     def test_pinned_report_edit_fails(self):
         report = os.path.join(self.tmp, "change-report.md")
@@ -702,6 +845,222 @@ class WholeRecordTests(unittest.TestCase):
         self.assertEqual(prov["absorbed"], [own])
         self.assertEqual([a["id"] for a in prov["applied"]], ["FR-0004"])
 
+class StageFileFixture(unittest.TestCase):
+    """One stage of the fixture project holds a data file under a chosen name and content, on the real stages.json."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.f = Fixture(self.tmp)
+
+    def hold(self, stage, name, doc):
+        art = self.f.manifest["stages"][ORDER.index(stage)]["artifacts"][0]
+        art["path"] = os.path.join(self.tmp, name)
+        json.dump(doc, open(art["path"], "w"))
+        art["sha256"] = L.sha256_file(art["path"])
+
+    def write_deltas(self, stage, records):
+        for sid in ORDER[:ORDER.index(stage) + 1]:
+            extra = [{"up": [f"{u}-cr" for u in ups(sid)] or [CR_ID], **r} for r in records] if sid == stage else []
+            self.f.write_delta(sid, [self.f.chain_record(sid)] + extra)
+
+    def merged(self, stage, records):
+        from merge import merge
+        self.write_deltas(stage, records)
+        return merge(self.f.manifest, stage, self.f.cr)
+
+    def issues(self, stage, records, kinds):
+        self.write_deltas(stage, records)
+        return [i for i in check(self.f.manifest, self.f.cr)[0] if i[0] in kinds]
+
+
+class BuilderNameMergeTests(StageFileFixture):
+    """The builders write unstamped file names. The merge and the T8 check find them as they find stamped ones."""
+
+    def test_merge_applies_a_record_to_each_file_name_a_builder_writes(self):
+        cases = [
+            ("data-flows", "data-flows-v1.json", {"entries": [], "externals": {}, "flow_classifications": {},
+                                                    "data_element_assignments": {}},
+             {"id": "DE.02", "action": "add", "body": {"name": "n"}}, "data-flows-v1.json", "entries"),
+            ("decomposition", "decomposition-functions-v1.json", {"functions": [], "groups": [], "direct_flows": []},
+             {"id": "C1.1", "action": "add", "body": {"name": "n"}}, "decomposition-functions-v1.json", "functions"),
+            ("ffbd", "ffbd-v1.json", {"functions": [], "arrows": [], "logic_gates": []},
+             {"id": "AND.1", "action": "add", "body": {"name": "n"}}, "ffbd-v1.json", "logic_gates"),
+            ("fmea", "fmea-spec.json", {"rows": []},
+             {"id": "FM.1", "action": "add", "body": {"name": "n"}}, "fmea-spec.json", "rows"),
+        ]
+        for stage, name, doc, record, want, key in cases:
+            with self.subTest(stage=stage):
+                self.setUp()
+                self.hold(stage, name, doc)
+                docs, prov = self.merged(stage, [{"up": ["x"], **record}])
+                self.assertEqual(prov["errors"], [])
+                self.assertEqual([a["id"] for a in prov["applied"]], [record["id"]])
+                self.assertEqual([e.get("id") for e in docs[want][key]], [record["id"]])
+
+    def test_t8_checks_a_revise_in_a_file_the_builder_named_without_a_stamp(self):
+        self.hold("fmea", "fmea-spec.json", {"rows": [{"id": "FM.1", "mode": "m", "effect": "e"}]})
+        part = {"id": "FM.1", "action": "revise", "body": {"mode": "m2"}}
+        found = self.issues("fmea", [part], {"T8"})
+        self.assertEqual(found, [("T8", "fmea FM.1 body drops 1 keys of the element it replaces: effect")])
+
+    def test_merge_refuses_two_candidate_files_for_one_artifact(self):
+        self.hold("fmea", "fmea-spec.json", {"rows": []})
+        extra = os.path.join(self.tmp, "fmea-spec-20261204T010203Z.json")
+        json.dump({"rows": []}, open(extra, "w"))
+        stage = self.f.manifest["stages"][ORDER.index("fmea")]
+        stage["artifacts"].append({"path": extra, "sha256": L.sha256_file(extra)})
+        docs, prov = self.merged("fmea", [{"id": "FM.1", "action": "add", "up": ["x"], "body": {"name": "n"}}])
+        text = " ".join(prov["errors"])
+        self.assertTrue("fmea-spec.json" in text and "fmea-spec-20261204T010203Z.json" in text, prov["errors"])
+
+
+class RouteIdTests(StageFileFixture):
+    """A built interface route is named by operation_id."""
+
+    def setUp(self):
+        super().setUp()
+        self.hold("interface-contract", "interface-contract.json",
+                  {"routes": [{"operation_id": "TKT.001", "method": "GET", "path": "/tickets"}]})
+        self.revise = {"id": "IC.RT.TKT.001", "action": "revise",
+                       "body": {"operation_id": "TKT.001", "method": "POST", "path": "/tickets"}}
+
+    def test_merge_revises_the_route_that_holds_the_operation_id(self):
+        docs, prov = self.merged("interface-contract", [self.revise])
+        self.assertEqual(prov["errors"], [])
+        self.assertEqual(docs["interface-contract.json"]["routes"],
+                         [{"operation_id": "TKT.001", "method": "POST", "path": "/tickets"}])
+
+    def test_t5_finds_the_route_that_a_revise_names(self):
+        self.assertEqual(self.issues("interface-contract", [self.revise], {"T5"}), [])
+
+    def test_merge_retires_the_route_that_holds_the_operation_id(self):
+        docs, prov = self.merged("interface-contract", [{"id": "IC.RT.TKT.001", "action": "retire"}])
+        self.assertEqual((prov["errors"], docs["interface-contract.json"]["routes"]), ([], []))
+
+
+class LegacyHouseOfQualityTests(StageFileFixture):
+    """A House of Quality file of the older shape keeps its characteristics in a list, with no rows key."""
+
+    def setUp(self):
+        super().setUp()
+        self.hold("house-of-quality", "house-of-quality-1.json",
+                  {"engineering_characteristics": [{"ec_id": 3, "name": "latency", "unit": "ms"}]})
+
+    def test_a_whole_revise_of_a_legacy_characteristic_raises_no_t5_or_t8_issue(self):
+        whole = {"id": "EC.3", "action": "revise", "body": {"ec_id": 3, "name": "p95 latency", "unit": "ms"}}
+        self.assertEqual(self.issues("house-of-quality", [whole], {"T5", "T8"}), [])
+
+    def test_a_partial_revise_of_a_legacy_characteristic_fails_t8_on_the_list_it_lands_in(self):
+        part = {"id": "EC.3", "action": "revise", "body": {"ec_id": 3, "name": "p95 latency"}}
+        found = self.issues("house-of-quality", [part], {"T5", "T8"})
+        self.assertEqual(found, [("T8", "house-of-quality EC.3 body drops 1 keys of the element it replaces: unit")])
+
+
+class CheckCliInputTests(unittest.TestCase):
+    """check.py reads a manifest and a change request from files. A file that is not an object ends the run with a message."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.manifest = os.path.join(self.tmp, "change-links-p-20261204T000000Z.json")
+
+    def run_check(self, *flags):
+        import subprocess
+        return subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "check.py"),
+                               "--manifest", self.manifest, *flags], capture_output=True, text=True,
+                              env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+
+    def test_a_manifest_that_is_not_an_object_ends_with_a_message_and_no_traceback(self):
+        json.dump(["not", "a", "manifest"], open(self.manifest, "w"))
+        done = self.run_check()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("manifest", done.stderr)
+
+    def test_a_manifest_that_is_not_json_ends_with_a_message_and_no_traceback(self):
+        open(self.manifest, "w").write("{not json")
+        done = self.run_check()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn(os.path.basename(self.manifest), done.stderr)
+
+    def test_a_change_request_that_is_not_an_object_ends_with_a_message_and_no_traceback(self):
+        json.dump({"_schema": L.MANIFEST_SCHEMA, "stages": [], "links": []}, open(self.manifest, "w"))
+        cr = os.path.join(self.tmp, "change-request-CR-1-20261204T000000Z.json")
+        json.dump(["CR-1"], open(cr, "w"))
+        done = self.run_check("--cr", cr)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("change request", done.stderr)
+
+
+class CliInputFileTests(unittest.TestCase):
+    """Every script that reads a manifest or a change request ends a bad file with a message that names the file."""
+
+    BAD_FILES = {"missing": None, "not JSON": "{not json", "not an object": "[1, 2]"}
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.good_manifest = os.path.join(self.tmp, "change-links-p-20261204T000000Z.json")
+        json.dump({"_schema": L.MANIFEST_SCHEMA, "project": "p", "stages": [], "links": []}, open(self.good_manifest, "w"))
+        self.good_cr = os.path.join(self.tmp, "change-request-CR-1-20261204T000000Z.json")
+        json.dump({"_schema": L.CR_SCHEMA, "id": CR_ID}, open(self.good_cr, "w"))
+
+    def run_script(self, script, *flags):
+        import subprocess
+        return subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), script), *flags],
+                              capture_output=True, text=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+
+    def bad_file(self, kind, text):
+        path = os.path.join(self.tmp, f"bad-{kind.replace(' ', '-')}.json")
+        if text is not None:
+            open(path, "w").write(text)
+        return path
+
+    def assert_ends_with_a_message_naming(self, done, path):
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn(os.path.basename(path), done.stderr)
+
+    def test_impact_ends_a_bad_manifest_with_a_message_that_names_the_file(self):
+        for kind, text in self.BAD_FILES.items():
+            with self.subTest(kind=kind):
+                path = self.bad_file(kind, text)
+                self.assert_ends_with_a_message_naming(self.run_script("impact.py", "--manifest", path), path)
+
+    def test_impact_ends_a_bad_change_request_with_a_message_that_names_the_file(self):
+        for kind, text in self.BAD_FILES.items():
+            with self.subTest(kind=kind):
+                path = self.bad_file(kind, text)
+                done = self.run_script("impact.py", "--manifest", self.good_manifest, "--cr", path)
+                self.assert_ends_with_a_message_naming(done, path)
+
+    def test_fold_ends_a_bad_manifest_with_a_message_that_names_the_file(self):
+        for kind, text in self.BAD_FILES.items():
+            with self.subTest(kind=kind):
+                path = self.bad_file(kind, text)
+                done = self.run_script("fold.py", "--manifest", path, "--cr", self.good_cr, "--out-dir", self.tmp)
+                self.assert_ends_with_a_message_naming(done, path)
+
+    def test_fold_ends_a_bad_change_request_with_a_message_that_names_the_file(self):
+        for kind, text in self.BAD_FILES.items():
+            with self.subTest(kind=kind):
+                path = self.bad_file(kind, text)
+                done = self.run_script("fold.py", "--manifest", self.good_manifest, "--cr", path, "--out-dir", self.tmp)
+                self.assert_ends_with_a_message_naming(done, path)
+
+    def test_check_ends_a_missing_manifest_with_a_message_that_names_the_file(self):
+        path = self.bad_file("missing", None)
+        self.assert_ends_with_a_message_naming(self.run_script("check.py", "--manifest", path), path)
+
+    def test_check_ends_a_missing_change_request_with_a_message_that_names_the_file(self):
+        path = self.bad_file("missing", None)
+        done = self.run_script("check.py", "--manifest", self.good_manifest, "--cr", path)
+        self.assert_ends_with_a_message_naming(done, path)
+
+
 @unittest.skipUnless(os.environ.get("CHANGE_MANIFEST") and os.environ.get("CHANGE_MANIFEST_OLD_ROOT"),
                      "set CHANGE_MANIFEST and CHANGE_MANIFEST_OLD_ROOT to run on a real design")
 class RealManifestTests(unittest.TestCase):
@@ -764,6 +1123,56 @@ class RealManifestTests(unittest.TestCase):
             self.assertNotIn("data-flows", st["stale"])
         finally:
             open(p, "wb").write(keep)
+
+
+class WriteNewTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.path = os.path.join(self.tmp, "change-delta-x.json")
+        self.text = json.dumps({"records": list(range(50))}, indent=1) + "\n"
+
+    def interrupted_write(self):
+        with writes_die_half_way("change-delta-x"):
+            try:
+                L.write_new(self.path, self.text)
+            except (OSError, SystemExit):
+                pass
+
+    def test_interrupted_write_leaves_no_partial_file_at_the_final_path(self):
+        self.interrupted_write()
+        found = open(self.path).read() if os.path.exists(self.path) else None
+        self.assertIn(found, (None, self.text))
+
+    def test_write_after_an_interrupted_write_succeeds(self):
+        self.interrupted_write()
+        L.write_new(self.path, self.text)
+        self.assertEqual(open(self.path).read(), self.text)
+
+
+class JsonPointerTests(unittest.TestCase):
+    def test_a_slash_selects_the_empty_key(self):
+        self.assertEqual(L.json_pointer({"": 1, "a": 2}, "/"), 1)
+
+    def test_a_negative_array_index_is_refused(self):
+        with self.assertRaises(ValueError):
+            L.json_pointer({"a": [1, 2, 3]}, "/a/-1")
+
+    def test_an_array_index_with_a_leading_zero_is_refused(self):
+        with self.assertRaises(ValueError):
+            L.json_pointer({"a": [1, 2, 3]}, "/a/01")
+
+    def test_a_pointer_that_does_not_start_with_a_slash_is_refused(self):
+        with self.assertRaises(ValueError):
+            L.json_pointer({"a": {"b": 1}}, "a/b")
+
+    def test_an_unknown_escape_is_refused(self):
+        with self.assertRaises(ValueError):
+            L.json_pointer({"a~2": 1}, "/a~2")
+
+    def test_a_trailing_slash_looks_up_the_empty_key(self):
+        with self.assertRaises(KeyError):
+            L.json_pointer({"a": {"b": 1}}, "/a/")
 
 
 if __name__ == "__main__":

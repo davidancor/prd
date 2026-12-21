@@ -3,6 +3,7 @@ import copy
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -254,6 +255,73 @@ class InterfaceContractTests(unittest.TestCase):
         bad = copy.deepcopy(good)
         bad[0]["id"] = "BARE.001"
         self.assertTrue(IC.validate_apply(bad, None))
+
+    SCRIPT_ROUTE = {
+        "operation_id": "TKT.CLI.001",
+        "kind": "script",
+        "command": "tickets escalate",
+        "arguments": [{"name": "--ticket-id", "required": True}, {"name": "--dry-run", "required": False}],
+        "exit_codes": [{"code": 0, "meaning": "The ticket was escalated."}, {"code": 2, "meaning": "The ticket id is unknown."}],
+        "output": "One line, ESCALATED followed by the ticket id.",
+    }
+    FILE_ROUTE = {"operation_id": "TKT.FILE.001", "kind": "file", "path": "out/escalations", "schema": "tickets.escalations.v1"}
+
+    def _build_spec_with(self, tmp, routes=(), standins=()):
+        spec = _load_json(CLEAN_SPEC)
+        spec["routes"] += copy.deepcopy(list(routes))
+        spec["grants_and_standins"]["standin_endpoints"] += copy.deepcopy(list(standins))
+        spath = os.path.join(tmp, "spec.json")
+        _write_json(spath, spec)
+        rc = IC.main(["build", "--spec", spath, "--out-dir", tmp, "--stamp", "20261201T120000Z"])
+        self.assertEqual(rc, 0)
+        return (os.path.join(tmp, "interface-contract-20261201T120000Z.json"),
+                os.path.join(tmp, "interface-contract-20261201T120000Z.md"))
+
+    def test_check_passes_a_contract_with_a_script_route_and_a_file_route(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jpath, mpath = self._build_spec_with(tmp, routes=[self.SCRIPT_ROUTE, self.FILE_ROUTE])
+            rc, rep = self._run_check(jpath, tmp, md_path=mpath)
+            self.assertEqual(rep["verdict"], "pass", [r for r in rep["rules"] if r["status"] == "fail"])
+            self.assertEqual(rc, 0)
+
+    def test_check_fails_a_script_route_with_no_exit_codes_and_names_the_field(self):
+        script = {k: v for k, v in self.SCRIPT_ROUTE.items() if k != "exit_codes"}
+        with tempfile.TemporaryDirectory() as tmp:
+            jpath, mpath = self._build_spec_with(tmp, routes=[script])
+            rc, rep = self._run_check(jpath, tmp, md_path=mpath)
+            self.assertEqual(rc, 1)
+            evidence = " ".join(e for r in rep["rules"] if r["status"] == "fail" for e in r.get("evidence", []))
+            self.assertIn("exit_codes", evidence)
+
+    def test_check_passes_a_file_stand_in_with_a_path_and_a_schema(self):
+        standin = {"name": "escalation-log", "kind": "file", "path": "out/escalations", "schema": "tickets.escalations.v1"}
+        with tempfile.TemporaryDirectory() as tmp:
+            jpath, mpath = self._build_spec_with(tmp, standins=[standin])
+            rc, rep = self._run_check(jpath, tmp, md_path=mpath)
+            self.assertEqual(rep["verdict"], "pass", [r for r in rep["rules"] if r["status"] == "fail"])
+            self.assertEqual(rc, 0)
+
+    def test_apply_accepts_a_script_route_record(self):
+        record = [{"id": "IC.RT.TKT.CLI.001", "action": "add", "up": ["API.001"], "body": copy.deepcopy(self.SCRIPT_ROUTE)}]
+        self.assertEqual(IC.validate_apply(record, None), [])
+
+    def test_apply_reports_a_route_record_whose_body_names_another_operation(self):
+        record = [{"id": "IC.RT.TKT.CLI.001", "action": "revise", "up": ["API.001"], "body": {**self.SCRIPT_ROUTE, "operation_id": "TKT.CLI.002"}}]
+        problems = IC.validate_apply(record, None)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith("IC.RT.TKT.CLI.001:") and "TKT.CLI.002" in problems[0], problems)
+
+    def test_check_through_the_command_the_fold_runs_reports_ic_r7_not_run_without_an_api_design(self):
+        with open(os.path.join(SKILL_DIR, "..", "change", "stages.json")) as f:
+            entry = next(s for s in json.load(f)["stages"] if s["id"] == "interface-contract")
+        with tempfile.TemporaryDirectory() as tmp:
+            jpath, mpath = self._build_clean(tmp)
+            report = os.path.join(tmp, "bad.json")
+            fill = {"{python}": sys.executable, "{script}": os.path.join(HERE, "interface_contract.py"),
+                    "{copy}": jpath, "{report}": report}
+            cmd = [fill.get(x, x) for x in entry["check_command"]] + ["--markdown", mpath]
+            subprocess.run(cmd, capture_output=True, text=True)
+            self.assertTrue(_rule_map(_load_json(report))["IC.R7"].get("not_run"))
 
     def test_no_private_project_strings_in_skill_directory(self):
         forbidden = [

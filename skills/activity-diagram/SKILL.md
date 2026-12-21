@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Use-case behavior and activity diagrams
@@ -85,6 +85,16 @@ Verify source and relationship coverage, unique identities, one System lane, one
 Inspect rendered diagrams for clipping, contrast, reachable endings and understandable continuation links.
 For an HTML reader, inspect a rendered screenshot and assert its DOM against the behavior records.
 Report uninspected frames explicitly. Compilation alone does not establish visual correctness.
+
+Run `scripts/activity_diagram.py check --package <folder> --report <file> --upstream use-cases=<copy>` on a fresh `behaviors.json`.
+Then hand the folder to an independent reader that did not write the rows. For each behavior it asks four tests:
+
+1. `one_obligation`: each step holds one action.
+2. `observer_check`: each system step states an outcome that an observer can run or read.
+3. `no_promise_away`: no step promises what the source leaves open, such as external delivery.
+4. `faithful`: each step says what its source says, no more and no less.
+
+Check each finding against the source yourself, apply the ones that hold, and record the read in `verification.json` as `reviews: [{kind: "independent", row_ids, tests}]`. `row_ids` lists every behavior the reader read, changed or not. `UCB.P3` fails on a behavior that no such review covers, so an unread behavior stays a gap.
 
 Use the shared [evidence checker](../../scripts/check-evidence.py) with `source-manifest.json` and `evidence.json`.
 It checks source hashes and exact references. It does not judge behavior or rendering.

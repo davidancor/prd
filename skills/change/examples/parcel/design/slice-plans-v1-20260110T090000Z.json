@@ -1,0 +1,107 @@
+{
+  "_schema": "prd.slice-plans.v1",
+  "project": "parcel",
+  "slices": [
+    {
+      "id": "SL.0",
+      "title": "Scaffold, QA gate, and verify-parcel first-boot grounding",
+      "slice_kind": "scaffold",
+      "layer_scope": "scaffold",
+      "depends_on": [],
+      "use_case_ids": [],
+      "feature_slugs": [],
+      "acceptance_test_ids": [],
+      "interface_contract_ops": [],
+      "ui_hooks": [],
+      "shared_infra_refs": ["local-db", "qa-runner"],
+      "new_tables_count": 0,
+      "new_operations_count": 0,
+      "reuse_ratio": 0.0,
+      "prebuild_contract_and_tests_required": true,
+      "grounds_verification_skill": true,
+      "build_steps": [
+        { "layer": "scaffold", "summary": "Boot Parcel locally, run doctor, and flip verify-parcel to proven." }
+      ],
+      "external_checks": []
+    },
+    {
+      "id": "SL.1",
+      "title": "Path 1: Core parcel acceptance spine",
+      "slice_kind": "core_spine",
+      "layer_scope": "vertical_path",
+      "depends_on": ["SL.0"],
+      "use_case_ids": ["UC01"],
+      "feature_slugs": ["accept-parcel"],
+      "acceptance_test_ids": ["TR-1", "TR-2", "TR-9", "TR-12"],
+      "interface_contract_ops": ["API.001"],
+      "ui_hooks": [],
+      "shared_infra_refs": ["F.1.1-address-register"],
+      "new_tables_count": 2,
+      "new_operations_count": 1,
+      "reuse_ratio": 0.0,
+      "prebuild_contract_and_tests_required": true,
+      "build_steps": [
+        { "layer": "schema", "summary": "Create parcels and address_checks tables." },
+        { "layer": "api", "summary": "Implement POST /v1/parcels with contract tests." },
+        { "layer": "acceptance_flow", "summary": "Run TR-1, TR-2, TR-9, TR-12." },
+        { "layer": "feature_map", "summary": "Mark accept-parcel verified." }
+      ],
+      "external_checks": []
+    },
+    {
+      "id": "SL.2",
+      "title": "Path 2: Sort listing reuse proof",
+      "slice_kind": "reuse_proof",
+      "layer_scope": "vertical_path",
+      "depends_on": ["SL.1"],
+      "use_case_ids": ["UC02"],
+      "feature_slugs": ["list-sorted-parcels"],
+      "acceptance_test_ids": ["TR-3", "TR-10", "TR-13"],
+      "interface_contract_ops": ["API.002"],
+      "ui_hooks": [],
+      "shared_infra_refs": [],
+      "new_tables_count": 0,
+      "new_operations_count": 1,
+      "reuse_ratio": 0.8,
+      "prebuild_contract_and_tests_required": true,
+      "build_steps": [
+        { "layer": "api", "summary": "Implement GET /v1/parcels over existing parcels table." },
+        { "layer": "acceptance_flow", "summary": "Run TR-3, TR-10, TR-13." },
+        { "layer": "feature_map", "summary": "Mark list-sorted-parcels verified." }
+      ],
+      "external_checks": []
+    },
+    {
+      "id": "SL.3",
+      "title": "Path 3: Delivery notices, handheld sync, and billing",
+      "slice_kind": "parallel_path",
+      "layer_scope": "vertical_path",
+      "depends_on": ["SL.2"],
+      "use_case_ids": ["UC03"],
+      "feature_slugs": [],
+      "acceptance_test_ids": ["TR-4", "TR-5", "TR-6", "TR-7", "TR-8", "TR-11", "TR-14", "TR-15", "TR-16"],
+      "interface_contract_ops": ["API.002"],
+      "ui_hooks": [],
+      "shared_infra_refs": [],
+      "new_tables_count": 2,
+      "new_operations_count": 1,
+      "reuse_ratio": 0.4,
+      "prebuild_contract_and_tests_required": true,
+      "build_steps": [
+        { "layer": "schema", "summary": "Add delivery_events and invoice_lines tables." },
+        { "layer": "api", "summary": "Wire depot sort and billing dispatch." },
+        { "layer": "acceptance_flow", "summary": "Run TR-4 through TR-16 on stand-ins." }
+      ],
+      "external_checks": [
+        {
+          "provider": "sms-notifier",
+          "standin_test_id": "TR-5",
+          "standin_blocks_merge": true,
+          "live_check_status": "TBD",
+          "live_blocks_merge": false
+        }
+      ]
+    }
+  ],
+  "deferred": []
+}

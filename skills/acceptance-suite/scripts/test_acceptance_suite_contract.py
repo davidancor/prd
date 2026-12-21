@@ -31,7 +31,7 @@ REPORT_SCHEMA = SKILLS / 'change' / 'references' / 'stage-report.schema.json'
 PROPOSED = SKILL / 'references' / 'stage-row-proposed.json'
 REQUIRED = ('requirements', 'n2', 'test-strategy')
 OPTIONAL = ('interface-matrix', 'api-design')
-RECORD_RULES = ('S1', 'R1', 'R2', 'R4', 'R5', 'R6', 'R8')
+RECORD_RULES = ('S1', 'R1', 'R2', 'R4', 'R5', 'R6', 'R8', 'R9')
 STAGE_RULES = ('R3', 'R7')
 ALL_RULES = {f'AS.{r}' for r in RECORD_RULES} | {f'AS.{r}.baseline' for r in RECORD_RULES} | {f'AS.{r}' for r in STAGE_RULES}
 STAMP = '20261101T000000Z'
@@ -184,6 +184,11 @@ class CleanFixture(Case):
         report, _ = self.fails_only(set())
         self.assertEqual([(s['path'], s['sha256']) for s in report['sources']],
                          [('skills/acceptance-suite/references/acceptance-suite.schema.json', SC.sha256_bytes(SKILL / 'references' / 'acceptance-suite.schema.json'))])
+
+    def test_the_clean_fixture_reads_only_rows_it_holds(self):
+        doc = load(FIX / 'clean' / AUTHORED)
+        read = {i for r in doc['reviews'] for i in r['row_ids']}
+        self.assertEqual(read - {r['id'] for r in doc['test_rows']}, set())
 
     def test_the_markdown_fixture_is_the_build_of_the_clean_file(self):
         self.assertEqual((FIX / 'clean' / MD_NAME).read_text(), AS.markdown(load(FIX / 'clean' / AUTHORED)))
@@ -338,8 +343,9 @@ class LevelRule(Case):
 
 class CoverageRule(Case):
     def test_a_requirement_with_two_test_rows_fails(self):
-        self.p.edit(lambda d: d['test_rows'].append({'id': 'TR-6', 'cites': [{'stage': 'requirements', 'id': 'FR-1'}], 'level': 'TL-2',
-                                                     'pass_condition': {'text': 'A count with no person is refused.', 'values': {}}}))
+        self.p.edit(lambda d: (d['test_rows'].append({'id': 'TR-6', 'cites': [{'stage': 'requirements', 'id': 'FR-1'}], 'level': 'TL-2',
+                                                      'pass_condition': {'text': 'A count with no person is refused.', 'values': {}}}),
+                               d['reviews'][0]['row_ids'].append('TR-6')))
         self.fails_one('AS.R3', ['FR-1'])
 
     def test_a_disposition_with_an_empty_reason_does_not_cover(self):
@@ -372,6 +378,21 @@ class RowRule(Case):
             values={'read_ms': {'stage': 'requirements', 'id': 'PAR-2', 'key': 'read_ms', 'value': 800},
                     'write_ms': {'stage': 'requirements', 'id': 'PAR-2', 'key': 'write_ms', 'value': 2000}}))
         self.fails_one('AS.R4', ['TR-4'])
+
+
+class IndependentReadRule(Case):
+    TESTS = ['one_obligation', 'observer_check', 'no_promise_away', 'faithful']
+
+    def read(self, row_ids, tests=None):
+        self.p.edit(lambda d: d.update(reviews=[{'kind': 'independent', 'row_ids': row_ids, 'tests': list(tests or self.TESTS)}]))
+
+    def test_a_test_row_that_no_independent_read_covers_fails_with_its_id(self):
+        self.read(['TR-1', 'TR-2', 'TR-3', 'TR-5'])
+        self.fails_one('AS.R9', ['TR-4'])
+
+    def test_a_read_that_leaves_out_one_of_the_four_tests_covers_no_row(self):
+        self.read(['TR-1', 'TR-2', 'TR-3', 'TR-4', 'TR-5'], self.TESTS[:3])
+        self.fails_one('AS.R9', ['TR-1', 'TR-2', 'TR-3', 'TR-4', 'TR-5'])
 
 
 class NumberRule(Case):
@@ -677,8 +698,12 @@ class FoldPath(unittest.TestCase):
         write_copy(self.fixture.manifest, 'acceptance-suite', self.fixture.cr, str(folder), stages_path=str(self.stages))
         return folder
 
-    def fold(self, record):
-        folder = self.merge_copy([record])
+    def review(self, *row_ids, rid='ACC.RV-1'):
+        return {'id': rid, 'action': 'add', 'kind': 'review', 'up': ['CR-1', 'FR-2'],
+                'body': {'kind': 'independent', 'row_ids': list(row_ids), 'tests': list(load(FIX / 'clean' / AUTHORED)['reviews'][0]['tests'])}}
+
+    def fold(self, record, *more):
+        folder = self.merge_copy([record, *more])
         md = self.root / MD_NAME
         md.write_text(AS.markdown(AS.SC.one_doc(AS.SC.copy_docs(str(folder)), AS.AUTHORED)))
         report = self.root / 'report.json'
@@ -703,14 +728,32 @@ class FoldPath(unittest.TestCase):
     def test_the_row_lands_after_the_test_strategy_and_before_the_handoff(self):
         order = [s['id'] for s in sorted(load(self.stages)['stages'], key=lambda s: s['n'])]
         self.assertLess(order.index('test-strategy'), order.index('acceptance-suite'))
-        self.assertEqual(order[order.index('acceptance-suite'):][:3], ['acceptance-suite', 'architecture-handoff', 'slice-plans'])
+        self.assertEqual(order[order.index('acceptance-suite'):][:4], ['acceptance-suite', 'verification-pack', 'architecture-handoff', 'slice-plans'])
         self.assertEqual(order.count('acceptance-suite'), 1)
 
     def test_a_good_record_folds_into_a_copy_that_passes(self):
         done, report = self.fold({'id': 'TR-6', 'action': 'add', 'kind': 'test_row', 'up': ['CR-1', 'FR-2'],
-                                  'body': self.body(cites=[{'stage': 'requirements', 'id': 'FR-2'}])})
+                                  'body': self.body(cites=[{'stage': 'requirements', 'id': 'FR-2'}])}, self.review('TR-6'))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(report['change_records'], ['TR-6'])
+        self.assertEqual(report['change_records'], ['TR-6', 'ACC.RV-1', 'RV-1'])
+
+    def test_a_row_the_change_adds_fails_when_no_read_of_the_change_covers_it(self):
+        done, report = self.fold({'id': 'TR-6', 'action': 'add', 'kind': 'test_row', 'up': ['CR-1', 'FR-2'],
+                                  'body': self.body(cites=[{'stage': 'requirements', 'id': 'FR-2'}])})
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(failing(report), {'AS.R9'})
+        self.assertEqual(entry(report, 'AS.R9')['evidence'], ['TR-6'])
+
+    def test_a_read_of_the_change_does_not_cover_a_row_it_leaves_out(self):
+        done, report = self.fold({'id': 'TR-6', 'action': 'add', 'kind': 'test_row', 'up': ['CR-1', 'FR-2'],
+                                  'body': self.body(cites=[{'stage': 'requirements', 'id': 'FR-2'}])}, self.review('TR-5'))
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(entry(report, 'AS.R9')['evidence'], ['TR-6'])
+
+    def test_a_read_the_change_adds_lands_in_the_copy_with_the_bare_id(self):
+        merged, prov = self.merged([{'id': 'TR-6', 'action': 'add', 'up': ['CR-1'], 'body': self.body()}, self.review('TR-6')])
+        self.assertEqual(prov['errors'], [])
+        self.assertEqual(merged['reviews'][-1], {**self.review('TR-6')['body'], 'id': 'RV-1'})
 
     def test_a_prefixed_disposition_folds_into_a_copy_that_passes(self):
         done, report = self.fold({'id': 'ACC.TD-5', 'action': 'add', 'kind': 'disposition', 'up': ['CR-1', 'NFR-1'],
@@ -721,7 +764,7 @@ class FoldPath(unittest.TestCase):
     def test_a_bad_record_of_the_change_fails_the_record_class(self):
         done, report = self.fold({'id': 'TR-6', 'action': 'add', 'kind': 'test_row', 'up': ['CR-1', 'FR-2'],
                                   'body': self.body(cites=[{'stage': 'requirements', 'id': 'FR-2'}],
-                                                    pass_condition={'text': 'The price list is read in 3 steps.', 'values': {}})})
+                                                    pass_condition={'text': 'The price list is read in 3 steps.', 'values': {}})}, self.review('TR-6'))
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertEqual(failing(report), {'AS.R5'})
         self.assertEqual(entry(report, 'AS.R5')['evidence'], ['TR-6'])

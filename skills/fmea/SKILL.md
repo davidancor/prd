@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and openpyxl for workbook export. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # FMEA
@@ -28,7 +28,7 @@ The rows are your judgment. The script owns everything a machine can decide: whi
 
 Stop with `BLOCKED` when an input is absent or the wrong kind of file. An earlier register is never a substitute for the current chart.
 
-Read `references/spec-format.md` before writing a row. Read `references/checks.md` when a check fails.
+Read `references/spec-format.md` and `references/row-test.md` before writing a row. Read `references/checks.md` when a check fails.
 
 ## Commands
 
@@ -40,7 +40,7 @@ python3 scripts/fmea.py init ... --from-register <fmea-early-v1.json> --out <spe
 python3 scripts/fmea.py build --spec <spec.json> --out <project>/plans/system-design/fmea-<YYYYMMDDTHHMMSSZ>
 python3 scripts/fmea.py check --spec <spec.json> [--register <fmea-early-v1.json>]
 python3 scripts/fmea.py add --spec <spec.json> --n2 <newer chart> [--ffbd <newer ffbd>] --out <new-spec.json>
-python3 scripts/fmea.py review --spec <spec.json> --review <review.json> --out <new-spec.json>
+python3 scripts/fmea.py review --spec <spec.json> --review <review.json> [--rulings <file>] --out <new-spec.json>
 python3 scripts/fmea.py triage --spec <spec.json> --words "<owner ruling, verbatim>" --date <YYYY-MM-DD> --out <new-spec.json>
 ```
 
@@ -110,7 +110,9 @@ Walk all five for each target before settling on a cause. A register whose cause
 
 ## Code causes go to the build checklist
 
-A `Method` cause is a statement about code we have not written well. The owner may rule that those rows leave the FMEA. Run `triage` with his words. Each `Method` row becomes a build checklist item: what the code must do, from its corrective action, and the test that proves it, from its detection method. The FMEA keeps the `Man`, `Machine`, `Material` and `Environment` rows.
+A `Method` cause is a statement about code we have not written well. A failure the product alone can prevent is the same kind of thing, whatever its cause source: a reordered mockup pick, a stale brief, a task that cannot resume. The owner may rule that those rows leave the FMEA. Run `triage` with his words. A row moves when its cause is `Method` or its `controllability` is `preventable`. It becomes a build checklist item: what the code must do, from its corrective action, and the test that proves it, from its detection method.
+
+Set `controllability` on each `Man`, `Machine`, `Material` and `Environment` row, and apply the row test of `references/row-test.md` to every row. A target with no credible failure takes a `no_credible_failure` entry that quotes the baseline, not a filler row.
 
 A checklist item still covers its target, so K3 does not reopen it. Tell the owner how many severity 4 items moved. They are off the risk sheet, and the checklist is now the only place that protects against them.
 
@@ -180,7 +182,6 @@ Give the verdict first. `ISSUES` with its reasons is a complete answer. Never re
 The baseline in `skills/change/examples/parcel/` includes a rated Parcel FMEA. Its change walkthrough lists the known gaps.
 
 ```sh
-# From the repository root
 python3 skills/fmea/scripts/test_fmea.py
 python3 skills/fmea/scripts/fmea.py build --spec skills/change/examples/parcel/design/fmea-spec-2026-01-10.json --out <new-stamped-folder>
 ```

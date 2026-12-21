@@ -9,7 +9,7 @@
   },
   "upstream_release": {
     "path": "decision-network-20260110.json",
-    "sha256": "1a87bc34d7e1536caeeb0d466b131fb89d1b10f81c7504ee0996dede7bcd1900"
+    "sha256": "27a5ecd1e9682041378a0acba34cb8b059817bae93990711850a087bb2df1533"
   },
   "_winning_concept": "ARCH-1: city register lookup, signature on the handheld, daily route plan, invoice per parcel",
   "produced_at": "2026-01-10",

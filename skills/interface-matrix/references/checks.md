@@ -19,7 +19,7 @@ A `record` rule judges only the IDs that `merge-provenance.json` lists in `chang
 | `IM.R5` | stage | A row provides to its own tab or receives from it. |
 | `IM.R6` | stage | A row with a value has no Source entry. |
 | `IM.R7` | stage | A spec row with no value has no Provisional mark. |
-| `IM.R8` | stage | A form pair that form-function lists for an interface or external exchange has no row. |
+| `IM.R8` | stage | A form pair that form-function lists for an interface or external exchange has no row, or no interface or external exchange of the file has a form pair. |
 | `IM.R9`, `IM.R9.baseline` | record, stage | A cite resolves to no ID in the upstream copy it names. A form pair end that is null is no cite. |
 | `IM.R10`, `IM.R10.baseline` | record, stage | A value has no source. An empty value has no Estimate mark. A record cites nothing. A source or mark names no field. |
 | `IM.R11`, `IM.R11.baseline` | record, stage | A chain sum is a number while a hop has no p95, or the sum is not the sum of its hops, or `budget_ok` does not match the sum and the target. |

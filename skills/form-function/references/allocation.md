@@ -10,6 +10,7 @@ Keep additional evidence in a sidecar instead of silently discarding it during s
 | Mapping | Function, form, primary/collaborating/fallback relationship and judgment basis |
 | Requirement | Source ID, selected functions, proposed owner or candidates, participants, acceptance references and open decisions |
 | Interface | Source ID, explicit exchanges, all supported endpoint pairs, evidence and ambiguity |
+| Interface list | `internal_interfaces` and `external_exchanges` of the allocation file. Each item holds `id` and `form_pairs`. |
 | Control | Source ID, exact test, scoped exchanges, owner or candidates, participants, source scope and decision dependencies |
 | Alternative | Function, interchangeable candidate, rationale and evidence. Collaborators belong in mapping records. |
 | Verification | Source and output hashes, commands, observed results, unresolved gaps and runtime limits |

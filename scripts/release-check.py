@@ -1,49 +1,62 @@
 #!/usr/bin/env python3
 """Check that a tree of the prd skills is fit to publish.
 
-  python3 scripts/release-check.py [--root DIR] [--tests] [--example]
+  python3 scripts/release-check.py [--root DIR] [--repo OWNER/NAME] [--tests] [--example]
 
 It reads every file `git ls-files` lists under --root, or every file when the root is not a git repo.
 In the source checkout, static checks use the export allowlist and substitute the public README repo.
 Exit 0 when every check passes, exit 1 otherwise. One line per check.
 
-  RC1  LICENSE is MIT and NOTICE exists.
-  RC2  README.md exists, holds the two install lines and no unfilled {{token}}.
-  RC3  No file holds a personal home or session temp path.
+  RC1  LICENSE holds the MIT grant and warranty text. NOTICE holds the bundled schema entry.
+  RC2  README.md holds the two install commands of the public repository, each on its own line, and no unfilled {{token}}.
+  RC3  No file name or file content holds a personal home or session temp path.
   RC4  No file name or file content names the private project, its folder or the home user.
-  RC5  No file holds an API key or a private key.
-  RC6  No private folder is in the tree.
-  RC7  No file names a path into the private schema repo, and no zod-check.ts is in the tree.
-  RC8  --tests: every test_*.py passes, with no private repo configured.
+  RC5  No file holds a key. The formats are Anthropic, OpenAI, GitHub, AWS, Google, Slack, Stripe, npm and a private key block.
+  RC6  No folder of the tree has a private name.
+  RC7  No file name or file content names a path into the private schema repo, and no zod-check.ts is in the tree.
+  RC8  --tests: every test_*.py passes at least one test, with no private repo configured, and every built stage owner has a test file.
   RC9  --example: the example change runs through every stage and folds.
-  RC10 All 26 skill entrypoints have valid Agent Skills metadata and bounded bodies. Release versions and counts agree.
+  RC10 All 28 skill entrypoints have valid Agent Skills metadata and bounded bodies. Release versions and counts agree.
 """
 import argparse
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
 import zipfile
 
 PRIVATE_PROJECT = "o" + "af"  # spelled in two parts so that this file passes RC4
-HOME_PATH = re.compile(rb"/" + rb"Users/|/home/[a-z][a-z0-9_-]*/|/private/tmp/" + rb"claude-\d+")
+HOME_PATH = re.compile(rb"/" + rb"Users/|[A-Za-z]:[\\/]" + rb"Users[\\/]|/home/[a-z][a-z0-9_-]*/|/private/tmp/" + rb"claude-\d+")
 PRIVATE_NAME = re.compile("|".join([PRIVATE_PROJECT, "omni-agent-" + "factory", "david" + "ancor(?!/prd\\b)",
                                   "product" + r"[\s_-]+helper", r"prd\." + r"c1v\.ai"]).encode(), re.I)
 KEYS = [
     ("Anthropic key", re.compile(rb"sk-ant-[A-Za-z0-9_-]{20,}")),
-    ("OpenAI key", re.compile(rb"sk-(proj-)?[A-Za-z0-9]{32,}")),
+    ("OpenAI key", re.compile(rb"sk-[A-Za-z0-9]{32,}")),
+    ("OpenAI project key", re.compile(rb"sk-proj-[A-Za-z0-9_-]{32,}")),
     ("GitHub token", re.compile(rb"(ghp|gho|ghs|ghu)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}")),
     ("AWS access key", re.compile(rb"AKIA[0-9A-Z]{16}")),
     ("Google API key", re.compile(rb"AIza[0-9A-Za-z_-]{35}")),
     ("Slack token", re.compile(rb"xox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("Stripe live key", re.compile(rb"sk_live_[A-Za-z0-9]{16,}")),
+    ("npm token", re.compile(rb"npm_[A-Za-z0-9]{30,}")),
     ("private key", re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]
-PRIVATE_FOLDERS = ("plans/", ".worktrees/", "ffbd-workspace/")
-PRIVATE_REPO_CODE = re.compile(rb"Projects/" + rb"c1v\b")  # in two parts so that this file passes RC7
-README_LINES = ("/plugin marketplace add ", "/plugin install ")
+PRIVATE_FOLDERS = ("plans", ".worktrees", "ffbd-workspace")
+PRIVATE_REPO_CODE = re.compile(rb"Projects[\\/]" + rb"c1v\b", re.I)  # in two parts so that this file passes RC7
+PUBLIC_REPO = "davidancor/prd"
+LICENSE_TEXT = ("MIT License", "Permission is hereby granted, free of charge", 'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY')
+NOTICE_TEXT = ("OpenAPI 3.1 JSON Schema", "Apache License, Version 2.0")
 TEST_ENV_DROPPED = ("PRD_C1V_ROOT", "CHANGE_MANIFEST", "PRD_REAL_MANIFEST")
 EXAMPLE_RUNNER = "skills/change/examples/parcel/run_example.py"
+
+
+def repo_slug(value):
+    match = re.fullmatch(r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", value)
+    if match is None or {".", ".."}.intersection(match.groups()) or value.endswith(".git"):
+        raise argparse.ArgumentTypeError(f"expected OWNER/NAME repository slug, got {value!r}")
+    return value
 
 
 def tree_files(root):
@@ -70,7 +83,23 @@ def contents(root, path):
 
 
 def hits(files, pattern):
-    return [path for path, data in files.items() if pattern.search(data)]
+    """The files whose name or content matches."""
+    return [path for path, data in files.items() if pattern.search(data) or pattern.search(path.encode())]
+
+
+def json_object(files, path):
+    """The JSON object of a file, or {} when the file is missing or is not an object. RC10 reports that."""
+    try:
+        doc = json.loads(files[path])
+    except (KeyError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def packaged_path(relative):
+    """A manifest path as a path inside the tree. A path that leaves the tree stays outside it."""
+    folder = posixpath.normpath(relative)
+    return "" if folder == "." else folder
 
 
 def manifest_metadata(files, skill_count, problems):
@@ -109,6 +138,10 @@ def manifest_metadata(files, skill_count, problems):
         if version is not None and actual != version:
             problems.append(f"{path}: {field} must match {plugin_path} ({version}), got {actual!r}")
 
+    entrypoint = plugin.get("skills")
+    if not (isinstance(entrypoint, str) and any(p.startswith(posixpath.join(packaged_path(entrypoint), "")) for p in files)):
+        problems.append(f"{plugin_path}: skills must name a folder of the tree")
+
     check_count(plugin_path, "description", plugin.get("description"))
     check_count(gemini_path, "description", gemini.get("description"))
     check_version(gemini_path, "version", gemini.get("version"))
@@ -123,6 +156,9 @@ def manifest_metadata(files, skill_count, problems):
     if len(matches) != 1:
         problems.append(f"{marketplace_path}: expected one entry for the plugin")
     else:
+        source = matches[0].get("source")
+        if not (isinstance(source, str) and posixpath.join(packaged_path(source), plugin_path) in files):
+            problems.append(f"{marketplace_path}: the plugin source must be a folder of the tree that holds .claude-plugin/plugin.json")
         description = matches[0].get("description")
         check_count(marketplace_path, "plugin description", description)
         match = re.match(r"Version ([^:\s]+):", description) if isinstance(description, str) else None
@@ -148,7 +184,7 @@ def manifest_metadata(files, skill_count, problems):
 def skill_check(files):
     """Validate the release catalog with a safe YAML parser, including folded descriptions."""
     paths = sorted(p for p in files if re.fullmatch(r"skills/[^/]+/SKILL\.md", p))
-    problems = [] if len(paths) == 26 else [f"expected 26 skills, found {len(paths)}"]
+    problems = [] if len(paths) == 28 else [f"expected 28 skills, found {len(paths)}"]
     version = manifest_metadata(files, len(paths), problems)
     try:
         import yaml
@@ -191,7 +227,7 @@ def skill_check(files):
     return ("RC10", f"Agent Skills metadata ({len(paths)} skills)", problems)
 
 
-def static_checks(root):
+def static_checks(root, repo=PUBLIC_REPO):
     """Return [(id, title, problems)] for the static release checks."""
     paths = tree_files(root)
     source_checkout = (os.path.realpath(root) == os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
@@ -203,26 +239,31 @@ def static_checks(root):
         paths = [p for p in paths if allowed(p, keep, leave)]
     files = {p: contents(root, p) for p in paths}
     if source_checkout and "README.md" in files:
-        files["README.md"] = files["README.md"].replace(REPO_TOKEN.encode(), b"davidancor/prd")
+        files["README.md"] = files["README.md"].replace(REPO_TOKEN.encode(), repo.encode())
     out = []
 
-    text = files.get("LICENSE", b"").decode(errors="replace")
-    problems = [] if text.lstrip().startswith("MIT License") else ["LICENSE is missing or is not the MIT license"]
-    if not files.get("NOTICE", b"").strip():
-        problems.append("NOTICE is missing or empty")
+    license_text = files.get("LICENSE", b"").decode(errors="replace")
+    problems = [f"LICENSE lacks the MIT text `{t}`" for t in LICENSE_TEXT if t not in license_text]
+    notice = files.get("NOTICE", b"").decode(errors="replace")
+    problems += [f"NOTICE lacks `{t}`" for t in NOTICE_TEXT if t not in notice]
     out.append(("RC1", "MIT license and NOTICE are present", problems))
 
     readme = files.get("README.md", b"").decode(errors="replace")
     problems = [] if readme else ["README.md is missing"]
-    problems += [f"README.md lacks the line `{l.strip()}`" for l in README_LINES if readme and l not in readme]
+    plugin, marketplace = (json_object(files, f".claude-plugin/{n}.json") for n in ("plugin", "marketplace"))
+    commands = [f"/plugin marketplace add {repo}",
+                f"/plugin install {plugin.get('name')}@{marketplace.get('name', plugin.get('name'))}"]
+    lines = {line.strip() for line in readme.splitlines()}
+    problems += [f"README.md lacks the line `{c}`" for c in commands if readme and c not in lines]
     problems += [f"README.md holds the unfilled token {t}" for t in sorted(set(re.findall(r"\{\{[^}]*\}\}", readme)))]
     out.append(("RC2", "README.md holds the install lines", problems))
 
     out.append(("RC3", "no personal home or session temp path", hits(files, HOME_PATH)))
-    named = [p for p in paths if PRIVATE_NAME.search(p.encode())]
-    out.append(("RC4", "no private project name", sorted(set(named + hits(files, PRIVATE_NAME)))))
+    out.append(("RC4", "no private project name", sorted(hits(files, PRIVATE_NAME))))
     out.append(("RC5", "no key", [f"{p}: {name}" for name, rx in KEYS for p in hits(files, rx)]))
-    out.append(("RC6", "no private folder", sorted({f for f in PRIVATE_FOLDERS for p in paths if p.startswith(f)})))
+    folders = {"/".join(parts[:i + 1]) + "/" for parts in (p.split("/")[:-1] for p in paths)
+               for i, part in enumerate(parts) if part in PRIVATE_FOLDERS}
+    out.append(("RC6", "no private folder", sorted(folders)))
     out.append(("RC7", "no path into the private schema repo",
                 hits(files, PRIVATE_REPO_CODE) + [p for p in paths if p.endswith("zod-check.ts")]))
     out.append(skill_check(files))
@@ -243,8 +284,11 @@ def test_check(root):
                            cwd=root, env=env, capture_output=True, text=True)
         last = (r.stdout.strip().splitlines() or ["no output"])[-1]
         print(f"     {path}: {last}", flush=True)
-        if r.returncode != 0:
+        if r.returncode != 0 or not re.search(r"\b[1-9]\d* passed", last):
             problems.append(f"{path}: {last}")
+    folders = {os.path.dirname(p) for p in tree_files(root) if os.path.basename(p).startswith("test_") and p.endswith(".py")}
+    problems += [f"{owner}: no test file beside it" for owner in sorted(owners)
+                 if os.path.isfile(os.path.join(root, owner)) and os.path.dirname(owner) not in folders]
     if not tests:
         problems.append("the tree holds no test file")
     return ("RC8", f"every test file passes ({len(tests)} files)", problems)
@@ -264,12 +308,14 @@ def example_check(root):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ap.add_argument("--repo", default=PUBLIC_REPO, type=repo_slug, metavar="OWNER/NAME",
+                    help=f"public repository in the README install line (default: {PUBLIC_REPO})")
     ap.add_argument("--tests", action="store_true")
     ap.add_argument("--example", action="store_true")
     args = ap.parse_args(argv)
     root = os.path.abspath(args.root)
 
-    results = static_checks(root)
+    results = static_checks(root, repo=args.repo)
     if args.tests:
         results.append(test_check(root))
     if args.example:

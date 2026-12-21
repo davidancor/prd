@@ -31,6 +31,17 @@ def model(many=False):
             "extends": [{"id": "EXT-1", "condition": "Coupon applies", "extends": [cases[1]["id"]], "source": "code"}]}
 
 
+def centre(node, nodes):
+    """The middle of a scene node, measured from the corner of the page."""
+    size = node["size"]
+    x, y = size["width"] / 2, size["height"] / 2
+    while node is not None:
+        shift = node["transform"]["translation"]
+        x, y = x + shift["x"], y + shift["y"]
+        node = nodes.get(node["parentId"])
+    return x, y
+
+
 class ModelToOfk(unittest.TestCase):
     def setUp(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp())
@@ -61,9 +72,7 @@ class ModelToOfk(unittest.TestCase):
     def test_a_view_with_no_flag_prints_the_same_dsl_as_before(self):
         done = self.run_script("context")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.splitlines()[:8],
-                         ["flowchart right", "title: Context diagram, Shop", "icons: off", 'core = "SHOP" [rounded, bold, blue]',
-                          'x00 = "Ext 0" [person]', "x00 --> core : sends data", "core --> x00 : gets a reply", 'x01 = "Ext 1" [rect]'])
+        self.assertEqual(done.stdout.splitlines()[:3], ["flowchart right", "title: Context diagram, Shop", "icons: off"])
         self.assertEqual(os.listdir(self.work), [])
 
     def test_a_settings_file_does_not_change_the_plain_output(self):
@@ -139,6 +148,91 @@ class ModelToOfk(unittest.TestCase):
         self.assertEqual([p["name"] for p in pages], ["Use cases by actor, part 1", "Use cases by actor, part 2"])
         self.assertEqual(len(re.findall(r'subgraph p\d+\["', open(viewer_path).read())), 2)
 
+    def test_an_include_view_of_only_wildcard_includes_still_draws_a_frame(self):
+        doc = model()
+        doc["includes"] = [i for i in doc["includes"] if "*" in i["included_by"]]
+        self.write(self.model, doc)
+        done = self.run_script("include")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("INC-2. Write an audit line, every request", done.stdout)
+
+    def context_scene(self, doc=None):
+        if doc:
+            self.write(self.model, doc)
+        done = self.run_script("context", "--viewer", "none", "--out-dir", self.work)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        scene = json.load(open(done.stdout.split()[0]))
+        nodes = {n["id"]: n for n in scene["pages"][0]["nodes"]}
+        return scene, nodes
+
+    def test_the_context_view_pins_every_node(self):
+        lines = [l for l in self.run_script("context").stdout.splitlines() if " = " in l]
+        self.assertGreaterEqual(len(lines), 9)
+        self.assertTrue(all("pin:" in l for l in lines), lines)
+
+    def test_the_context_system_box_is_centred_between_the_external_columns(self):
+        scene, nodes = self.context_scene()
+        core = next(n for n in nodes.values() if n["content"].get("label") == "SHOP")
+        externals = [n for n in nodes.values() if n["content"].get("label", "").upper().startswith("EXT ")]
+        cx, cy = centre(core, nodes)
+        xs = [centre(n, nodes)[0] for n in externals]
+        ys = [centre(n, nodes)[1] for n in externals]
+        self.assertAlmostEqual(cx, (min(xs) + max(xs)) / 2, delta=2)
+        self.assertAlmostEqual(cy, (min(ys) + max(ys)) / 2, delta=2)
+
+    def test_the_context_externals_fill_a_left_and_a_right_column_of_equal_size(self):
+        scene, nodes = self.context_scene()
+        core = next(n for n in nodes.values() if n["content"].get("label") == "SHOP")
+        core_x = centre(core, nodes)[0]
+        columns = [centre(n, nodes)[0] for n in nodes.values() if n["content"].get("label", "").upper().startswith("EXT ")]
+        left = [x for x in columns if x < core_x]
+        right = [x for x in columns if x > core_x]
+        self.assertEqual((len(left), len(right)), (4, 4))
+        self.assertEqual((len(set(left)), len(set(right))), (1, 1))
+
+    def test_the_context_drawing_has_no_overlap_and_no_node_out_of_bounds(self):
+        sys.path.insert(0, str(SCRIPT.parent.parent / "skills" / "change" / "scripts"))
+        import diagram_geometry
+        scene, _ = self.context_scene()
+        self.assertEqual(diagram_geometry.check_geometry(scene), [])
+
+    def test_every_context_arrow_leaves_and_enters_a_named_port(self):
+        scene, nodes = self.context_scene()
+        connectors = scene["pages"][0]["connectors"]
+        self.assertEqual(len(connectors), 16)
+        for c in connectors:
+            for end in (c["source"], c["target"]):
+                with self.subTest(connector=c["id"], node=end["nodeId"]):
+                    self.assertIn(end["portId"], [p["id"] for p in nodes[end["nodeId"]]["ports"]])
+
+    def test_an_external_with_three_inbound_interactions_gets_one_inbound_arrow(self):
+        doc = model()
+        doc["externals"][1]["interactions"] = [{"label": f"sends item {n}", "dir": "in"} for n in range(3)]
+        scene, nodes = self.context_scene(doc)
+        node = next(n for n in nodes.values() if n["content"].get("label", "").upper() == "EXT 1")
+        inbound = [c for c in scene["pages"][0]["connectors"] if c["source"]["nodeId"] == node["id"]]
+        self.assertEqual(len(inbound), 1)
+
+    def test_the_context_names_are_uppercase_inside_a_frame_labelled_the_system(self):
+        scene, nodes = self.context_scene()
+        labels = {n["content"].get("label") for n in nodes.values()}
+        self.assertTrue({"EXT 0", "THE SYSTEM"} <= labels, labels)
+        system = next(n for n in nodes.values() if n["content"].get("label") == "THE SYSTEM")
+        core = next(n for n in nodes.values() if n["content"].get("label") == "SHOP")
+        self.assertEqual((system["kind"], core["parentId"]), ("frame", system["id"]))
+
+    def test_the_context_externals_are_black_and_white_square_rectangles(self):
+        scene, nodes = self.context_scene()
+        externals = [n for n in nodes.values() if n["content"].get("label", "").upper().startswith("EXT ")]
+        self.assertEqual(len(externals), 8)
+        for n in externals:
+            look = n["appearance"]
+            with self.subTest(n["content"]["label"]):
+                self.assertEqual(n["content"]["shape"], "rectangle")
+                self.assertIn(look["fill"].lower(), ("#fff", "#ffffff", "white"))
+                self.assertIn(look["stroke"].lower(), ("#000", "#000000", "black"))
+                self.assertIn(look["textColor"].lower(), ("#000", "#000000", "black"))
+
     def test_refusals_exit_2(self):
         for why, args in (("unknown viewer", ("context", "--viewer", "visio")), ("out-dir without viewer", ("context", "--out-dir", self.work)),
                           ("viewer with no value", ("context", "--viewer"))):
@@ -147,6 +241,168 @@ class ModelToOfk(unittest.TestCase):
                 self.assertEqual(done.returncode, 2, done.stdout)
                 self.assertIn("BAD INPUT", done.stderr)
         self.assertEqual(os.listdir(self.work), [])
+
+
+SCENE_SCRIPTS = str(SCRIPT.parent.parent / "skills" / "change" / "scripts")
+TITLE_HEIGHT, TITLE_CHAR_WIDTH, TITLE_INDENT = 40, 9, 16
+CONTEXT_COUNTS = (8, 3, 1)
+
+
+def context_model(count):
+    doc = model()
+    doc["externals"] = doc["externals"][:count]
+    return doc
+
+
+def box(node, nodes):
+    x, y = centre(node, nodes)
+    return x - node["size"]["width"] / 2, y - node["size"]["height"] / 2, node["size"]["width"], node["size"]["height"]
+
+
+def side_of(end, nodes):
+    if end["anchor"]:
+        return end["anchor"]["side"]
+    return next((p["side"] for p in nodes[end["nodeId"]]["ports"] if p["id"] == end["portId"]), None)
+
+
+class ContextDrawing:
+    """The layout facts of the context drawing. A subclass says which converter writes the scene."""
+
+    def drawn(self, count):
+        raise NotImplementedError
+
+    def parts(self, count):
+        scene, nodes = self.drawn(count)
+        core = next(n for n in nodes.values() if n["content"].get("label") == "SHOP")
+        externals = [n for n in nodes.values() if n["content"].get("label", "").startswith("EXT ")]
+        core_x = centre(core, nodes)[0]
+        left = [n for n in externals if centre(n, nodes)[0] < core_x]
+        right = [n for n in externals if centre(n, nodes)[0] > core_x]
+        return scene, nodes, core, externals, left, right
+
+    def test_the_system_box_sits_in_a_frame_labelled_the_system(self):
+        for count in CONTEXT_COUNTS:
+            _, nodes, core, _, _, _ = self.parts(count)
+            with self.subTest(externals=count):
+                frame = nodes[core["parentId"]]
+                self.assertEqual((frame["kind"], frame["content"]["label"]), ("frame", "THE SYSTEM"))
+
+    def test_the_system_box_is_centred_between_a_left_and_a_right_column(self):
+        for count in (8, 3):
+            _, nodes, core, externals, left, right = self.parts(count)
+            with self.subTest(externals=count):
+                self.assertTrue(left and right, (len(left), len(right)))
+                columns = (centre(left[0], nodes)[0] + centre(right[0], nodes)[0]) / 2
+                heights = [centre(n, nodes)[1] for n in externals]
+                self.assertAlmostEqual(centre(core, nodes)[0], columns, delta=2)
+                self.assertAlmostEqual(centre(core, nodes)[1], (min(heights) + max(heights)) / 2, delta=2)
+
+    def test_the_externals_have_one_size_and_two_columns_that_differ_by_at_most_one(self):
+        for count in CONTEXT_COUNTS:
+            _, nodes, _, externals, left, right = self.parts(count)
+            with self.subTest(externals=count):
+                self.assertEqual(len(left) + len(right), count)
+                self.assertLessEqual(abs(len(left) - len(right)), 1)
+                self.assertEqual(len({(n["size"]["width"], n["size"]["height"]) for n in externals}), 1)
+                self.assertLessEqual(len({centre(n, nodes)[0] for n in left}), 1)
+                self.assertLessEqual(len({centre(n, nodes)[0] for n in right}), 1)
+
+    def test_a_single_external_sits_level_with_the_system_box(self):
+        _, nodes, core, externals, _, _ = self.parts(1)
+        self.assertAlmostEqual(centre(externals[0], nodes)[1], centre(core, nodes)[1], delta=2)
+
+    def test_no_box_overlaps_another_or_leaves_its_frame(self):
+        import diagram_geometry
+        for count in CONTEXT_COUNTS:
+            scene, _, _, _, _, _ = self.parts(count)
+            with self.subTest(externals=count):
+                self.assertEqual(diagram_geometry.overlapping_nodes(scene), [])
+                self.assertEqual(diagram_geometry.nodes_out_of_bounds(scene), [])
+
+    def test_no_box_sits_in_the_title_of_its_frame(self):
+        for count in CONTEXT_COUNTS:
+            _, nodes, _, _, _, _ = self.parts(count)
+            for frame in (n for n in nodes.values() if n["kind"] == "frame"):
+                fx, fy, _, _ = box(frame, nodes)
+                title_width = TITLE_INDENT + TITLE_CHAR_WIDTH * len(frame["content"]["label"])
+                for n in (n for n in nodes.values() if n["parentId"] == frame["id"]):
+                    x, y, w, h = box(n, nodes)
+                    with self.subTest(externals=count, title=frame["content"]["label"], node=n["id"]):
+                        self.assertFalse(x < fx + title_width and x + w > fx and y < fy + TITLE_HEIGHT and y + h > fy)
+
+    def test_each_external_has_one_arrow_in_and_one_arrow_out(self):
+        for count in CONTEXT_COUNTS:
+            scene, _, _, externals, _, _ = self.parts(count)
+            connectors = scene["pages"][0]["connectors"]
+            for n in externals:
+                with self.subTest(externals=count, node=n["id"]):
+                    self.assertEqual(sum(c["source"]["nodeId"] == n["id"] for c in connectors), 1)
+                    self.assertEqual(sum(c["target"]["nodeId"] == n["id"] for c in connectors), 1)
+
+    def test_each_arrow_joins_the_sides_that_face_each_other(self):
+        for count in CONTEXT_COUNTS:
+            scene, nodes, _, _, _, _ = self.parts(count)
+            for c in scene["pages"][0]["connectors"]:
+                source, target = nodes[c["source"]["nodeId"]], nodes[c["target"]["nodeId"]]
+                faces = ("right", "left") if centre(source, nodes)[0] < centre(target, nodes)[0] else ("left", "right")
+                with self.subTest(externals=count, arrow=c["id"]):
+                    self.assertEqual((side_of(c["source"], nodes), side_of(c["target"], nodes)), faces)
+
+
+class ContextDrawingWorkFolder(unittest.TestCase):
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.work = os.path.join(self.tmp, "work")
+        os.makedirs(self.work)
+        self.env = {k: v for k, v in os.environ.items() if k != "PRD_VIEWER"}
+        sys.path.insert(0, SCENE_SCRIPTS)
+
+    def model_file(self, count):
+        path = os.path.join(self.tmp, f"model-{count}.json")
+        with open(path, "w") as f:
+            json.dump(context_model(count), f)
+        return path
+
+    def context_dsl(self, count):
+        done = subprocess.run([sys.executable, str(SCRIPT), self.model_file(count), "context"], capture_output=True, text=True,
+                              cwd=self.work, env=self.env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+
+class ContextDrawingOnTheBuiltInConverter(ContextDrawing, ContextDrawingWorkFolder):
+    def drawn(self, count):
+        out_dir = os.path.join(self.work, f"drawn-{count}")
+        done = subprocess.run([sys.executable, str(SCRIPT), self.model_file(count), "context", "--viewer", "none", "--out-dir", out_dir],
+                              capture_output=True, text=True, cwd=self.work, env=self.env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(done.stdout.split()[0]) as f:
+            scene = json.load(f)
+        return scene, {n["id"]: n for n in scene["pages"][0]["nodes"]}
+
+
+@unittest.skipUnless(shutil.which("npx"), "npx is not on the path, so the OpenFlowKit command line cannot draw")
+class ContextDrawingOnTheOpenFlowKitTool(ContextDrawing, ContextDrawingWorkFolder):
+    def drawn(self, count):
+        import stage_contract
+        here = os.getcwd()
+        os.chdir(self.work)
+        try:
+            scene = stage_contract.scene_from_ofk([("Context", self.context_dsl(count))], "Context")
+        finally:
+            os.chdir(here)
+        return scene, {n["id"]: n for n in scene["pages"][0]["nodes"]}
+
+    def test_validate_prints_no_warning_for_the_context_drawing(self):
+        for count in CONTEXT_COUNTS:
+            src = os.path.join(self.work, f"context-{count}.ofk")
+            with open(src, "w") as f:
+                f.write(self.context_dsl(count))
+            done = subprocess.run(["npx", "-y", "openflowkit", "validate", src], capture_output=True, text=True, cwd=self.work)
+            with self.subTest(externals=count):
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertNotIn("warning", (done.stdout + done.stderr).lower())
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
   "system_name": "Parcel service",
   "source_context": {
     "released_m4": "decision-network-20260110.json",
-    "released_m4_sha256": "1a87bc34d7e1536caeeb0d466b131fb89d1b10f81c7504ee0996dede7bcd1900",
+    "released_m4_sha256": "27a5ecd1e9682041378a0acba34cb8b059817bae93990711850a087bb2df1533",
     "note": "The rows order the decisions of the decision network by impact and sensitivity. The scores are estimates of the parcel team."
   },
   "rows": [

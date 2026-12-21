@@ -18,7 +18,9 @@ import functools
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "change", "scripts"))
@@ -150,12 +152,12 @@ def fmt(v):
     return str(v)
 
 
-def one(docs, pattern):
-    """(file name, document) of the one copy file that matches the pattern."""
+def one(docs, *patterns):
+    """(file name, document) of the one copy file that matches a pattern."""
     import fnmatch
-    hits = sorted(n for n in docs if fnmatch.fnmatch(n, pattern))
+    hits = sorted(n for n in docs if any(fnmatch.fnmatch(n, p) for p in patterns))
     if len(hits) != 1:
-        raise SC.BadInput(f"the copy needs one file named {pattern}, found {len(hits)}")
+        raise SC.BadInput(f"the copy needs one file named {' or '.join(patterns)}, found {len(hits)}")
     return hits[0], docs[hits[0]]
 
 
@@ -191,10 +193,13 @@ class Upstream:
     def __init__(self, up):
         self.up = up
         self.n2_name, self.n2 = one(up["n2"], "n2-chart-*.json")
-        _, self.alloc = one(up["form-function"], "requirement-allocation-*.json")
-        _, df = one(up["data-flows"], "data-flows-v1-*.json")
-        _, constants = one(up["requirements"], "constants-*.json")
-        self.req_name, _ = one(up["requirements"], "requirements-[0-9]*.json")
+        alloc_name, self.alloc = one(up["form-function"], "requirement-allocation-*.json")
+        for key in ("internal_interfaces", "external_exchanges"):
+            if not isinstance(self.alloc.get(key), list):
+                raise SC.BadInput(f"the form-function file {alloc_name} holds no {key} list")
+        _, df = one(up["data-flows"], "data-flows-v1.json", "data-flows-v1-*.json")
+        _, constants = one(up["requirements"], "constants.json", "constants-*.json")
+        self.req_name, _ = one(up["requirements"], "requirements.json", "requirements-[0-9]*.json")
         self.dn_name, _ = one(up["decision-network"], "decision-network-*.json")
         self.flows = {e["id"]: e for e in df.get("entries", [])}
         self.classes = df.get("flow_classifications", {}) or {}
@@ -239,7 +244,10 @@ class Upstream:
         if "key" in binding:
             v = v.get(binding["key"]) if isinstance(v, dict) else None
         if "index" in binding:
-            v = v[binding["index"]] if isinstance(v, list) and len(v) > binding["index"] else None
+            i = binding["index"]
+            if not isinstance(i, int) or isinstance(i, bool) or i < 0:
+                raise SC.BadInput(f"{what}: index must be a whole number from 0, got {json.dumps(i)}")
+            v = v[i] if isinstance(v, list) and len(v) > i else None
         if not number(v):
             return None
         if "scale" in binding:
@@ -913,6 +921,8 @@ def rule_r8(report, doc, up):
                 bad.append(f"{x['id']} has no record, so its form pairs have no row")
                 continue
             bad += [f"{x['id']} {p[0]} to {p[1]} has no row" for p in x.get("form_pairs", []) if list(p) not in have[x["id"]]]
+    if not any(r.get("form_pairs") for r in (doc.get("interfaces") or []) + (doc.get("external_interfaces") or []) if isinstance(r, dict)):
+        bad.append("no interface or external exchange has a form pair, so the form-function allocation was not read")
     report.rule("IM.R8", "IM.R8", "stage", bad)
 
 
@@ -1273,7 +1283,7 @@ def stamp_of(value):
 
 
 def cmd_build(a):
-    paths = SC._upstream(a.upstream)
+    paths = SC.upstream_paths(a.upstream)
     lacking = [s for s in UPSTREAM if s not in paths]
     if lacking:
         raise SC.BadInput(f"build needs an --upstream copy of {', '.join(lacking)}")
@@ -1287,10 +1297,17 @@ def cmd_build(a):
         if os.path.exists(p):
             raise SC.BadInput(f"refusing to overwrite {p}")
     load_openpyxl()
-    SC.write_new(out, json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
-    with open(out) as f:
-        written = json.load(f)  # the exports read the written file, never the build state
-    xlsx, md = export(written, a.out_dir, stamp)
+    with tempfile.TemporaryDirectory() as staging:
+        staged = os.path.join(staging, doc["_output_path"])
+        SC.write_new(staged, json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+        with open(staged) as f:
+            written = json.load(f)  # the exports read the written file, never the build state
+        staged_xlsx, staged_md = export(written, staging, stamp)
+        os.makedirs(a.out_dir, exist_ok=True)
+        for source, target in ((staged, out), (staged_xlsx, os.path.join(a.out_dir, os.path.basename(staged_xlsx))),
+                               (staged_md, os.path.join(a.out_dir, os.path.basename(staged_md)))):
+            shutil.copyfile(source, target)
+    xlsx, md = os.path.join(a.out_dir, os.path.basename(staged_xlsx)), os.path.join(a.out_dir, os.path.basename(staged_md))
     c = dict(counts(written))
     print(f"BUILT {STAGE}: {c['Interfaces']} interfaces, {c['External interfaces']} external interfaces, "
           f"{c['Chains']} chains, {c['Matrix rows']} matrix rows.\n{out}\n{xlsx}\n{md}")
@@ -1304,7 +1321,7 @@ def cmd_export(a):
     return SC.PASS
 
 
-def legacy_main(argv):
+def other_commands(argv):
     ap = argparse.ArgumentParser(prog="interface_matrix.py")
     sub = ap.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build")
@@ -1329,7 +1346,7 @@ def legacy_main(argv):
 
 
 def main(argv):
-    return SC.main(STAGE, argv, legacy_main, apply=contract_apply, check=contract_check, draw=None,
+    return SC.main(STAGE, argv, other_commands, apply=contract_apply, check=contract_check, draw=None,
                    check_flags=(("--subsystem-map", {}), ("--workbook", {}), ("--markdown", {})))
 
 

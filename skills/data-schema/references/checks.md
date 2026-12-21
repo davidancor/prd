@@ -56,7 +56,7 @@
 | `DS.R9` | stage | No two enums of the file hold one value list. |
 | `DS.R10` | record | Each `json` or `jsonb` column names a value object of the class model. |
 | `DS.R11` | record | A foreign key whose columns are unique is one to one. |
-| `DS.R12` | record | Each SQL type is a type of the engine of its database. `not_run` when no database names an engine with a type list. Postgres has one. |
+| `DS.R12` | record | Each SQL type is a type of the engine of its database. A table of a database whose engine has no type list fails, because its types cannot be checked. `not_run` only when no database names an engine. Postgres has a type list. |
 | `DS.R13` | record | No column with direct or sensitive personal data sits in a database marked `personal_data: false`. |
 | `DS.R14` | record | Each foreign key column set leads an index or the primary key. |
 | `DS.R15` | stage | The DBML holds the tables of the JSON, by name. A table of a database whose engine DBML does not hold, such as a warehouse, is left out of both sides. |
@@ -101,7 +101,7 @@ The change record of a database carries the prefix `DS.`, as in `DS.DB.main`. `f
 | `DS.R4` | A built column with no attribute, an enum attribute or a kind column needs a standard rule of its role, and the spec has none. An extra column cites no standard rule of the spec. |
 | `DS.R5` | Two attributes name one column or one built column, and no shared column entry allows it. |
 | `DS.R6`, `DS.R14`, `DS.R22`, `DS.R37`, `DS.R39`, `DS.R10` | A foreign key, a key index, a key column, a key alias, a money column or a value object column needs one standard rule of its role, and the spec has none. |
-| `DS.R12` | A domain type has no SQL type in `sql_types`. |
+| `DS.R12` | A domain type, or a value object, has no SQL type in `sql_types`. A value object takes the type under `VO`. |
 | `DS.R18`, `DS.R29`, `DS.R30` | The DBML the build made does not parse, or its counts or the markdown IDs differ from the JSON. When the parser cannot run, the build writes the DBML and says so. |
 | `DS.R21` | A table key, an index or a key alias names a column that the table lacks. |
 | `DS.R36` | A spec table names a database that the spec lacks, or an enum attribute names an enum that the class model lacks. |

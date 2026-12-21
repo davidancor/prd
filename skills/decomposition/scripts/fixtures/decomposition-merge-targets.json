@@ -1,6 +1,6 @@
 [
  {
-  "artifact": "decomposition-functions-v1-*.json",
+  "artifact": "decomposition-functions-v1*.json",
   "pointer": "/functions",
   "ids": "^C\\d+\\.\\d+$",
   "_new": false,
@@ -25,7 +25,7 @@
   }
  },
  {
-  "artifact": "decomposition-functions-v1-*.json",
+  "artifact": "decomposition-functions-v1*.json",
   "pointer": "/groups",
   "ids": "^GROUP\\.C\\d+$",
   "strip_prefix": "GROUP.",
@@ -44,7 +44,7 @@
   }
  },
  {
-  "artifact": "decomposition-plane-v1-*.json",
+  "artifact": "decomposition-plane-v1*.json",
   "pointer": "/level_1_clusters",
   "id_key": "cluster_id",
   "ids": "^C\\d+$",
@@ -75,7 +75,7 @@
   }
  },
  {
-  "artifact": "decomposition-functions-v1-*.json",
+  "artifact": "decomposition-functions-v1*.json",
   "pointer": "/direct_flows",
   "id_key": "flow",
   "ids": "^DIRECT\\.DE\\.\\d+$",
@@ -96,7 +96,7 @@
   }
  },
  {
-  "artifact": "decomposition-plane-v1-*.json",
+  "artifact": "decomposition-plane-v1*.json",
   "pointer": "",
   "ids": "^PLANE\\.(_phase_status|decomposition_plane|plane_alignment_score|plane_rationale|complexity_measures|complexity_derivations|essential_complexity|delta_above_essential|gratuitous_complexity_flag|conway_law_alignment|method_refs)$",
   "strip_prefix": "PLANE.",

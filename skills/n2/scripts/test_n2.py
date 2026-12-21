@@ -155,6 +155,37 @@ class N2Tests(unittest.TestCase):
         self.assertEqual(chart['interfaces'][0]['records'], [])
         self.assertEqual(len(chart['rejected_record_matches']), 1)
 
+    def test_a_record_name_repeated_in_one_flow_note_counts_one_excluded_match(self):
+        self.data['flows']['entries'][0]['notes']['writes'] = ['parcels', 'parcels']
+        self.data['flows']['entries'][1]['notes']['reads'] = ['parcels']
+        self.spec['excluded_record_matches'] = [{'record':'parcels','writer_flow':'DE.01','reader_flow':'DE.02','reason':'Different record variants'}]
+        chart = n2.derive(self.spec, self.data, self.hashes)
+        self.assertEqual(len(chart['rejected_record_matches']), 1)
+        self.assertEqual(chart['interfaces'][0]['records'], [])
+
+    def test_a_record_name_repeated_in_a_reader_note_counts_one_excluded_match(self):
+        self.data['flows']['entries'][0]['notes']['writes'] = ['parcels']
+        self.data['flows']['entries'][1]['notes']['reads'] = ['parcels', 'parcels']
+        self.spec['excluded_record_matches'] = [{'record':'parcels','writer_flow':'DE.01','reader_flow':'DE.02','reason':'Different record variants'}]
+        chart = n2.derive(self.spec, self.data, self.hashes)
+        self.assertEqual(len(chart['rejected_record_matches']), 1)
+
+    def test_a_gate_opened_at_its_dot_open_node_derives_the_same_interfaces(self):
+        self.data['ffbd']['arrows'] = [{'from': 'F.1.1', 'to': 'OR.1.open', 'kind': 'trigger'},
+                                       {'from': 'OR.1.open', 'to': 'F.2.1', 'kind': 'trigger'},
+                                       {'from': 'F.2.1', 'to': 'F.1.1', 'kind': 'trigger'}]
+        chart = n2.derive(self.spec, self.data, self.hashes)
+        self.assertEqual(chart['interfaces'], self.expected['interfaces'])
+        self.assertEqual(chart['interfaces'][0]['control'][0]['gate_conditions'], ['Label is valid'])
+
+    def test_a_named_path_witnessed_through_a_dot_open_node_passes_its_walk(self):
+        self.data['ffbd']['arrows'] = [{'from': 'F.1.1', 'to': 'OR.1.open', 'kind': 'trigger'},
+                                       {'from': 'OR.1.open', 'to': 'F.2.1', 'kind': 'trigger'},
+                                       {'from': 'F.2.1', 'to': 'F.1.1', 'kind': 'trigger'}]
+        chart = n2.derive(self.spec, self.data, self.hashes)
+        self.assertEqual([p['function_walk']['status'] for p in chart['system_flows'] + chart['control_loops']], ['PASS', 'PASS'])
+        self.assertEqual(n2.check(chart, chart, self.spec, self.data)['verdict'], 'PASS')
+
     def test_schema_rejects_malformed_interface_id(self):
         self.chart['interfaces'][0]['id'] = 'IF-1'
         self.failed('S1')
@@ -229,6 +260,38 @@ class N2Tests(unittest.TestCase):
         page = (work/'output/n2.html').read_text()
         self.assertEqual(page.count('<td '), 9)
         self.assertEqual(page.count('<a href="#IF-'), 2)
+
+    def test_a_build_that_fails_while_rendering_can_be_retried_into_the_same_folder(self):
+        work = (WORK or Path(tempfile.mkdtemp(prefix='n2-tests-'))) / 'retry'
+        work.mkdir()
+        for key, value in self.data.items():
+            n2.write(work/(key+'.json'), value)
+        self.spec['inputs'] = {k: k+'.json' for k in n2.INPUTS}
+        self.spec['open_points'] = [123]
+        n2.write(work/'spec.json', self.spec)
+        script = str(Path(n2.__file__))
+        def run():
+            return subprocess.run([sys.executable, script, 'build', '--spec', str(work/'spec.json'), '--out', str(work/'output')],
+                                  capture_output=True, text=True)
+        self.assertEqual(run().returncode, 2)
+        self.spec['open_points'] = []
+        n2.write(work/'spec.json', self.spec)
+        retry = run()
+        self.assertEqual(retry.returncode, 0, retry.stdout)
+        self.assertTrue((work/'output/n2.html').exists())
+
+    def test_a_build_that_fails_while_rendering_leaves_no_chart_behind(self):
+        work = (WORK or Path(tempfile.mkdtemp(prefix='n2-tests-'))) / 'nochart'
+        work.mkdir()
+        for key, value in self.data.items():
+            n2.write(work/(key+'.json'), value)
+        self.spec['inputs'] = {k: k+'.json' for k in n2.INPUTS}
+        self.spec['open_points'] = [123]
+        n2.write(work/'spec.json', self.spec)
+        run = subprocess.run([sys.executable, str(Path(n2.__file__)), 'build', '--spec', str(work/'spec.json'), '--out', str(work/'output')],
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertFalse((work/'output/n2-chart-v1.json').exists())
 
 
 if __name__ == '__main__':

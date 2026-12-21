@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Acceptance suite
@@ -35,9 +35,12 @@ Read `references/checks.md` before you write the file. It states each rule and t
 | Key | Holds |
 |---|---|
 | `test_rows` | `TR-n`: one cite, `level`, and `pass_condition` with `text` and `values` |
+| `reviews` | The independent reads: `kind`, `row_ids` and `tests` |
 | `dispositions` | `TD-n`: one cite of a requirement, an NFR or an interface, and the `reason` |
 
 A cite is `{stage, id}` or `{stage, pointer}`.
+
+The words of a pass condition come from the acceptance check of the cited requirement, rewritten as one observable condition. A pass condition that copies the whole acceptance check, with several conditions joined by "and", fails the read below.
 
 A pass condition is one condition, pass or fail. Its text holds at most one number, and that number is a value with its source, in the forms of `checks.md`. A value with no source number is `null` and marked `Estimate`, and the text then states no number. Nothing is invented to fill it.
 
@@ -50,6 +53,7 @@ Script paths are relative to this skill folder.
 3. Give every requirement, NFR and interface that gets no row a disposition with its reason.
 4. Build the markdown into a new folder. Read each failure. Fix the JSON, never the markdown, and build into another folder.
 5. Run the check with every upstream copy and the markdown. Fix each failing record, then build and check again.
+6. Hand the built folder to a reader that did not write the rows. For each test row it asks: does the pass condition hold one condition, can an observer run or read it, does it promise nothing that removes a remainder of its source, and does it say what the cited record says. Check each finding against the source, apply the ones that hold, and add `reviews: [{kind: "independent", row_ids, tests}]` to the JSON. `row_ids` lists every test row the reader read, changed or not. `tests` names `one_obligation`, `observer_check`, `no_promise_away` and `faithful`. `AS.R9` fails each row that no such review covers. The author of a row cannot do this pass.
 
 ```sh
 python3 scripts/acceptance_suite.py build --copy <acceptance-suite-v1-stamp.json> --out-dir <new folder>
@@ -69,7 +73,7 @@ python3 scripts/acceptance_suite.py apply --manifest <manifest> --cr <CR-id> --r
 
 `references/stage-row-proposed.json` holds the stage row, the edges and the merge targets this stage needs in `stages.json`.
 
-The change record of a disposition carries the prefix `ACC.`, as in `ACC.TD-5`. The element in the file keeps `TD-5`. `test-strategy` holds `TD-<n>` too, and `change` allows a record ID once in a change. `apply` refuses the bare form and names the prefixed one. A test row keeps `TR-<n>`.
+The change record of a disposition carries the prefix `ACC.`, as in `ACC.TD-5`. The element in the file keeps `TD-5`. `test-strategy` holds `TD-<n>` too, and `change` allows a record ID once in a change. `apply` refuses the bare form and names the prefixed one. A test row keeps `TR-<n>`. A change carries the independent read of the rows it adds as a record `ACC.RV-<n>` of kind `review`, and the element in the file keeps `RV-<n>`.
 
 `draw` is not built. It exits 2.
 

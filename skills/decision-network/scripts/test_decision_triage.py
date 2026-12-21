@@ -133,6 +133,18 @@ class Rules(unittest.TestCase):
         rows(d)[1]["quadrant"] = QS[0]
         self.assertEqual(status(evaluate(d))["TRI.R06"], "pass")
 
+    def test_a_numeric_row_fails_and_is_named_by_its_index(self):
+        d = good_docs()
+        rows(d).append(5)
+        failed = {r["rule_id"]: r["evidence"] for r in evaluate(d).rules if r["status"] == "fail"}
+        self.assertTrue(any("/rows/4" in e for e in failed.values()), failed)
+
+    def test_a_row_whose_decision_id_is_a_list_fails_the_first_rule_and_is_named_by_its_index(self):
+        d = good_docs()
+        rows(d).append({"decision_id": []})
+        by = {r["rule_id"]: r for r in evaluate(d, changed=["/rows/4"]).rules}
+        self.assertEqual((by["TRI.R01"]["status"], by["TRI.R01"]["evidence"]), ("fail", ["/rows/4"]))
+
     def test_every_rule_reports_its_rule_id_as_the_guide_row(self):
         by = {r["rule_id"]: r for r in evaluate(good_docs()).rules}
         for rid in ("TRI.R01", "TRI.R02", "TRI.R03", "TRI.R04", "TRI.R05", "TRI.R06", "TRI.A1"):

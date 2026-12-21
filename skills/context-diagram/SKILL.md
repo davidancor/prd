@@ -5,12 +5,14 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Context diagram
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+Before this stage, check that `plans/system-design/prd-settings.json` exists. If it is missing, ask the user two questions in chat: which viewer they want (`python3 scripts/onboard.py --help` lists them) and whether the project is `new` or `existing`. Then run `python3 scripts/onboard.py --viewer <answer> --mode <answer>`, adding `--custom-command "<command>"` for `custom`. An agent shell cannot answer a prompt, so never run `onboard.py` with no flags.
+
+When this stage draws, it uses the viewer named in that settings file. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -41,11 +43,22 @@ Proposed, no source: <names, or "none">
 
 - Keep 8 to 20 externals. Each external has at least one interaction.
 - Each interaction is one lowercase verb phrase, such as `books an appointment` or `returns payment status`. A comma list of nouns breaks this rule. Split it into one interaction per verb.
-- Write interactions at the level of a goal, not a screen or a field. Keep 2 to 6 per external. "Configures the storefront" covers the logo, the bio and the slug.
+- Write interactions at the level of a goal, not a screen or a field. Keep 1 to 3 per external, each at most 60 characters. "Configures the storefront" covers the logo, the bio and the slug.
 - Write a two-way exchange as two interactions, one `in` and one `out`. Never use one two-way arrow.
 - Split a generic external by type. "Users" becomes Doctor, Patient and Admin. "APIs" becomes Stripe, Twilio and the LLM provider.
 - An external with no interface in this version stays off the diagram. List it under "Not on the diagram" with its source.
 - Include regulators and standards when the repo names them, such as HIPAA or Cal/OSHA.
+
+## What the drawing looks like
+
+`model-to-ofk.py ... context` draws this layout. Do not redraw it by hand in another shape.
+
+- A frame labelled `THE SYSTEM` holds one box in the center, named for the system.
+- Externals sit in two columns of equal size, left and right of the frame, one box each.
+- Every name is uppercase. Every box is a square rectangle with a white fill and black text and outline.
+- Each external has at most one arrow in and one arrow out. Several interactions in one direction share that arrow, joined with `;`.
+- Every box has a pinned position. Every arrow leaves and enters a named port on the side that faces its other end.
+- No two boxes overlap and none leaves its frame. `skills/change/scripts/diagram_geometry.py` checks this.
 
 ## Check, then draw only if asked
 

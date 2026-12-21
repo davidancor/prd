@@ -104,12 +104,7 @@
     "route": {
       "type": "object",
       "required": [
-        "operation_id",
-        "method",
-        "path",
-        "query_params",
-        "success_status",
-        "error_statuses"
+        "operation_id"
       ],
       "properties": {
         "operation_id": {
@@ -121,7 +116,7 @@
         },
         "path": {
           "type": "string",
-          "pattern": "^/"
+          "minLength": 1
         },
         "query_params": {
           "type": "array",
@@ -145,8 +140,104 @@
         },
         "existing": {
           "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "http",
+            "script",
+            "file"
+          ]
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arguments": {
+          "$ref": "#/definitions/script_arguments"
+        },
+        "exit_codes": {
+          "$ref": "#/definitions/script_exit_codes"
+        },
+        "output": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema": {
+          "type": "string",
+          "minLength": 1
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "script"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "command",
+              "arguments",
+              "exit_codes",
+              "output"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "file"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "path",
+              "schema"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "script",
+                    "file"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "method",
+              "path",
+              "query_params",
+              "success_status",
+              "error_statuses"
+            ],
+            "properties": {
+              "path": {
+                "pattern": "^/"
+              }
+            }
+          }
+        }
+      ]
     },
     "field_type": {
       "oneOf": [
@@ -233,12 +324,7 @@
     "standin_endpoint": {
       "type": "object",
       "required": [
-        "name",
-        "method",
-        "path",
-        "content_type",
-        "request_fields",
-        "response_fields"
+        "name"
       ],
       "properties": {
         "name": {
@@ -250,7 +336,7 @@
         },
         "path": {
           "type": "string",
-          "pattern": "^/"
+          "minLength": 1
         },
         "content_type": {
           "type": "string",
@@ -267,8 +353,66 @@
           "additionalProperties": {
             "$ref": "#/definitions/field_type"
           }
+        },
+        "kind": {
+          "enum": [
+            "http",
+            "file"
+          ]
+        },
+        "schema": {
+          "type": "string",
+          "minLength": 1
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "file"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "path",
+              "schema"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "file"
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "method",
+              "path",
+              "content_type",
+              "request_fields",
+              "response_fields"
+            ],
+            "properties": {
+              "path": {
+                "pattern": "^/"
+              }
+            }
+          }
+        }
+      ]
     },
     "ui_hook_page": {
       "type": "object",
@@ -292,6 +436,45 @@
         "required_labels": {
           "type": "object",
           "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "script_arguments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "required"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "script_exit_codes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "meaning"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "meaning": {
             "type": "string",
             "minLength": 1
           }

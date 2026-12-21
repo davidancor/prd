@@ -1,0 +1,98 @@
+{
+  "_schema": "prd.verification-pack.v1",
+  "app_slug": "ticketing",
+  "app_name": "Ticketing",
+  "status": "design-seed",
+  "harness_name": "ticketing-harness",
+  "runtime_slots": {
+    "launch_command": "BIND_ON_FIRST_BOOT",
+    "readiness_signal": "BIND_ON_FIRST_BOOT",
+    "doctor_command": "BIND_ON_FIRST_BOOT",
+    "cleanup_command": "BIND_ON_FIRST_BOOT",
+    "evidence_dir": ".verify/ticketing/"
+  },
+  "test_bindings": [
+    {
+      "test_row_id": "TR-1",
+      "surface": "api",
+      "operation_id": "TKT.001"
+    },
+    {
+      "test_row_id": "TR-2",
+      "surface": "ui",
+      "ui_page": "/tickets",
+      "ui_test_id": "escalate-ticket-btn"
+    },
+    {
+      "test_row_id": "TR-3",
+      "surface": "non_boundary",
+      "disposition": "Checked by unit log-redaction scan; no external HTTP or UI boundary."
+    }
+  ],
+  "features": [
+    {
+      "id": "VP.FT.escalate-ticket",
+      "slug": "escalate-ticket",
+      "title": "Escalate a ticket",
+      "summary": "Allows a dispatcher to escalate an open ticket and confirm the escalated state from a second read.",
+      "use_case_ids": ["UC01"],
+      "sub_features": [
+        {
+          "id": "esc-api",
+          "description": "Escalates a ticket through the API and persists escalated status.",
+          "test_row_ids": ["TR-1"],
+          "verdict": "NOT_YET_VERIFIED"
+        },
+        {
+          "id": "esc-ui",
+          "description": "Triggers escalation from /tickets and displays the Escalated badge.",
+          "test_row_ids": ["TR-2"],
+          "verdict": "NOT_YET_VERIFIED"
+        }
+      ],
+      "entry_points": [
+        {
+          "label": "Escalate ticket button",
+          "page": "/tickets",
+          "ui_test_id": "escalate-ticket-btn",
+          "operation_id": "TKT.001"
+        }
+      ],
+      "preconditions": [
+        "Local stack passes doctor check against disposable database.",
+        "One open ticket exists in workspace ws-demo."
+      ],
+      "steps": [
+        {
+          "label": "Trigger escalation",
+          "action": "Open /tickets and choose Escalate ticket",
+          "handle_kind": "ui_test_id",
+          "handle": "escalate-ticket-btn",
+          "observable_result": "Confirmation control becomes visible"
+        },
+        {
+          "label": "Confirm escalation",
+          "action": "Activate confirmation control",
+          "handle_kind": "ui_test_id",
+          "handle": "confirm-escalate-btn",
+          "observable_result": "Status badge reads Escalated and GET /v1/tickets/{ticket_id} returns status escalated"
+        }
+      ],
+      "gotchas": [
+        {
+          "text": "Confirm escalation via GET /v1/tickets/{ticket_id} rather than relying on the badge alone.",
+          "cite": { "stage": "fmea", "id": "FM.02" }
+        }
+      ]
+    }
+  ],
+  "formal_verification_candidates": [
+    {
+      "id": "VP.FV.FM.01",
+      "fmea_id": "FM.01",
+      "risk_class": "concurrency",
+      "property": "Two concurrent escalation requests for the same ticket dispatch at most one pager webhook.",
+      "suggested_tool": "TLA+"
+    }
+  ]
+}

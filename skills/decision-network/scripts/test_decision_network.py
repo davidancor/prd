@@ -519,6 +519,21 @@ class Garbage(unittest.TestCase):
         self.assertEqual(sorted(unread), [])
 
 
+class RepeatedAndUnmatched(unittest.TestCase):
+    def test_a_frontier_id_listed_twice_fails_with_the_repeated_id_as_evidence(self):
+        w = world()
+        doc_of(w, "p16")["frontier_ids"].append("AV.01")
+        by = {r["rule_id"]: r for r in evaluate(w).rules}
+        self.assertEqual(status(evaluate(w))["DN.R087"], "fail")
+        self.assertIn("AV.01", by["DN.R087"]["evidence"] + by.get("DN.R087.baseline", {}).get("evidence", []))
+
+    def test_a_sensitivity_row_for_a_metric_no_architecture_holds_fails(self):
+        w = world()
+        row = doc_of(w, "trade")["sensitivity_analysis"]["per_decision_sensitivity"][0]
+        row.update(metric_id="UNKNOWN", main_effect=0)
+        self.assertEqual(status(evaluate(w))["DN.R201"], "fail")
+
+
 class Numbers(unittest.TestCase):
     def test_a_whole_number_written_with_a_point_is_an_integer(self):
         """Zod .int(), the pinned schemas and the contract hash all treat 1.0 as 1."""

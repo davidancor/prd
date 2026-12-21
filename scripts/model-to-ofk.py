@@ -20,6 +20,10 @@ from collections import defaultdict
 from pathlib import Path
 
 MAX_NODES = 40
+INCLUDE_TITLE = "Include, always part of the base use case"
+EXTERNAL_WIDTH, EXTERNAL_HEIGHT, ROW_PITCH, COLUMN_GAP = 240, 60, 120, 300
+FRAME_PAD_X, FRAME_PAD_TOP = 22, 54
+TITLE_BAND = 72
 
 
 def q(text):
@@ -85,20 +89,41 @@ def uc_label(u, n=None):
     return f"{u['id']}. {u['goal']}"
 
 
+def merged(x, direction):
+    """One arrow per direction: the interactions of that direction, joined."""
+    labels = [it["label"] for it in x["interactions"] if it.get("dir", "in") == direction]
+    return "; ".join(labels)
+
+
 def context(m):
+    """The system box in the centre of a frame, externals in a left and a right column, one arrow in and one out per external."""
     sysname = m["system"]["name"]
+    externals = m["externals"]
+    left_count = (len(externals) + 1) // 2
+    rows = max(left_count, 1)
+    span = (rows - 1) * ROW_PITCH + EXTERNAL_HEIGHT
+    core_height = max(span - 2 * FRAME_PAD_TOP, EXTERNAL_HEIGHT)
+    top = TITLE_BAND + max(0, FRAME_PAD_TOP + core_height // 2 - span // 2)
+    frame_x = EXTERNAL_WIDTH + COLUMN_GAP
+    frame_y = top + span // 2 - FRAME_PAD_TOP - core_height // 2
+    frame_width = FRAME_PAD_X * 2 + EXTERNAL_WIDTH
+    right_x = frame_x + frame_width + COLUMN_GAP
     lines = ["flowchart right", f"title: Context diagram, {sysname}", "icons: off",
-             f"core = {q(sysname.upper())} [rounded, bold, blue]"]
-    for k, x in enumerate(m["externals"]):
+             f'group "THE SYSTEM" [outline, pin: {frame_x},{frame_y}] {{',
+             f"  core = {q(sysname.upper())} [rect, outline, width: {EXTERNAL_WIDTH}, height: {core_height}, pin: {FRAME_PAD_X},{FRAME_PAD_TOP}]",
+             "}"]
+    edges = []
+    for k, x in enumerate(externals):
         nid = f"x{k:02d}"
-        shape = "person" if x.get("kind") == "person" else "rect"
-        lines.append(f"{nid} = {q(x['name'])} [{shape}]")
-        for it in x["interactions"]:
-            if it.get("dir", "in") == "in":
-                lines.append(f"{nid} --> core : {it['label']}")
-            else:
-                lines.append(f"core --> {nid} : {it['label']}")
-    return [lines]
+        column_x, row = (0, k) if k < left_count else (right_x, k - left_count)
+        offset = ROW_PITCH * (left_count - (len(externals) - left_count)) // 2 if k >= left_count else 0
+        lines.append(f"{nid} = {q(x['name'].upper())} [rect, outline, width: {EXTERNAL_WIDTH}, height: {EXTERNAL_HEIGHT}, "
+                     f"pin: {column_x},{top + row * ROW_PITCH + offset}]")
+        for direction, edge in (("in", f"{nid} -> core"), ("out", f"core -> {nid}")):
+            label = merged(x, direction)
+            if label:
+                edges.append(f"{edge} : {label}")
+    return [lines + edges]
 
 
 def actors_view(m):
@@ -169,8 +194,10 @@ def clustered(m, items, key, title, colour, arrow_from_base):
 def include_view(m):
     every = [i for i in m["includes"] if "*" in i.get("included_by", [])]
     some = [i for i in m["includes"] if "*" not in i.get("included_by", [])]
-    frames = clustered(m, some, "included_by", "Include, always part of the base use case", "green", True)
-    if every and frames:
+    frames = clustered(m, some, "included_by", INCLUDE_TITLE, "green", True)
+    if every and not frames:
+        frames = [["flowchart right", f"title: {INCLUDE_TITLE}", "icons: off"]]
+    if every:
         frames[-1][3:3] = ['group "Included everywhere in scope, arrows not drawn" [yellow] {'] + \
             [f"  {q(i['id'] + '. ' + i['name'] + (', ' + i['scope'] if i.get('scope') else ''))} [rounded, yellow]"
              for i in every] + ["}"]

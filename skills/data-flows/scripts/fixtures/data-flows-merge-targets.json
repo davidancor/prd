@@ -1,6 +1,6 @@
 [
   {
-    "artifact": "data-flows-v1-*.json",
+    "artifact": "data-flows-v1*.json",
     "pointer": "/entries",
     "ids": "^DE\\.\\d+$",
     "json_string": [
@@ -40,7 +40,7 @@
     }
   },
   {
-    "artifact": "data-flows-v1-*.json",
+    "artifact": "data-flows-v1*.json",
     "pointer": "/externals",
     "ids": "^EXT\\.\\d+$",
     "value_key": "name",

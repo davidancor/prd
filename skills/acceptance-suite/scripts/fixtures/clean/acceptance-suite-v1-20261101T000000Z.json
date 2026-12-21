@@ -18,5 +18,6 @@
     {"id": "TD-2", "cites": [{"stage": "requirements", "id": "FR-2"}], "reason": "Flow TF-2 of the test strategy proves the refusal end to end. A row would repeat the flow."},
     {"id": "TD-3", "cites": [{"stage": "requirements", "id": "NFR-2"}], "reason": "Gates TG-1 and TG-2 of the test strategy run the lint rules of the coding guidelines that hold it."},
     {"id": "TD-4", "cites": [{"stage": "interface-matrix", "id": "EXT-1"}], "reason": "The supplier sends the list from outside the system. Flow TF-2 of the test strategy reads the file it sends."}
-  ]
+  ],
+  "reviews": [{"kind": "independent", "row_ids": ["TR-1", "TR-2", "TR-3", "TR-4", "TR-5"], "tests": ["one_obligation", "observer_check", "no_promise_away", "faithful"]}]
 }

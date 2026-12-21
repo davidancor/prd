@@ -155,8 +155,13 @@
       "TR-17",
       "TR-18",
       "TR-19",
+      "ACC.RV-2",
       "ACC.TD-11",
-      "ACC.TD-12"
+      "ACC.TD-12",
+      "VP.FT.pickup-diversion",
+      "VP.TB.TR-17",
+      "VP.TB.TR-18",
+      "VP.TB.TR-19"
     ],
     "body": {
       "slice": "S2",

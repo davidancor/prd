@@ -250,6 +250,20 @@ class CleanCopyTests(Contract):
         self.assertIn("UCB.R10", self.failing(rep))
         self.assertEqual(self.rules(rep)["UCB.R10.baseline"]["evidence"], ["p02-uc02"])
 
+    def test_a_changed_record_in_records_is_judged_when_ucbds_also_exists(self):
+        doc = clean_doc()
+        doc["records"] = [{**small_ucbd(4), "uc_id": "bad"}]
+        _, rep = self.run_check(doc)
+        self.assertIn("UCB.R10", self.failing(rep))
+        self.assertEqual(self.rules(rep)["UCB.R10.baseline"]["evidence"], ["p02-uc04"])
+
+    def test_an_id_that_both_lists_use_is_reported_as_a_duplicate(self):
+        doc = clean_doc()
+        doc["records"] = [small_ucbd(2)]
+        _, rep = self.run_check(doc)
+        evidence = [e for r in rep["rules"] if r["status"] == "fail" and not r.get("not_run") for e in r["evidence"]]
+        self.assertTrue(any("p02-uc02" in e for e in evidence), evidence)
+
 
 class RuleMutationTests(Contract):
     """One break per rule. The rule id must fail, and the clean fixture must not."""
@@ -655,6 +669,70 @@ class CommandTests(Contract):
         code, so, se = run("build")
         self.assertEqual(code, 2)
         self.assertIn("apply and check", se)
+
+
+REVIEW_TESTS = ["one_obligation", "observer_check", "no_promise_away", "faithful"]
+
+
+def package():
+    """name -> document of a fresh behavior package."""
+    return {"behaviors.json": {"records": [first_ucbd(), small_ucbd(2), small_ucbd(3)]},
+            "verification.json": {"reviews": [{"kind": "independent", "row_ids": ["p02-uc01", "p02-uc02", "p02-uc03"],
+                                               "tests": list(REVIEW_TESTS)}]}}
+
+
+class PackageCheckTests(Contract):
+    def check_package(self, pkg):
+        folder = self.path("package")
+        for name, doc in pkg.items():
+            dump(os.path.join(folder, name), doc)
+        report = self.path("package-report.json")
+        code, so, se = run("check", "--package", folder, "--report", report, "--upstream", f"use-cases={self.upstream()}")
+        return code, (load(report) if os.path.exists(report) else None), so, se
+
+    @staticmethod
+    def evidence(rep, rid):
+        return next(r for r in rep["rules"] if r["rule_id"] == rid)["evidence"]
+
+    def test_a_clean_fresh_package_passes_with_exit_0(self):
+        code, rep, so, se = self.check_package(package())
+        self.assertEqual((code, rep["verdict"]), (0, "pass"), so + se)
+        self.assertEqual(SC.report_problems(rep), [])
+
+    def test_a_behavior_id_used_twice_fails_UCB_P1_with_that_id(self):
+        pkg = package()
+        pkg["behaviors.json"]["records"][2]["id"] = "p02-uc02"
+        code, rep, _, _ = self.check_package(pkg)
+        self.assertEqual(code, 1)
+        self.assertIn("p02-uc02", " ".join(self.evidence(rep, "UCB.P1")))
+
+    def test_a_use_case_of_the_upstream_with_no_behavior_fails_UCB_P2_with_that_use_case(self):
+        pkg = package()
+        del pkg["behaviors.json"]["records"][2]
+        code, rep, _, _ = self.check_package(pkg)
+        self.assertEqual(code, 1)
+        self.assertIn("UC03", " ".join(self.evidence(rep, "UCB.P2")))
+
+    def test_a_behavior_that_no_independent_read_covers_fails_UCB_P3_with_its_id(self):
+        pkg = package()
+        pkg["verification.json"]["reviews"][0]["row_ids"] = ["p02-uc01", "p02-uc02"]
+        code, rep, _, _ = self.check_package(pkg)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence(rep, "UCB.P3"), ["p02-uc03"])
+
+    def test_a_read_that_leaves_out_one_of_the_four_tests_covers_no_behavior(self):
+        pkg = package()
+        pkg["verification.json"]["reviews"][0]["tests"] = REVIEW_TESTS[:3]
+        code, rep, _, _ = self.check_package(pkg)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence(rep, "UCB.P3"), ["p02-uc01", "p02-uc02", "p02-uc03"])
+
+    def test_a_package_without_behaviors_json_exits_2(self):
+        pkg = package()
+        del pkg["behaviors.json"]
+        code, rep, _, se = self.check_package(pkg)
+        self.assertEqual((code, rep), (2, None), se)
+        self.assertIn("behaviors.json", se)
 
 
 class PinTests(unittest.TestCase):

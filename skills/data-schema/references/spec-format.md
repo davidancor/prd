@@ -12,7 +12,7 @@ The spec holds physical choices only. A class, an attribute, an association or a
 | `requested_by` | Who asked for the schema, in the user's words. |
 | `databases` | One entry per database. See below. |
 | `money_minor_suffix` | The suffix of every money column, such as `_minor`. A `Money` attribute gets it on its column name. |
-| `sql_types` | A map from domain type to SQL type, such as `{"Timestamp": "timestamptz"}`. An `Enum:` type is `text`, a `VO:` type is `jsonb`, and a list attribute adds `[]`. |
+| `sql_types` | A map from domain type to SQL type, such as `{"Timestamp": "timestamptz"}`. An `Enum:` type is `text`, a `VO:` type takes the type under the key `VO`, such as `jsonb` on Postgres or `JSON` on BigQuery, and a list attribute adds `[]`. The build refuses a value object when `VO` is missing. |
 | `standard_rules` | The rules of the file. See below. |
 | `tables` | One entry per class that a table holds. See below. |
 | `key_aliases` | Built columns that hold the key of an association under another name. |

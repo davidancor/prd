@@ -22,6 +22,7 @@ if CHANGE_SCRIPTS not in sys.path:
     sys.path.insert(0, CHANGE_SCRIPTS)
 
 import stage_contract as SC
+import bundle_importer as BI
 
 STAGE = "interface-contract"
 SPEC_SCHEMA = "prd.interface-contract-spec.v1"
@@ -58,6 +59,10 @@ STANDIN_REQUIRED_KEYS = (
     "request_fields",
     "response_fields",
 )
+
+
+def _is_http(entry):
+    return entry.get("kind", "http") == "http"
 
 
 def _now_stamp():
@@ -160,6 +165,8 @@ def _normalize_ui_pages(ui_hooks):
 
 
 def contract_counts(doc):
+    if BI.is_module_7c_contract(doc):
+        return BI.module_7c_counts(doc)
     routes = doc.get("routes") if isinstance(doc.get("routes"), list) else []
     schemas = doc.get("schemas") if isinstance(doc.get("schemas"), dict) else {}
     gs = doc.get("grants_and_standins") if isinstance(doc.get("grants_and_standins"), dict) else {}
@@ -178,6 +185,8 @@ def contract_counts(doc):
 
 
 def render_markdown(doc):
+    if BI.is_module_7c_contract(doc):
+        return BI.render_module_7c_markdown(doc)
     c = contract_counts(doc)
     stories = ", ".join(doc.get("story_ids", []))
     lines = [
@@ -197,8 +206,10 @@ def render_markdown(doc):
     for r in doc.get("routes", []):
         errs = ", ".join(str(x) for x in r.get("error_statuses", []))
         existing = "yes" if r.get("existing") else "no"
+        method = r.get("method", "") if _is_http(r) else r["kind"]
+        target = r.get("path", "") if r.get("kind") != "script" else r.get("command", "")
         lines.append(
-            f"| `{r.get('operation_id', '')}` | `{r.get('method', '')}` | `{r.get('path', '')}` | "
+            f"| `{r.get('operation_id', '')}` | `{method}` | `{target}` | "
             f"{r.get('success_status', '')} | {errs} | {existing} |"
         )
     lines.extend(["", "## Schemas", ""])
@@ -242,7 +253,7 @@ def render_markdown(doc):
         ])
         for st in gs["standin_endpoints"]:
             lines.append(
-                f"| `{st.get('name', '')}` | `{st.get('method', '')}` | "
+                f"| `{st.get('name', '')}` | `{st.get('method', st.get('kind', ''))}` | "
                 f"`{st.get('path', '')}` | `{st.get('content_type', '')}` |"
             )
         lines.append("")
@@ -329,6 +340,91 @@ def _walk_banned_assertions(node, pointer, hits):
                 break
 
 
+def _load_openapi_or_api_design(copy_path):
+    docs = SC.copy_docs(copy_path)
+    if len(docs) == 1:
+        doc = next(iter(docs.values()))
+    else:
+        for pat in ("openapi*.json", "api-design*.json"):
+            try:
+                doc = SC.one_doc(docs, pat)
+                break
+            except SC.BadInput:
+                doc = None
+        if doc is None:
+            raise SC.BadInput(f"upstream api copy at {copy_path} holds no openapi or api-design JSON")
+    if not isinstance(doc, dict):
+        raise SC.BadInput(f"upstream api copy at {copy_path} is not a JSON object")
+    return doc
+
+
+def _check_module_7c_contract(doc, args, report):
+    openapi_doc = None
+    up_copy = args.upstream.get("openapi") or args.upstream.get("api-design")
+    if up_copy is not None:
+        cand = _load_openapi_or_api_design(up_copy)
+        if isinstance(cand.get("paths"), dict):
+            openapi_doc = cand
+        elif isinstance(cand.get("operations"), list):
+            # Convert prd api-design operations list into a minimal OpenAPI paths map for bidirectional comparison.
+            paths = {}
+            for op in cand["operations"]:
+                if isinstance(op, dict) and isinstance(op.get("path"), str) and isinstance(op.get("method"), str):
+                    paths.setdefault(op["path"], {})[op["method"].lower()] = {
+                        "operationId": op.get("id"),
+                    }
+            openapi_doc = {"paths": paths}
+
+    handler_inventory = None
+    if args.upstream.get("handler-inventory"):
+        inv_docs = SC.copy_docs(args.upstream["handler-inventory"])
+        inv_doc = next(iter(inv_docs.values()))
+        if isinstance(inv_doc, dict) and isinstance(inv_doc.get("handlers"), list):
+            handler_inventory = [str(x) for x in inv_doc["handlers"]]
+        elif isinstance(inv_doc, list):
+            handler_inventory = [str(x) for x in inv_doc]
+
+    res = BI.evaluate_module_7c_contract(
+        doc,
+        openapi_doc=openapi_doc,
+        handler_inventory=handler_inventory,
+        allow_legacy_inspection=getattr(args, "allow_legacy_inspection", False),
+        walk_banned_assertions=_walk_banned_assertions,
+    )
+
+    report.rule("IC.R1", "IC.R1", "stage", res["r1"])
+    report.per_record("IC.R2", "IC.R2", res["r2"])
+    report.per_record("IC.R3", "IC.R3", res["r3"])
+    report.per_record("IC.R4", "IC.R4", res["r4"])
+    report.per_record("IC.R5", "IC.R5", res["r5"])
+    report.rule("IC.R6", "IC.R6", "stage", res["r6"])
+
+    if up_copy is None and getattr(args, "require_upstream", False):
+        if res["r7"]:
+            report.rule("IC.R7", "IC.R7", "stage", res["r7"])
+        else:
+            report.not_run("IC.R7", "IC.R7", "stage", "missing --upstream openapi or api-design")
+    else:
+        report.rule("IC.R7", "IC.R7", "stage", res["r7"])
+
+    md_path = getattr(args, "markdown", None)
+    if not md_path:
+        report.not_run("IC.R8", "IC.R8", "stage", "missing --markdown")
+    elif not os.path.isfile(md_path):
+        report.not_run("IC.R8", "IC.R8", "stage", f"markdown file {md_path} does not exist")
+    else:
+        with open(md_path) as f:
+            md_text = f.read()
+        expected = BI.module_7c_counts(doc)
+        expected_line = (
+            f"Counts: routes={expected['routes']}, schemas={expected['schemas']}, "
+            f"principals={expected['principals']}, standin_endpoints={expected['standin_endpoints']}, "
+            f"event_types={expected['event_types']}, ui_hook_pages={expected['ui_hook_pages']}"
+        )
+        r8_failures = [] if expected_line in md_text else [f"markdown counts line does not match '{expected_line}'"]
+        report.rule("IC.R8", "IC.R8", "stage", r8_failures)
+
+
 def check_contract(args, report):
     jsonschema = _require_jsonschema()
     schema = _load_schema()
@@ -336,6 +432,17 @@ def check_contract(args, report):
                   sha256=SC.sha256_bytes(CONTRACT_SCHEMA_PATH))
 
     doc = _load_contract_doc(args.docs)
+    if BI.has_ambiguous_contract_shape(doc):
+        report.rule("IC.R1", "IC.R1", "stage", ["ambiguous or unsupported interface contract schema"])
+        for rid, cls in (("IC.R2", "record"), ("IC.R3", "record"), ("IC.R4", "record"), ("IC.R5", "record")):
+            report.per_record(rid, rid, [])
+        report.rule("IC.R6", "IC.R6", "stage", [])
+        report.rule("IC.R7", "IC.R7", "stage", [])
+        report.not_run("IC.R8", "IC.R8", "stage", "skipped due to ambiguous schema")
+        return
+    if BI.is_module_7c_contract(doc):
+        _check_module_7c_contract(doc, args, report)
+        return
 
     # IC.R1: Schema validation through zod_view.
     validator = jsonschema.Draft7Validator(SC.zod_view(schema))
@@ -358,7 +465,7 @@ def check_contract(args, report):
         op_id = r.get("operation_id")
         if isinstance(op_id, str) and op_id:
             route_ids.add(op_id)
-        if r.get("existing") is True:
+        if r.get("existing") is True or not _is_http(r):
             continue
         if not isinstance(op_id, str) or not op_id:
             continue
@@ -432,20 +539,25 @@ def check_contract(args, report):
             continue
         sname = st.get("name", "")
         bad = False
-        if any(k not in st for k in STANDIN_REQUIRED_KEYS):
-            bad = True
         if not isinstance(sname, str) or not sname.strip():
             bad = True
-        if st.get("method") not in HTTP_METHODS:
-            bad = True
-        if not isinstance(st.get("path"), str) or not st["path"].startswith("/"):
-            bad = True
-        if not isinstance(st.get("content_type"), str) or not st["content_type"].strip():
-            bad = True
-        if not isinstance(st.get("request_fields"), dict):
-            bad = True
-        if not isinstance(st.get("response_fields"), dict):
-            bad = True
+        if st.get("kind") == "file":
+            for key in ("path", "schema"):
+                if not isinstance(st.get(key), str) or not st[key].strip():
+                    bad = True
+        else:
+            if any(k not in st for k in STANDIN_REQUIRED_KEYS):
+                bad = True
+            if st.get("method") not in HTTP_METHODS:
+                bad = True
+            if not isinstance(st.get("path"), str) or not st["path"].startswith("/"):
+                bad = True
+            if not isinstance(st.get("content_type"), str) or not st["content_type"].strip():
+                bad = True
+            if not isinstance(st.get("request_fields"), dict):
+                bad = True
+            if not isinstance(st.get("response_fields"), dict):
+                bad = True
         if bad:
             r4_failures.append(f"standin:{sname or i}")
     report.per_record("IC.R4", "IC.R4", r4_failures)
@@ -483,7 +595,7 @@ def check_contract(args, report):
         up_ops, up_schemas = _index_api_design(api_doc)
         r7_failures = []
         for r in routes:
-            if not isinstance(r, dict):
+            if not isinstance(r, dict) or not _is_http(r):
                 continue
             op_id = r.get("operation_id")
             if op_id not in up_ops:
@@ -582,6 +694,9 @@ def validate_apply(records, args):
             continue
         for err in validator.iter_errors(r.get("body")):
             problems.append(f"{r['id']}: {err.message}")
+        body = r.get("body")
+        if r["id"].startswith("IC.RT.") and isinstance(body, dict) and body.get("operation_id") != r["id"][len("IC.RT."):]:
+            problems.append(f"{r['id']}: body operation_id {body.get('operation_id')!r} must equal the ID after IC.RT.")
     return problems
 
 
@@ -614,7 +729,7 @@ def build_from_spec(spec_path, out_dir, stamp=None, upstream=None):
             raise SC.BadInput(f"routes/{i} must be an object with operation_id")
         op_id = r["operation_id"]
         route = dict(r)
-        if api_doc is not None:
+        if api_doc is not None and _is_http(route):
             if op_id not in up_ops:
                 raise SC.BadInput(f"route {op_id} does not exist in upstream api-design")
             up = up_ops[op_id]
@@ -659,7 +774,7 @@ def build_from_spec(spec_path, out_dir, stamp=None, upstream=None):
     return json_out, md_out
 
 
-def legacy_main(argv):
+def other_commands(argv):
     parser = argparse.ArgumentParser(prog="interface_contract.py")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -673,6 +788,11 @@ def legacy_main(argv):
     p_exp.add_argument("--copy", required=True)
     p_exp.add_argument("--out-dir", required=True)
     p_exp.add_argument("--stamp", default=None)
+
+    p_imp = sub.add_parser("import-bundle")
+    p_imp.add_argument("--bundle", required=True)
+    p_imp.add_argument("--report", required=True)
+    p_imp.add_argument("--allow-legacy-inspection", action="store_true", default=False)
 
     try:
         args = parser.parse_args(argv)
@@ -700,6 +820,20 @@ def legacy_main(argv):
             SC.write_new(md_out, render_markdown(doc))
             print(f"PASS {STAGE} export: {md_out}")
             return SC.PASS
+        if args.command == "import-bundle":
+            bundle_rep = BI.inspect_bundle(args.bundle, walk_banned_assertions=_walk_banned_assertions)
+            if args.allow_legacy_inspection and bundle_rep["format_validity"]["contract_version"] == "1":
+                if not bundle_rep["format_validity"]["errors"] and bundle_rep["cross_file_agreement"]["ok"]:
+                    bundle_rep["verdict"] = "pass"
+            os.makedirs(os.path.dirname(os.path.abspath(args.report)), exist_ok=True)
+            with open(args.report, "w") as f:
+                json.dump(bundle_rep, f, indent=2)
+                f.write("\n")
+            if bundle_rep["verdict"] == "pass":
+                print(f"PASS {STAGE} import-bundle: {args.report}")
+                return SC.PASS
+            print(f"FAIL {STAGE} import-bundle: {args.report}", file=sys.stderr)
+            return SC.FAIL
     except SC.BadInput as e:
         print(f"BAD INPUT {STAGE} {args.command}: {e}", file=sys.stderr)
         return SC.BAD_INPUT
@@ -711,13 +845,14 @@ def main(argv=None):
     return SC.main(
         STAGE,
         argv,
-        legacy_main=legacy_main,
+        other_commands=other_commands,
         check=check_contract,
         apply=validate_apply,
         draw=None,
         check_flags=(
             ("--markdown", {"default": None}),
             ("--require-upstream", {"action": "store_true", "default": False}),
+            ("--allow-legacy-inspection", {"action": "store_true", "default": False}),
         ),
         script=__file__,
     )

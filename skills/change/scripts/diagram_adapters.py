@@ -73,7 +73,7 @@ META = re.compile(r"^(title|icons|appearance)\s*:\s*(.*)$")
 GROUP = re.compile(rf"^group\s+(?:({ID})\s*=\s*)?({QUOTED})\s*(?:\[([^\]]*)\])?\s*\{{$")
 BLOCK = re.compile(rf"^({ID})\s*=\s*(?:({QUOTED})|([^\"\[{{][^{{]*?))\s*\{{$")
 NODE = re.compile(rf"^(?:({ID})\s*=\s*)?(?:({QUOTED})|([^\"\[{{][^\[]*?))\s*(?:\[([^\]]*)\])?$")
-EDGE = re.compile(rf"^({ID})\s+(?:({QUOTED})\s+)?([<>|*o}}{{.=\-]+)\s+(?:({QUOTED})\s+)?({ID})\s*(?::\s*(.*))?$")
+EDGE = re.compile(rf"^({ID})\s+(?:({QUOTED})\s+)?([<>|*o}}{{.=\-]+)\s+(?:({QUOTED})\s+)?({ID})\s*(?::\s*(?:({QUOTED})|([^\"\[][^\[]*?))?)?\s*(?:\[([^\]]*)\])?$")
 OP_PARTS = re.compile(r"--|->|\.\.|=>|<-")
 ROW = re.compile(rf"^({QUOTED})\s+({QUOTED})((?:\s+[a-z\-]+)*)$")
 SHAPES = ("rect", "rounded", "circle", "ellipse", "person", "cylinder", "diamond")
@@ -215,7 +215,8 @@ def parse_dsl(text):
             continue
         edge = EDGE.match(line)
         if edge and OP_PARTS.search(edge.group(3)):
-            a, m1, op, m2, b, label = edge.groups()
+            a, m1, op, m2, b, quoted, plain, _ports = edge.groups()
+            label = _unquote(quoted) if quoted else (plain or "")
             edges.append({"line": number, "from": a, "to": b, "op": op, "label": label, "m1": m1, "m2": m2})
             pending.append((number, line))
             continue
@@ -240,7 +241,7 @@ def parse_dsl(text):
             edge_id = f"edge:{e['from']}->{e['to']}:{pair_count[pair]}"
         else:
             edge_id = f"rel:{e['from']}->{e['to']}:{len(out) + 1}"
-        item = {"id": edge_id, "from": e["from"], "to": e["to"], "label": _unquote(e["label"]) if e["label"] and e["label"].startswith('"') else (e["label"] or ""),
+        item = {"id": edge_id, "from": e["from"], "to": e["to"], "label": e["label"],
                 "op": e["op"], "line": e["line"]}
         if e["m1"]:
             item["from_mult"] = _unquote(e["m1"])
@@ -449,12 +450,34 @@ def _absolute(graph, boxes):
 
 # The scene, as `openflowkit convert` writes it.
 
+def _assign_ports(graph, spots):
+    """Edge ports of a flowchart. Returns ({node id: [port]}, {(edge id, "source" or "target"): port id}).
+    An arrow leaves the side of a node that faces the other end. Arrows on one side are ordered by the other end's position and spaced evenly."""
+    sides = {}
+    for e in graph["edges"]:
+        (ax, ay, aw, ah), (bx, by, bw, bh) = spots[e["from"]], spots[e["to"]]
+        a, b = (ax + aw / 2, ay + ah / 2), (bx + bw / 2, by + bh / 2)
+        if abs(b[0] - a[0]) >= abs(b[1] - a[1]):
+            first, second, along = ("right", "left", 1) if b[0] >= a[0] else ("left", "right", 1)
+        else:
+            first, second, along = ("bottom", "top", 0) if b[1] >= a[1] else ("top", "bottom", 0)
+        sides.setdefault((e["from"], first), []).append((b[along], e["id"], "source"))
+        sides.setdefault((e["to"], second), []).append((a[along], e["id"], "target"))
+    ports, used = {}, {}
+    for (node_id, side), ends in sides.items():
+        for k, (_, edge_id, role) in enumerate(sorted(ends, key=lambda t: t[0]), 1):
+            ports.setdefault(node_id, []).append({"id": f"{side}-{k}", "side": side, "offset": round(k / (len(ends) + 1), 3)})
+            used[(edge_id, role)] = f"{side}-{k}"
+    return ports, used
+
+
 def _stamp():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
 def _scene_page(graph, page_id, page_name):
     boxes, (frame_w, frame_h) = layout(graph)
+    ports, used = _assign_ports(graph, _absolute(graph, boxes)) if graph["family"] == "flowchart" else ({}, {})
     root_id = "dsl-" + hashlib.sha1(json.dumps(graph, sort_keys=True).encode()).hexdigest()[:6]
     transform = lambda x, y: {"translation": {"x": x, "y": y}, "rotationRadians": 0, "scale": {"x": 1, "y": 1}}
     base = {"layerId": "default", "ports": [], "extensions": {}}
@@ -483,9 +506,11 @@ def _scene_page(graph, page_id, page_name):
             content = {"label": node["label"], "shape": "rectangle" if node["shape"] == "rect" else node["shape"]}
             fill = _fill(node["color"])
             look = {"fill": fill or "#ffffff", "stroke": fill or BOX_STROKE, "textColor": INK}
+            if "outline" in node.get("flags", []):
+                look = {"fill": "#ffffff", "stroke": "#000000", "textColor": "#000000"}
             if fill:
                 dsl["color"] = node["color"]
-        nodes.append({"id": node["id"], "kind": kind, "parentId": node["parent"] or root_id, **base, "zIndex": z,
+        nodes.append({"id": node["id"], "kind": kind, "parentId": node["parent"] or root_id, **base, "ports": ports.get(node["id"], []), "zIndex": z,
                       "transform": transform(x, y), "size": {"width": w, "height": h}, "content": content, "appearance": look,
                       "metadata": {"dsl": dsl}})
     connectors, labelled = [], 0
@@ -503,13 +528,46 @@ def _scene_page(graph, page_id, page_name):
             labelled += 1
             label_id = f"rel-label-{labelled}" if graph["family"] != "flowchart" else e["id"][len("edge:"):] + ":label"
             labels = [{"id": label_id, "text": e["label"], "pathRatio": 0.5, "offset": {"x": 0, "y": 0}, "metadata": {}}]
-        end = lambda node_id: {"nodeId": node_id, "portId": None, "anchor": None, "point": None}
-        connectors.append({"id": e["id"], "source": end(e["from"]), "target": end(e["to"]),
+        end = lambda node_id, role: {"nodeId": node_id, "portId": used.get((e["id"], role)), "anchor": None, "point": None}
+        connectors.append({"id": e["id"], "source": end(e["from"], "source"), "target": end(e["to"], "target"),
                            "route": {"kind": "orthogonal", "ownership": "automatic"}, "waypoints": [], "labels": labels,
                            "appearance": look, "semantics": semantics, "metadata": {"dsl": meta}, "extensions": {}})
     return {"id": page_id, "name": page_name, "diagramKind": graph["family"],
             "layers": [{"id": "default", "name": "Default", "visible": True, "locked": False}],
             "nodes": nodes, "connectors": connectors, "metadata": {}, "extensions": {}}
+
+
+def place_pinned_groups(scene, pages):
+    """Moves each pinned group of a scene that `openflowkit convert` wrote to its pin. The command line lays a group out by
+    itself and ignores `pin:` on it, while it honors a pin on a plain node. The page frame is resized to hold the moved
+    groups, and each arrow end takes the side that faces the other end, as the built-in converter draws it."""
+    if len(pages) != len(scene["pages"]):
+        return
+    for page, (_, graph) in zip(scene["pages"], pages):
+        pins = {n["id"]: (n["x"], n["y"]) for n in graph["nodes"] if n["shape"] == "group" and "x" in n and "y" in n}
+        if graph["family"] != "flowchart" or not pins:
+            continue
+        nodes = {n["id"]: n for n in page["nodes"]}
+        for node_id, (x, y) in pins.items():
+            nodes[node_id]["transform"]["translation"] = {"x": x, "y": y}
+        root = next(n for n in page["nodes"] if n["parentId"] is None)
+        kids = [n for n in page["nodes"] if n["parentId"] == root["id"]]
+        root["size"] = {"width": max(n["transform"]["translation"]["x"] + n["size"]["width"] for n in kids) + ROOT_PAD[2],
+                        "height": max(n["transform"]["translation"]["y"] + n["size"]["height"] for n in kids) + ROOT_PAD[2]}
+        spots = {}
+        for node in page["nodes"]:
+            x = y = 0
+            at = node
+            while at["parentId"] is not None:
+                x, y, at = x + at["transform"]["translation"]["x"], y + at["transform"]["translation"]["y"], nodes[at["parentId"]]
+            spots[node["id"]] = (x, y, node["size"]["width"], node["size"]["height"])
+        ports, used = _assign_ports(graph, spots)
+        port = {(node_id, p["id"]): p for node_id, listed in ports.items() for p in listed}
+        for connector in page["connectors"]:
+            for role in ("source", "target"):
+                end = connector[role]
+                spot = port[(end["nodeId"], used[(connector["id"], role)])]
+                end["anchor"] = {"kind": "side", "side": spot["side"], "ratio": spot["offset"]}
 
 
 def scene_from_graphs(pages, name):

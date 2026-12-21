@@ -91,13 +91,14 @@
   "acceptance-suite": [
    {"path": "design/acceptance-suite-v1-20260110T090000Z.json"}
   ],
+  "verification-pack": [
+   {"path": "design/verification-pack-v1-20260110T090000Z.json"}
+  ],
   "architecture-handoff": [
    {"path": "design/architecture-handoff-20260110.json"}
   ],
   "slice-plans": [
-   {"path": "design/slices/slice-1.md"},
-   {"path": "design/slices/slice-2.md"},
-   {"path": "design/slices/slice-3.md"}
+   {"path": "design/slice-plans-v1-20260110T090000Z.json"}
   ]
  },
  "links": [
@@ -285,6 +286,24 @@
   {"from": "interface-matrix", "to": "acceptance-suite", "class": "inferred",
    "note": "The acceptance-suite file holds no pin. Its records cite interface-matrix records by stage and ID, such as IF-01, IF-03, IF-05."},
   {"from": "api-design", "to": "acceptance-suite", "class": "inferred",
-   "note": "The acceptance-suite file holds no pin and cites no api-design record. The check of acceptance-suite reads the api-design copy."}
+   "note": "The acceptance-suite file holds no pin and cites no api-design record. The check of acceptance-suite reads the api-design copy."},
+  {"from": "use-cases", "to": "verification-pack", "class": "inferred",
+   "note": "The verification-pack file cites use-cases by ID (UC01, UC02)."},
+  {"from": "fmea", "to": "verification-pack", "class": "inferred",
+   "note": "The verification-pack file cites fmea failure modes by ID (FM.01)."},
+  {"from": "interface-contract", "to": "verification-pack", "class": "inferred",
+   "note": "The verification-pack binds TR-n rows to interface-contract operation IDs (API.001, API.002)."},
+  {"from": "test-strategy", "to": "verification-pack", "class": "inferred",
+   "note": "The verification-pack aligns its harness and proof rules with the test-strategy copy."},
+  {"from": "acceptance-suite", "to": "verification-pack", "class": "inferred",
+   "note": "The verification-pack binds every TR-1 through TR-16 row of the acceptance-suite copy."},
+  {"from": "verification-pack", "to": "architecture-handoff", "class": "inferred",
+   "note": "The handoff file holds no pin of the verification-pack copy. The edge makes the handoff stale when verification-pack changes."},
+  {"from": "verification-pack", "to": "slice-plans", "class": "inferred",
+   "note": "The slice-plans file maps every verification-pack feature slug (accept-parcel, list-sorted-parcels) into a vertical path."},
+  {"from": "acceptance-suite", "to": "slice-plans", "class": "inferred",
+   "note": "The slice-plans file assigns every TR-1 through TR-16 row to a vertical path."},
+  {"from": "interface-contract", "to": "slice-plans", "class": "inferred",
+   "note": "The slice-plans file pins each path's interface_contract_ops (API.001, API.002)."}
  ]
 }

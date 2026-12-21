@@ -16,7 +16,7 @@ The spec is the single JSON file authored for one feature bundle before any buil
 |---|---|---|
 | `_schema` | yes | `"prd.interface-contract-spec.v1"` |
 | `story_ids` | yes | Non-empty list of Story IDs covered by this bundle (for example `["S1.1"]`). |
-| `routes` | yes | List of route objects: `operation_id`, `method`, `path`, `query_params`, `success_status`, `error_statuses`, and optional `"existing": true` when reusing an already-built platform route. |
+| `routes` | yes | List of route objects: `operation_id`, `method`, `path`, `query_params`, `success_status`, `error_statuses`, and optional `"existing": true` when reusing an already-built platform route. A command line script is a route with `"kind": "script"` and `command`, `arguments` (`name`, `required`), `exit_codes` (`code`, `meaning`) and `output` in place of the HTTP fields. A file is a route with `"kind": "file"`, `path` and `schema`. |
 | `schemas` | yes | Map from `<operation_id>.request`, `<operation_id>.response.<status>`, or a named payload key to `{strict, required, nullable, properties}`. |
 | `grants_and_standins` | yes | Object holding `principals`, optional `consumed_operations`, `standin_endpoints`, and `event_types`. |
 | `ui_hooks` | yes | `null` for headless features, one `{page, test_ids, required_labels}` object, or a list of page hook objects when a feature spans multiple pages. |
@@ -34,6 +34,7 @@ The spec is the single JSON file authored for one feature bundle before any buil
 - Every operation ID listed in `principals[].operations` must appear either in `routes[].operation_id` or in `grants_and_standins.consumed_operations`.
 - Each entry in `grants_and_standins.standin_endpoints` holds:
   `{"name": "...", "method": "POST", "path": "/...", "content_type": "application/json", "request_fields": {...}, "response_fields": {...}}`.
+- A stand-in that is a file holds `{"name": "...", "kind": "file", "path": "...", "schema": "..."}`. Its path need not start with `/`.
 
 ## UI hooks and blind-test hygiene
 

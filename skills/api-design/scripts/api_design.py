@@ -144,16 +144,6 @@ def pointer(parts):
     return '/' + '/'.join(str(p).replace('~', '~0').replace('/', '~1') for p in parts) if parts else '/'
 
 
-def read_json(path, what):
-    try:
-        with open(path) as f:
-            return json.load(f)
-    except OSError as e:
-        raise SC.BadInput(f'{what} {path} cannot be read: {e.strerror}')
-    except ValueError as e:
-        raise SC.BadInput(f'{what} {path} is not JSON: {e}')
-
-
 def load_jsonschema():
     try:
         import jsonschema
@@ -422,18 +412,62 @@ def flow_fields(up, flows, classes):
     return list(out.values())
 
 
+def group_flows(up, classes_on, spec):
+    """Classify the flows and group them, one group per method, class, payload shape, hook and operator.
+    Returns the groups, the adapter calls and the exclusions."""
+    svc = dct(spec.get('service'))
+    process, people = svc.get('process'), set(strs(spec.get('people')))
+    operator_source = dct(spec.get('paths')).get('operator_source')
+    groups, adapters, exclusions = collections.OrderedDict(), [], []
+    for fid in sorted(up.flows, key=id_key):
+        e, kind = up.flows[fid], up.flow_class(fid, process, people)
+        src, sink, pay = e.get('source'), e.get('sink'), up.payload(fid)
+        hook = kind == 'request' and str(src).startswith('EXT.') and src not in people
+        if kind == 'request':
+            cs = classes_on(fid, 'writes') or classes_on(fid, 'reads')
+            if cs:
+                groups.setdefault(('POST', cs[0], pay, hook, src == operator_source), []).append(fid)
+            else:
+                exclusions.append((fid, 'request', 'It names no record it reads or writes, so no class is its resource.'))
+        elif kind == 'read':
+            cs = classes_on(fid, 'reads')
+            if cs:
+                groups.setdefault(('GET', cs[0], pay, False, sink == operator_source), []).append(fid)
+            else:
+                exclusions.append((fid, 'read', 'It names no record it reads, so no class is its resource.'))
+        elif kind == 'adapter':
+            adapters.append({'flow': fid, 'to': sink, 'payload': pay or None, 'classes': classes_on(fid, 'writes'),
+                             'reason': f"{svc.get('name')} calls an outside system. An adapter call is not an operation of this API."})
+        else:
+            exclusions.append((fid, 'outside', f'{src} to {sink} does not pass {svc.get("name")}.'))
+    return groups, adapters, exclusions
+
+
+def check_spec_types(spec):
+    """Raises BadInput for a spec that is not an object or holds a field of a type the build reads as text or as a record."""
+    if not isinstance(spec, dict):
+        raise SC.BadInput('the --spec file must be a JSON object')
+    for section, key in (('service', 'base_path'), ('paths', 'hook_prefix'), ('paths', 'tenant_prefix')):
+        value = dct(spec.get(section)).get(key, '')
+        if not isinstance(value, str):
+            raise SC.BadInput(f'--spec {section}.{key} must be a string, got {json.dumps(value)}')
+    for key in ('errors', 'auth_schemes'):
+        for i, entry in enumerate(lst(spec.get(key))):
+            if not isinstance(entry, dict):
+                raise SC.BadInput(f'--spec {key} entry {i} must be an object')
+
+
 def build_doc(spec, up, built=None, tooling=None, stamp=None):
     """The API design of the spec. Raises BuildError when the spec names something upstream does not hold."""
+    check_spec_types(spec)
     if spec.get('_schema') != SPEC_SCHEMA:
         raise BuildError('API.S1', f'the spec _schema is not {SPEC_SCHEMA}')
     stamp = stamp or stamp_now()
     svc = dct(spec.get('service'))
     process, base = svc.get('process'), svc.get('base_path', '')
-    people = set(strs(spec.get('people')))
     paths_rule = {k: v for k, v in dct(spec.get('paths')).items() if not k.startswith('_')}
     hook_prefix = paths_rule.get('hook_prefix', '')
     tenant = paths_rule.get('tenant_prefix', '').strip('/')
-    operator_source = paths_rule.get('operator_source')
     res_names = {k: v for k, v in dct(spec.get('resource_names')).items() if not k.startswith('_')}
     schemes = lst(spec.get('auth_schemes'))
     scheme_ids = {a.get('id') for a in schemes}
@@ -491,29 +525,7 @@ def build_doc(spec, up, built=None, tooling=None, stamp=None):
             raise BuildError('API.R40', f'{cid} is the resource of an operation and has no word in resource_names')
         return res_names[cid]
 
-    # Classify the flows and group them, one group per method, class, payload shape, hook and operator.
-    groups, adapters, exclusions = collections.OrderedDict(), [], []
-    for fid in sorted(up.flows, key=id_key):
-        e, kind = up.flows[fid], up.flow_class(fid, process, people)
-        src, sink, pay = e.get('source'), e.get('sink'), up.payload(fid)
-        hook = kind == 'request' and str(src).startswith('EXT.') and src not in people
-        if kind == 'request':
-            cs = classes_on(fid, 'writes') or classes_on(fid, 'reads')
-            if cs:
-                groups.setdefault(('POST', cs[0], pay, hook, src == operator_source), []).append(fid)
-            else:
-                exclusions.append((fid, 'request', 'It names no record it reads or writes, so no class is its resource.'))
-        elif kind == 'read':
-            cs = classes_on(fid, 'reads')
-            if cs:
-                groups.setdefault(('GET', cs[0], pay, False, sink == operator_source), []).append(fid)
-            else:
-                exclusions.append((fid, 'read', 'It names no record it reads, so no class is its resource.'))
-        elif kind == 'adapter':
-            adapters.append({'flow': fid, 'to': sink, 'payload': pay or None, 'classes': classes_on(fid, 'writes'),
-                             'reason': f"{svc.get('name')} calls an outside system. An adapter call is not an operation of this API."})
-        else:
-            exclusions.append((fid, 'outside', f'{src} to {sink} does not pass {svc.get("name")}.'))
+    groups, adapters, exclusions = group_flows(up, classes_on, spec)
 
     schemas = collections.OrderedDict()
 
@@ -709,12 +721,16 @@ def build_doc(spec, up, built=None, tooling=None, stamp=None):
         ('operations', ops), ('schemas', schema_list),
         ('adapter_calls', [{'id': f'AC.{n:02d}', **a} for n, a in enumerate(adapters, 1)]),
         ('exclusions', [{'id': f'EX.{n:02d}', 'flow': f, 'class': k, 'reason': why} for n, (f, k, why) in enumerate(exclusions, 1)]),
-        ('non_api_interfaces', [{'id': f'NA.{n:02d}', 'interface': x.get('interface'), 'transport': x.get('transport'), 'reason': x.get('reason')}
+        ('non_api_interfaces', [{'id': f'NA.{n:02d}', 'interface': x.get('interface'), 'transport': x.get('transport'), 'reason': x.get('reason'),
+                                 **({'contract': x['contract']} if 'contract' in x else {})}
                                 for n, x in enumerate(lst(spec.get('non_api_interfaces')), 1) if isinstance(x, dict)])])
     doc = json.loads(json.dumps(doc))
     problems = schema_problems(doc)
     if problems:
         raise BuildError('API.S1', 'the design breaks the stage schema: ' + '; '.join(problems[:5]))
+    clashes = method_and_path_are_unique(Ctx(doc, up))
+    if clashes:
+        raise BuildError('API.R10', 'two operations share one method and path: ' + '; '.join(clashes))
     for o in ops:
         statuses = [e['http_status'] for e in errors if e['id'] in o['errors']]
         if len(statuses) != len(set(statuses)):
@@ -1085,15 +1101,15 @@ def r_s1_root(x):
     return [t for owner, t in schema_items(x.doc) if owner == '/']
 
 
-def r1(x):
+def operation_cites_use_case(x):
     return [x.name(o) for o in x.ops if not x.trace(o, 'use_cases')]
 
 
-def r2(x):
+def operation_cites_flow(x):
     return [x.name(o) for o in x.ops if not x.trace(o, 'flows')]
 
 
-def r3(x):
+def internal_flow_cites_interface(x):
     out = []
     for o in x.ops:
         agent = [f for f in x.trace(o, 'flows') if f in x.up.flows
@@ -1121,7 +1137,7 @@ def no_use_cases(x):
     return NotRun('the use-cases copy names no use case') if not x.up.use_cases else None
 
 
-def r4(x):
+def service_use_case_has_operation(x):
     blocked = unclassed(x) or no_use_cases(x)
     if blocked:
         return blocked
@@ -1130,7 +1146,7 @@ def r4(x):
             if any(x.flow_class(f) in ('request', 'read') for f in by.get(n, [])) and n not in cited]
 
 
-def r5(x):
+def use_case_is_cited_by_flow(x):
     blocked = no_use_cases(x)
     if blocked:
         return blocked
@@ -1138,29 +1154,29 @@ def r5(x):
     return [uid for n, uid in sorted(x.up.use_cases.items()) if not by.get(n)]
 
 
-def r6(x):
+def flow_maps_to_operation(x):
     mapped = {f for o in x.ops for f in x.trace(o, 'flows')}
     mapped |= {dct(a).get('flow') for a in lst(x.doc.get('adapter_calls'))} | {dct(a).get('flow') for a in lst(x.doc.get('exclusions'))}
     return [f for f in x.up.flows if f not in mapped]
 
 
-def r7(x):
+def exclusion_holds_no_service_flow(x):
     blocked = unclassed(x)
     if blocked:
         return blocked
     return [x.name(e) for e in lst(x.doc.get('exclusions')) if x.flow_class(dct(e).get('flow')) in ('request', 'read')]
 
 
-def r8(x):
+def operation_id_is_camel_case(x):
     return [x.name(o) for o in x.ops if not re.fullmatch(r'[a-z][A-Za-z0-9]*', str(o.get('operation_id')))]
 
 
-def r9(x):
+def operation_id_is_unique(x):
     c = collections.Counter(str(o.get('operation_id')) for o in x.ops)
     return [i for i, n in c.items() if n > 1]
 
 
-def r10(x):
+def method_and_path_are_unique(x):
     c, first = collections.Counter(), {}
     for o in x.ops:
         k = (o.get('method'), PARAM.sub('{}', str(o.get('path'))))
@@ -1169,7 +1185,7 @@ def r10(x):
     return [f'{k[0]} {first[k]}' for k, n in c.items() if n > 1]
 
 
-def r11(x):
+def paths_match_no_common_url(x):
     out, by = [], collections.defaultdict(list)
     for o in x.ops:
         by[o.get('method')].append(str(o.get('path')))
@@ -1185,7 +1201,7 @@ def r11(x):
     return out
 
 
-def r12(x):
+def path_parameters_are_declared(x):
     out = []
     for o in x.ops:
         params = [dct(p) for p in lst(o.get('path_params'))]
@@ -1194,11 +1210,11 @@ def r12(x):
     return out
 
 
-def r13(x):
+def write_has_request_fields(x):
     return [x.name(o) for o in x.ops if o.get('method') in BODY and not lst(dct(o.get('request')).get('fields'))]
 
 
-def r14(x):
+def response_names_fields(x):
     out = []
     for o in x.ops:
         rs = [dct(r) for r in lst(o.get('responses'))]
@@ -1215,28 +1231,28 @@ def r14(x):
     return out
 
 
-def r15(x):
+def success_status_follows_method(x):
     return [x.name(o) for o in x.ops
             if not {s for s in x.statuses(o) if isinstance(s, int) and 200 <= s < 300} & SUCCESS.get(o.get('method'), set())]
 
 
-def r16(x):
+def create_answers_201(x):
     return [x.name(o) for o in x.ops if o.get('kind') == 'create' and 201 not in x.statuses(o)]
 
 
-def r17(x):
+def errors_are_listed(x):
     return [x.name(o) for o in x.ops if any(e not in x.errors for e in lst(o.get('errors')))]
 
 
-def r18(x):
+def auth_operation_returns_401(x):
     return [x.name(o) for o in x.ops if lst(o.get('auth')) and 401 not in x.error_statuses(o)]
 
 
-def r19(x):
+def auth_operation_returns_403(x):
     return [x.name(o) for o in x.ops if lst(o.get('auth')) and 403 not in x.error_statuses(o)]
 
 
-def r20(x):
+def auth_schemes_are_declared(x):
     return [x.name(o) for o in x.ops
             if (not lst(o.get('auth')) and not o.get('auth_reason')) or any(a not in x.schemes for a in lst(o.get('auth')))]
 
@@ -1247,7 +1263,7 @@ def is_collection(x, o):
     return any(dct(r).get('list') for r in lst(o.get('responses'))) or not PARAM.search(str(o.get('path')))
 
 
-def r21(x):
+def collection_read_is_paginated(x):
     out = []
     for o in x.ops:
         if not is_collection(x, o):
@@ -1259,14 +1275,14 @@ def r21(x):
     return out
 
 
-def r22(x):
+def static_depth_is_bounded(x):
     limit = x.doc.get('max_static_depth')
     if not isinstance(limit, int) or isinstance(limit, bool):
         return NotRun('the file holds no max_static_depth number')
     return [x.name(o) for o in x.ops if len([s for s in x.segments(o.get('path')) if not s.startswith('{')]) > limit]
 
 
-def r23(x):
+def openapi_validates(x):
     if x.openapi is None:
         return NotRun('no --openapi input, so the OpenAPI file is not validated')
     return oas_problems(x.openapi)
@@ -1277,7 +1293,7 @@ def compare(json_items, file_items, what, where):
     return [f'{what(k)} is in the JSON {a[k]} times and in {where} {b[k]} times' for k in sorted(set(a) | set(b), key=str) if a[k] != b[k]]
 
 
-def r24(x):
+def openapi_matches_json(x):
     if x.openapi is None:
         return NotRun('no --openapi input, so its operations are not compared')
     oas = dct(x.openapi)
@@ -1291,7 +1307,7 @@ def r24(x):
     return out
 
 
-def r25(x):
+def resource_is_a_class(x):
     out = []
     for o in x.ops:
         c = x.up.classes.get(o.get('resource'))
@@ -1300,7 +1316,7 @@ def r25(x):
     return out
 
 
-def r26(x):
+def class_is_reached_by_operation(x):
     blocked = unclassed(x)
     if blocked:
         return blocked
@@ -1314,7 +1330,7 @@ def r26(x):
     return out
 
 
-def r27(x):
+def get_hides_personal_data(x):
     out = []
     for o in x.ops:
         if o.get('method') != 'GET' or not any(x.is_agent(c) for c in lst(o.get('callers'))):
@@ -1325,18 +1341,18 @@ def r27(x):
     return out
 
 
-def r28(x):
+def outbound_flow_hides_personal_data(x):
     return [x.name(o) for o in x.ops
             if any(x.is_agent(x.up.flows.get(f, {}).get('sink')) and x.up.flows.get(f, {}).get('pii_class') in PERSONAL
                    for f in x.trace(o, 'flows'))]
 
 
-def r29(x):
+def get_writes_no_record(x):
     return [x.name(o) for o in x.ops
             if o.get('method') == 'GET' and any(strs(x.up.flows.get(f, {}).get('_notes', {}).get('writes')) for f in x.trace(o, 'flows'))]
 
 
-def r30(x):
+def built_operation_has_route(x):
     built = [o for o in x.ops if str(o.get('status', '')).startswith('built')]
     if not built:
         return []
@@ -1352,14 +1368,14 @@ def r30(x):
     return out
 
 
-def r31(x):
+def interface_is_cited(x):
     served = {i for o in x.ops for i in x.trace(o, 'n2_interfaces')}
     named = {dct(n).get('interface') for n in lst(x.doc.get('non_api_interfaces'))
              if dct(n).get('transport') and dct(n).get('reason')}
     return [i for i in list(x.up.interfaces) + list(x.up.externals) if i not in served and i not in named]
 
 
-def r32(x):
+def operation_cites_interface(x):
     out = []
     for o in x.ops:
         if x.trace(o, 'n2_interfaces'):
@@ -1370,16 +1386,16 @@ def r32(x):
     return out
 
 
-def r33(x):
+def use_case_cite_exists(x):
     known = {uc_key(u) for u in x.up.use_cases.values()}
     return [x.name(o) for o in x.ops if any(uc_key(u) not in known for u in x.trace(o, 'use_cases'))]
 
 
-def r34(x):
+def flow_cite_exists(x):
     return [x.name(o) for o in x.ops if any(f not in x.up.flows for f in x.trace(o, 'flows'))]
 
 
-def r35(x):
+def other_cites_exist(x):
     up, out = x.up, []
     fm = up.ids('fmea')
 
@@ -1422,7 +1438,7 @@ def field_ok(x, f):
     return bool(f.get('transport'))
 
 
-def r36(x):
+def field_cites_class_model(x):
     out = []
     for o in x.ops:
         req = x.request_fields(o)
@@ -1442,12 +1458,12 @@ def r36(x):
     return out
 
 
-def r37(x):
+def error_is_returned(x):
     used = {e for o in x.ops for e in strs(o.get('errors'))}
     return [e for e in x.errors if e not in used]
 
 
-def r38(x):
+def write_states_idempotency(x):
     out = []
     for o in x.ops:
         if o.get('method') not in WRITES:
@@ -1467,7 +1483,7 @@ def no_names(x):
     return None if isinstance(x.doc.get('resource_names'), dict) else NotRun('the file holds no resource_names map')
 
 
-def r39(x):
+def classes_share_no_resource_word(x):
     if no_names(x):
         return no_names(x)
     by = collections.defaultdict(list)
@@ -1476,7 +1492,7 @@ def r39(x):
     return [f"{w}: {', '.join(sorted(cs, key=id_key))}" for w, cs in by.items() if len(cs) > 1]
 
 
-def r40(x):
+def operation_uses_resource_word(x):
     if no_names(x):
         return no_names(x)
     out = []
@@ -1494,7 +1510,7 @@ def r40(x):
     return out
 
 
-def r41(x):
+def markdown_matches_json(x):
     if x.markdown is None:
         return NotRun('no --markdown input, so the markdown is not compared')
     ids = markdown_ids(x.markdown)
@@ -1504,13 +1520,13 @@ def r41(x):
     return out
 
 
-def r42(x):
+def openapi_refs_resolve(x):
     if x.openapi is None:
         return NotRun('no --openapi input, so its references are not resolved')
     return ref_problems(x.openapi)
 
 
-def r43(x):
+def transport_has_source(x):
     out = []
     for o in x.ops:
         has, src = bool(o.get('transport')), bool(lst(o.get('transport_sources')))
@@ -1519,7 +1535,7 @@ def r43(x):
     return out
 
 
-def r44(x):
+def tooling_cite_resolves(x):
     tooled = [(owner, c) for owner, c in x.cites() if c.get('input') == 'tooling']
     if not tooled:
         return []
@@ -1532,7 +1548,7 @@ def r44(x):
     return out
 
 
-def r45(x):
+def error_and_auth_cite_source(x):
     out = []
     for e in lst(x.doc.get('errors')):
         if isinstance(e, dict) and not strs(e.get('failure_modes')) and not lst(e.get('sources')) and 'cite' not in strs(e.get('estimate')):
@@ -1544,7 +1560,51 @@ def r45(x):
 
 
 CHECKS = collections.OrderedDict([('API.S1', r_s1), ('API.S1.root', r_s1_root)] + [
-    (f'API.R{n}', globals()[f'r{n}']) for n in range(1, 46)])
+    ('API.R1', operation_cites_use_case),
+    ('API.R2', operation_cites_flow),
+    ('API.R3', internal_flow_cites_interface),
+    ('API.R4', service_use_case_has_operation),
+    ('API.R5', use_case_is_cited_by_flow),
+    ('API.R6', flow_maps_to_operation),
+    ('API.R7', exclusion_holds_no_service_flow),
+    ('API.R8', operation_id_is_camel_case),
+    ('API.R9', operation_id_is_unique),
+    ('API.R10', method_and_path_are_unique),
+    ('API.R11', paths_match_no_common_url),
+    ('API.R12', path_parameters_are_declared),
+    ('API.R13', write_has_request_fields),
+    ('API.R14', response_names_fields),
+    ('API.R15', success_status_follows_method),
+    ('API.R16', create_answers_201),
+    ('API.R17', errors_are_listed),
+    ('API.R18', auth_operation_returns_401),
+    ('API.R19', auth_operation_returns_403),
+    ('API.R20', auth_schemes_are_declared),
+    ('API.R21', collection_read_is_paginated),
+    ('API.R22', static_depth_is_bounded),
+    ('API.R23', openapi_validates),
+    ('API.R24', openapi_matches_json),
+    ('API.R25', resource_is_a_class),
+    ('API.R26', class_is_reached_by_operation),
+    ('API.R27', get_hides_personal_data),
+    ('API.R28', outbound_flow_hides_personal_data),
+    ('API.R29', get_writes_no_record),
+    ('API.R30', built_operation_has_route),
+    ('API.R31', interface_is_cited),
+    ('API.R32', operation_cites_interface),
+    ('API.R33', use_case_cite_exists),
+    ('API.R34', flow_cite_exists),
+    ('API.R35', other_cites_exist),
+    ('API.R36', field_cites_class_model),
+    ('API.R37', error_is_returned),
+    ('API.R38', write_states_idempotency),
+    ('API.R39', classes_share_no_resource_word),
+    ('API.R40', operation_uses_resource_word),
+    ('API.R41', markdown_matches_json),
+    ('API.R42', openapi_refs_resolve),
+    ('API.R43', transport_has_source),
+    ('API.R44', tooling_cite_resolves),
+    ('API.R45', error_and_auth_cite_source)])
 
 
 def evaluate(doc, up, openapi=None, markdown=None, built=None, tooling=None, rules=None):
@@ -1585,15 +1645,15 @@ def contract_check(args, report):
     if not isinstance(doc, dict):
         raise SC.BadInput('the API design file must be a JSON object')
     up = Upstream.from_copies(args.upstream)
-    oas = read_json(args.openapi, '--openapi') if args.openapi else None
+    oas = SC.read_json(args.openapi, '--openapi') if args.openapi else None
     md = None
     if args.markdown:
         try:
             md = Path(args.markdown).read_text()
         except OSError as e:
             raise SC.BadInput(f'--markdown {args.markdown} cannot be read: {e.strerror}')
-    built = read_json(args.built_handlers, '--built-handlers') if args.built_handlers else None
-    tooling = read_json(args.tooling, '--tooling') if args.tooling else None
+    built = SC.read_json(args.built_handlers, '--built-handlers') if args.built_handlers else None
+    tooling = SC.read_json(args.tooling, '--tooling') if args.tooling else None
     report.source(SCHEMA_PATH, '', SC.sha256_bytes(SCHEMA))
     report.source(OAS_PATH, OAS_URL, OAS_SHA256)
     results = evaluate(doc, up, oas, md, built, tooling)
@@ -1634,8 +1694,8 @@ def contract_apply(records, args):
         if kind == 'operation':
             one = {'operations': [body], 'schemas': [], 'errors': [], 'auth_schemes': []}
             x = Ctx(one, None)
-            for rule, fn in (('API.R8', r8), ('API.R12', r12), ('API.R13', r13), ('API.R15', r15), ('API.R16', r16),
-                             ('API.R38', r38), ('API.R43', r43)):
+            for rule, fn in (('API.R8', operation_id_is_camel_case), ('API.R12', path_parameters_are_declared), ('API.R13', write_has_request_fields), ('API.R15', success_status_follows_method), ('API.R16', create_answers_201),
+                             ('API.R38', write_states_idempotency), ('API.R43', transport_has_source)):
                 try:
                     if fn(x):
                         problems.append(f'{rid}: {rule} fails')
@@ -1676,10 +1736,10 @@ def build(argv):
     try:
         load_jsonschema()
         stamp = stamp_of(a.stamp)
-        spec = read_json(a.spec, '--spec')
-        up = Upstream.from_copies(SC._upstream(a.upstream))
-        built = read_json(a.built_handlers, '--built-handlers') if a.built_handlers else None
-        tooling = read_json(a.tooling, '--tooling') if a.tooling else None
+        spec = SC.read_json(a.spec, '--spec')
+        up = Upstream.from_copies(SC.upstream_paths(a.upstream))
+        built = SC.read_json(a.built_handlers, '--built-handlers') if a.built_handlers else None
+        tooling = SC.read_json(a.tooling, '--tooling') if a.tooling else None
         if tooling is not None:
             tooling_ids(tooling)
         out = os.path.join(a.out_dir, f'api-design-v1-{stamp}.json')
@@ -1725,7 +1785,7 @@ def cmd_export(argv):
     return SC.PASS
 
 
-def legacy_main(argv):
+def other_commands(argv):
     if argv and argv[0] == 'build':
         return build(argv[1:])
     if argv and argv[0] == 'export':
@@ -1738,7 +1798,7 @@ CHECK_FLAGS = (('--openapi', {}), ('--markdown', {}), ('--built-handlers', {}), 
 
 
 def main(argv):
-    return SC.main(STAGE, argv, legacy_main, apply=contract_apply, check=contract_check, draw=None,
+    return SC.main(STAGE, argv, other_commands, apply=contract_apply, check=contract_check, draw=None,
                    check_flags=CHECK_FLAGS, script=str(Path(__file__).resolve()))
 
 

@@ -45,7 +45,9 @@ import fnmatch
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import links as L  # noqa: E402
@@ -127,7 +129,7 @@ def apply_record(doc, name, t, r, errors):
     rid = str(r["id"])
     try:
         return _apply_record(doc, name, t, r, errors)
-    except (KeyError, IndexError, TypeError) as e:
+    except (KeyError, IndexError, TypeError, ValueError):
         # A pointer of the target that the file does not hold. The copy of doc may be half changed, so it is an error.
         pointers = [t["pointer"]] + [p for k in ("split", "append", "remove") for p in t.get(k, {}).values()]
         missing = next((p for p in pointers if not _has(doc, p)), t["pointer"])
@@ -285,20 +287,33 @@ def merge(manifest, stage, cr=None, stages_path=L.STAGES_PATH):
     # The records of the open change are its change records, also when its own regenerated file absorbed them.
     open_docs = [(a["path"], json.load(open(a["path"]))) for a in arts if a["path"] in open_paths]
 
-    docs, sources = {}, []
+    docs, sources, origin = {}, [], {}
     for a in bases:
         if is_data(a):
-            docs[os.path.basename(a["path"])] = json.load(open(a["path"]))
+            name = os.path.basename(a["path"])
+            if name in origin:
+                raise SystemExit(f"{stage}: two artifacts share the file name {name}: {origin[name]} and {a['path']}. "
+                                 "A merged copy holds one file per name.")
+            origin[name] = a["path"]
+            docs[name] = json.load(open(a["path"]))
             sources.append({"path": a["path"], "sha256": L.sha256_file(a["path"])})
     for p, _ in delta_docs:
         sources.append({"path": p, "sha256": L.sha256_file(p)})
 
     applied, not_merged, errors, folded_errors, unread = [], [], [], [], []
+    for pattern in sorted({t["artifact"] for t in targets if "artifact" in t}):
+        names = [n for n in docs if fnmatch.fnmatch(n, pattern)]
+        if len(names) > 1:
+            errors.append(f"the copy holds {len(names)} files for {pattern}: " + ", ".join(names))
     for p, d in delta_docs:
         # A record of a folded change that no longer applies is history. It is reported and never stops a merge.
         sink = errors if p in open_paths else folded_errors
         for r in d.get("records", []):
             rid, act = str(r["id"]), r.get("action", "add")
+            bad = L.action_problem(r)
+            if bad:
+                sink.append(bad)
+                continue
             hits = targets_for(targets, docs, rid)
             if not hits and r.get("kind") == "stage_effect" and targets:
                 hits = [(EFFECTS_TARGET, EFFECTS)]
@@ -307,6 +322,8 @@ def merge(manifest, stage, cr=None, stages_path=L.STAGES_PATH):
                 if p in open_paths and r.get("body"):
                     unread.append(rid)
                 continue
+            before = {n: copy.deepcopy(docs[n]) for n in {n for _, n in hits} if n in docs}
+            rejected, done_hits = [], []
             for t, name in hits:
                 if name == EFFECTS:
                     docs.setdefault(EFFECTS, {"_schema": "prd.stage-effects.v1", "stage": stage, "records": []})
@@ -314,10 +331,19 @@ def merge(manifest, stage, cr=None, stages_path=L.STAGES_PATH):
                                                      "body": r.get("body", {}), "cr": d.get("cr")})
                     done = act
                 else:
-                    done = apply_record(docs[name], name, t, r, sink)
+                    done = apply_record(docs[name], name, t, r, rejected)
                 if done:
-                    applied.append({"id": rid, "action": done, "artifact": name, "pointer": t.get("pointer", "/records"),
-                                    "delta": os.path.basename(p)})
+                    done_hits.append({"id": rid, "action": done, "artifact": name, "pointer": t.get("pointer", "/records"),
+                                      "delta": os.path.basename(p)})
+            if rejected:
+                for n in {n for _, n in hits}:
+                    if n in before:
+                        docs[n] = before[n]
+                    else:
+                        docs.pop(n, None)
+                sink.extend(rejected)
+            else:
+                applied.extend(done_hits)
     changed = []
     for _, d in open_docs:
         for r in d.get("records", []):
@@ -349,10 +375,17 @@ def write_copy(manifest, stage, cr, folder, stages_path=L.STAGES_PATH):
         raise SystemExit(f"merge of {stage} failed: " + "; ".join(prov["errors"]))
     if os.path.exists(folder):
         raise SystemExit(f"refusing to overwrite {folder}")
-    os.makedirs(folder)
-    for name, d in docs.items():
-        L.write_new(os.path.join(folder, name), json.dumps(d, indent=1) + "\n")
-    L.write_new(os.path.join(folder, PROVENANCE), json.dumps(prov, indent=1) + "\n")
+    parent = os.path.dirname(os.path.abspath(folder))
+    os.makedirs(parent, exist_ok=True)
+    staged = tempfile.mkdtemp(dir=parent, prefix=os.path.basename(folder) + ".", suffix=".tmp")
+    try:
+        for name, d in docs.items():
+            L.write_new(os.path.join(staged, name), json.dumps(d, indent=1) + "\n")
+        L.write_new(os.path.join(staged, PROVENANCE), json.dumps(prov, indent=1) + "\n")
+        os.rename(staged, folder)
+    except BaseException:
+        shutil.rmtree(staged, ignore_errors=True)
+        raise
     return folder
 
 

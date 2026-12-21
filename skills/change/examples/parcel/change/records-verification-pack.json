@@ -1,0 +1,70 @@
+[
+  {
+    "id": "VP.TB.TR-17",
+    "action": "add",
+    "up": ["TR-17", "EFF.interface-contract.CR-1"],
+    "body": {
+      "test_row_id": "TR-17",
+      "surface": "non_boundary",
+      "disposition": "Pickup-point diversion triggered from courier handheld outside HTTP API."
+    }
+  },
+  {
+    "id": "VP.TB.TR-18",
+    "action": "add",
+    "up": ["TR-18", "EFF.interface-contract.CR-1"],
+    "body": {
+      "test_row_id": "TR-18",
+      "surface": "non_boundary",
+      "disposition": "Pickup-point hold SLA verified against pickup-point stand-in queue."
+    }
+  },
+  {
+    "id": "VP.TB.TR-19",
+    "action": "add",
+    "up": ["TR-19", "EFF.interface-contract.CR-1"],
+    "body": {
+      "test_row_id": "TR-19",
+      "surface": "non_boundary",
+      "disposition": "Collection record storage verified against pickup-point stand-in feed."
+    }
+  },
+  {
+    "id": "VP.FT.pickup-diversion",
+    "action": "add",
+    "up": ["UC04", "FM.17", "TF-4", "TR-17", "TR-18", "TR-19", "EFF.interface-contract.CR-1"],
+    "body": {
+      "id": "VP.FT.pickup-diversion",
+      "slug": "pickup-diversion",
+      "title": "Divert a parcel to a pickup point",
+      "summary": "Diverts a parcel after one failed delivery attempt to the recipient's chosen pickup point and stores the collection record.",
+      "use_case_ids": ["UC04"],
+      "sub_features": [
+        {
+          "id": "divert-hold",
+          "description": "Sends hold request and records pickup-point collection.",
+          "test_row_ids": ["TR-17", "TR-18", "TR-19"],
+          "verdict": "NOT_YET_VERIFIED"
+        }
+      ],
+      "entry_points": [
+        { "label": "Courier handheld diversion flow" }
+      ],
+      "preconditions": [
+        "One parcel has one recorded failed delivery attempt and a recipient-selected pickup point."
+      ],
+      "steps": [
+        {
+          "label": "Divert parcel",
+          "action": "Trigger diversion on courier handheld",
+          "handle_kind": "none",
+          "handle": null,
+          "observable_result": "Hold request emitted with pickup-point holding rule collect-by date and collection record stored"
+        }
+      ],
+      "gotchas": [
+        { "text": "Show street and number beside pickup-point name on handheld.", "cite": { "stage": "fmea", "id": "FM.17" } }
+      ]
+    }
+  }
+]

@@ -221,6 +221,48 @@ def association(aid, frm, to, from_mult='*', to_mult='1', roles=('ref',)):
             'flows': [], 'built_columns': [], 'use_cases': [], 'source': None, 'distinct_reason': None}
 
 
+def bigquery_inputs(value_object_type=None):
+    docs = upstream_docs()
+    work_done = next(a for c in class_model(docs)['classes'] for a in c['attributes'] if a['name'] == 'work_done')
+    work_done['domain_type'] = 'VO:VO.01'
+    s = spec()
+    s['standard_rules'].append({'id': 'SR.12', 'name': 'value object', 'role': 'value_object', 'rule': 'A value object is one structured column.'})
+    if value_object_type:
+        s['sql_types']['VO'] = value_object_type
+    up = DS.Upstream(docs)
+    inv = DS.Inventory(read(SHOP / 'built-inventory-shop.json'))
+    tooling = DS.Tooling({'rows': [{'id': 'TL-1', 'category': 'database', 'product': 'bigquery', 'version': '1'}]})
+    return s, up, inv, tooling
+
+
+class IndexAndTypeDefects(unittest.TestCase):
+    def test_a_requested_unique_index_is_kept_beside_a_nonunique_index_on_the_same_column(self):
+        s = spec()
+        s['tables'][3]['unique'] = [{'columns': ['state'], 'serves': 'NFR-001', 'why': 'One row per state is wanted.'}]
+        indexes = table(built(s), 'invoices')['indexes']
+        self.assertEqual([(i['columns'], i['unique']) for i in indexes if i['columns'] == ['state']], [(['state'], False), (['state'], True)])
+
+    def test_a_value_object_column_takes_the_type_the_spec_names_for_the_engine(self):
+        s, up, inv, tooling = bigquery_inputs('JSON')
+        m = DS.derive(s, up, inv, tooling, stamp='20261117T000000Z')
+        self.assertEqual(column(m, 'repairs', 'work_done')['sql_type'], 'JSON')
+
+    def test_the_build_refuses_a_value_object_when_the_spec_names_no_type_for_it(self):
+        s, up, inv, tooling = bigquery_inputs()
+        with self.assertRaises(DS.BuildError) as e:
+            DS.derive(s, up, inv, tooling, stamp='20261117T000000Z')
+        self.assertEqual(e.exception.rule, 'DS.R12')
+        self.assertIn('VO.01', str(e.exception))
+
+    def test_r12_fails_on_an_engine_that_has_no_type_list(self):
+        m = built()
+        for d in m['databases']:
+            d['engine'] = 'bigquery'
+        out = results(m)['DS.R12']
+        self.assertNotIsInstance(out, DS.NotRun)
+        self.assertTrue(out and all('bigquery' in text for _, text in out))
+
+
 class SpecFields(unittest.TestCase):
     """Each spec field of spec-format.md, on the shop."""
 

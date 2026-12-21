@@ -1,0 +1,34 @@
+{
+  "_schema": "prd.acceptance-suite.v1",
+  "project": "ticketing",
+  "test_rows": [
+    {
+      "id": "TR-1",
+      "cites": [{ "stage": "requirements", "id": "FR-01" }],
+      "level": "TL-2",
+      "pass_condition": {
+        "text": "POST /v1/tickets/escalate returns 200 and marks the ticket escalated.",
+        "values": { "status": { "stage": "api-design", "id": "TKT.001", "value": 200 } }
+      }
+    },
+    {
+      "id": "TR-2",
+      "cites": [{ "stage": "requirements", "id": "FR-02" }],
+      "level": "TL-3",
+      "pass_condition": {
+        "text": "Choosing Escalate ticket and confirming updates the badge on /tickets to Escalated.",
+        "values": {}
+      }
+    },
+    {
+      "id": "TR-3",
+      "cites": [{ "stage": "requirements", "id": "NFR-01" }],
+      "level": "TL-1",
+      "pass_condition": {
+        "text": "Audit log records zero plaintext secrets across 100 escalation events.",
+        "values": { "events": { "stage": "requirements", "id": "NFR-01", "value": 100 } }
+      }
+    }
+  ],
+  "dispositions": []
+}

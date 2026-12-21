@@ -764,6 +764,30 @@ class CheckTests(Checker):
         _, doc, _, _ = self.check(fx, changed=["EFF.requirements.CR-1"])
         self.assertEqual(doc["verdict"], "pass")
 
+    def failing_evidence(self, doc):
+        return [e for r in doc["rules"] if r["status"] == "fail" for e in r["evidence"]]
+
+    def test_check_reports_a_null_functional_requirement_by_index(self):
+        fx = Fx()
+        fx.req["functional_requirements"].append(None)
+        code, doc, _, _ = self.check(fx)
+        self.assertEqual((code, doc["verdict"]), (1, "fail"))
+        self.assertTrue(any("functional_requirements/2" in e for e in self.failing_evidence(doc)))
+
+    def test_check_reports_a_null_nonfunctional_requirement_by_index(self):
+        fx = Fx()
+        fx.req["nonfunctional_requirements"].append(None)
+        code, doc, _, _ = self.check(fx)
+        self.assertEqual((code, doc["verdict"]), (1, "fail"))
+        self.assertTrue(any("nonfunctional_requirements/3" in e for e in self.failing_evidence(doc)))
+
+    def test_check_reports_a_null_parameter_by_index(self):
+        fx = Fx()
+        fx.con["parameters"].append(None)
+        code, doc, _, _ = self.check(fx)
+        self.assertEqual((code, doc["verdict"]), (1, "fail"))
+        self.assertTrue(any("parameters/3" in e for e in self.failing_evidence(doc)))
+
 
 class ApplyTests(Tmp):
     @classmethod
@@ -1254,6 +1278,116 @@ class ProposedTargets(FoldPath):
 
     def test_the_live_stage_list_holds_the_proposed_targets(self):
         self.assertEqual(load(STAGES_FILE)["merge_targets"]["requirements"], self.targets)
+
+
+REVIEW_TESTS = ["one_obligation", "observer_check", "no_promise_away", "faithful"]
+FMEA_NAME = "fmea-spec-20261115T000000Z.json"
+
+
+def package():
+    """name -> document of a fresh requirements package in the shape of references/extraction.md."""
+    def row(i, statement, check):
+        return {"id": f"FR-{i}", "statement": statement, "acceptance_check": check, "abstract_function_name": "record_goal",
+                "sources": [{"artifact": "behaviors.json", "pointer": f"/records/0/steps/{i}/action"}]}
+    return {
+        "requirements.json": {"requirements": [
+            row(1, "The system shall record each goal with its metric.",
+                "Given a goal with a metric, When the owner saves it, Then the goal is stored with that metric."),
+            row(2, "The system shall answer each goal request within RESPONSE_BUDGET_MS.",
+                "Given a stored goal, When a request arrives, Then the answer returns within 500 ms.")]},
+        "coverage.json": {
+            "system_steps": [{"step": "p02-uc01/S02", "requirement_ids": ["FR-1"], "disposition": "requirement"},
+                             {"step": "p02-uc01/S03", "requirement_ids": ["FR-2"], "disposition": "requirement"}],
+            "fmea_ledger": [{"fm": "FM.01", "requirement_ids": ["FR-2"], "disposition": "traced"},
+                            {"fm": "FM.02", "requirement_ids": [], "disposition": "retired"}]},
+        "verification.json": {"reviews": [{"kind": "independent", "row_ids": ["FR-1", "FR-2"], "tests": list(REVIEW_TESTS)}]}}
+
+
+class PackageCheckTests(Tmp):
+    def check(self, pkg):
+        folder = self.path("package")
+        os.makedirs(folder, exist_ok=True)
+        for name, doc in pkg.items():
+            with open(os.path.join(folder, name), "w") as f:
+                json.dump(doc, f)
+        ups = {"use-case-behavior": upstream()["use-case-behavior"],
+               "fmea": {FMEA_NAME: {"rows": [{"id": "FM.01", "status": "active"}, {"id": "FM.02", "status": "retired"}]}}}
+        flags = []
+        for stage, docs in ups.items():
+            up_folder = self.path(f"up-{stage}")
+            os.makedirs(up_folder, exist_ok=True)
+            for name, doc in docs.items():
+                with open(os.path.join(up_folder, name), "w") as f:
+                    json.dump(doc, f)
+            flags += ["--upstream", f"{stage}={up_folder}"]
+        report = self.path("report.json")
+        code, so, se = run("check", "--package", folder, "--report", report, *flags)
+        return code, (load(report) if os.path.exists(report) else None), so, se
+
+    @staticmethod
+    def evidence(doc, rid):
+        return next(r for r in doc["rules"] if r["rule_id"] == rid)["evidence"]
+
+    def test_a_clean_fresh_package_passes_with_exit_0(self):
+        code, doc, so, se = self.check(package())
+        self.assertEqual((code, doc["verdict"]), (0, "pass"), so + se)
+        self.assertEqual(SC.report_problems(doc), [])
+
+    def test_a_requirement_id_used_twice_fails_REQ_P1_with_that_id(self):
+        pkg = package()
+        pkg["requirements.json"]["requirements"][1]["id"] = "FR-1"
+        code, doc, _, _ = self.check(pkg)
+        self.assertEqual(code, 1)
+        self.assertIn("FR-1", " ".join(self.evidence(doc, "REQ.P1")))
+
+    def test_a_system_step_that_no_requirement_traces_fails_REQ_P2_with_that_step(self):
+        pkg = package()
+        del pkg["coverage.json"]["system_steps"][1]
+        code, doc, _, _ = self.check(pkg)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence(doc, "REQ.P2"), ["p02-uc01/S03"])
+
+    def test_a_coverage_entry_that_names_a_requirement_that_does_not_exist_fails_REQ_P2(self):
+        pkg = package()
+        pkg["coverage.json"]["system_steps"][1]["requirement_ids"] = ["FR-9"]
+        code, doc, _, _ = self.check(pkg)
+        self.assertEqual(code, 1)
+        self.assertIn("p02-uc01/S03", " ".join(self.evidence(doc, "REQ.P2")))
+
+    def test_an_fmea_row_that_the_ledger_leaves_out_fails_REQ_P3_with_that_row(self):
+        pkg = package()
+        del pkg["coverage.json"]["fmea_ledger"][1]
+        code, doc, _, _ = self.check(pkg)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence(doc, "REQ.P3"), ["FM.02"])
+
+    def test_a_requirement_with_no_acceptance_check_fails_REQ_P4_with_its_id(self):
+        pkg = package()
+        pkg["requirements.json"]["requirements"][1]["acceptance_check"] = " "
+        code, doc, _, _ = self.check(pkg)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence(doc, "REQ.P4"), ["FR-2"])
+
+    def test_a_requirement_that_no_independent_read_covers_fails_REQ_P5_with_its_id(self):
+        pkg = package()
+        pkg["verification.json"]["reviews"][0]["row_ids"] = ["FR-1"]
+        code, doc, _, _ = self.check(pkg)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence(doc, "REQ.P5"), ["FR-2"])
+
+    def test_a_read_that_leaves_out_one_of_the_four_tests_covers_no_row(self):
+        pkg = package()
+        pkg["verification.json"]["reviews"][0]["tests"] = REVIEW_TESTS[:3]
+        code, doc, _, _ = self.check(pkg)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence(doc, "REQ.P5"), ["FR-1", "FR-2"])
+
+    def test_a_package_without_requirements_json_exits_2(self):
+        pkg = package()
+        del pkg["requirements.json"]
+        code, doc, _, se = self.check(pkg)
+        self.assertEqual((code, doc), (2, None), se)
+        self.assertIn("requirements.json", se)
 
 
 class OlderCommandTests(Tmp):

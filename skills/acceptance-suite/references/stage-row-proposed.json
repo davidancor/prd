@@ -26,6 +26,7 @@
   "merge_targets": [
     {"artifact": "acceptance-suite-v1-[0-9]*.json", "pointer": "/test_rows", "ids": "^TR-\\d+$"},
     {"artifact": "acceptance-suite-v1-[0-9]*.json", "pointer": "/dispositions", "ids": "^ACC\\.TD-\\d+$", "strip_prefix": "ACC."},
+    {"artifact": "acceptance-suite-v1-[0-9]*.json", "pointer": "/reviews", "ids": "^ACC\\.RV-\\d+$", "strip_prefix": "ACC."},
     {"ids": "^EFF\\.acceptance-suite\\.", "effects": true}
   ],
   "split_note": "Split of 2026-11-17. The test rows TR-n and the dispositions of requirements, NFRs and interfaces moved here from test-strategy with their IDs. Their dispositions keep the element ID TD-n, which test-strategy also uses for the dispositions of levels. The change record of a disposition here is ACC.TD-n, because check.py T6 allows a record ID once in a change. A test row keeps TR-n."

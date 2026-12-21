@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Decision network
@@ -88,3 +88,5 @@ Run them with `python3`, without `-I`. The calling form and the exit codes are i
 The check covers the network only. Every decision needs at least one dependency edge, rule `DN.A1`. Every decision needs one triage row, rule `TRI.A1`.
 `references/checks.md` says where each rule reads. `references/sources.md` pins the c1v files the check reads.
 `draw` writes one page with one node per decision and one connector per dependency edge.
+
+A first run writes the network file `decision-network-<stamp>.json` with `decisions`, `constraints`, `dependency_edges` and `decision_audit`, and the triage file `decision-triage-<stamp>.json`. The check also reads the documents tagged `decision_dsm.v1`, `architecture_vectors.v1`, `frontier_mining.v1`, `module-4.tradespace-pareto-sensitivity.v1` and `module-4.optimization-patterns.v1`, and six phase documents under `/phases` of the network file. A rule of a document the copy lacks does not run and counts as a failure. Record a section with no source yet in `out-of-scope.json` with `section`, `reason`, `owner` and its rule IDs, as `../change/references/stage-contract.md` says under "Sections out of scope". The check then reports those rules as `out_of_scope`.

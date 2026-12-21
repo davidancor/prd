@@ -4,7 +4,8 @@
 
 Extract every System step from the main flow and alternative flows.
 A row expresses one specific `The system shall ` obligation and its observable acceptance check.
-Human and provider steps remain external dependencies. Do not turn them into guarantees by our system.
+Provider steps remain external dependencies. Do not turn them into guarantees by our system.
+A human step is an external dependency only when the owner decides it. A step that a clearer screen, a fresh input check or a resumable task can remove becomes a functional or interface requirement with an acceptance check.
 For external calls, acceptance checks observe the system boundary and treat provider responses as inputs.
 Guaranteed external delivery requires supporting contract evidence.
 
@@ -70,6 +71,29 @@ Do not clear a blocker because another decision on the same source row was accep
 
 Check exact source pointers and hashes, unique IDs, resolving decision links and complete source coverage.
 Check that every active requirement has an observable acceptance condition.
+`scripts/requirements.py check --package <folder>` runs the data checks of a fresh package, in this row shape:
+
+| Rule | Fails when |
+|---|---|
+| `REQ.P1` | an ID is used twice or a row has none |
+| `REQ.P2` | a System step of the behavior copy has no `coverage.json` entry in `system_steps`, or its entry names a requirement that does not exist |
+| `REQ.P3` | a row of the FMEA copy, active or retired, has no entry in `fmea_ledger`, or its entry names a requirement that does not exist |
+| `REQ.P4` | a row has a blank `acceptance_check` |
+| `REQ.P5` | a row is in no independent review that names all four tests |
+
+`system_steps` entries are `{step, requirement_ids, disposition}` with `step` written `<record id>/<step id>`. `fmea_ledger` entries are `{fm, requirement_ids, disposition}`. An entry with no requirement ID needs a disposition other than `requirement` or `traced`, such as `retired`.
+Pass the behavior copy as `--upstream use-case-behavior=<copy>` and the FMEA copy as `--upstream fmea=<copy>`. A rule whose copy is missing is `not_run`.
+
+## Independent review
+
+After the data checks pass, hand the package to a reader that did not write the rows. The author of a row cannot do this pass. Ask the reader for each row:
+
+1. `one_obligation`: the statement holds one obligation, not two verbs joined by "and".
+2. `observer_check`: the acceptance check names an input, an action and an outcome that an observer can run or read.
+3. `no_promise_away`: the row promises nothing that removes a remainder the source leaves open, such as a guarantee of external delivery.
+4. `faithful`: the row says what its source step or FMEA row says, no more and no less.
+
+Check each finding against the source yourself. Apply the ones that hold. Record the pass in `verification.json` as `reviews: [{kind: "independent", row_ids, tests}]`. `row_ids` lists every row the reader read, changed or not, and `tests` names the four tests above. A row that no such review covers stays a gap, and `REQ.P5` fails on it.
 Review atomicity and semantic equivalence manually. A conjunction count cannot decide either.
 Run negative cases for stale inputs, missing references, reused IDs and unsupported external guarantees.
 Compare a revision with the prior ID registry before publishing it.

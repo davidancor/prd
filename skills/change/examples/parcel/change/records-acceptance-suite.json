@@ -77,6 +77,29 @@
   }
  },
  {
+  "id": "ACC.RV-2",
+  "action": "add",
+  "kind": "review",
+  "up": [
+   "CR-1",
+   "FR-0008"
+  ],
+  "body": {
+   "kind": "independent",
+   "row_ids": [
+    "TR-17",
+    "TR-18",
+    "TR-19"
+   ],
+   "tests": [
+    "one_obligation",
+    "observer_check",
+    "no_promise_away",
+    "faithful"
+   ]
+  }
+ },
+ {
   "id": "ACC.TD-11",
   "action": "add",
   "kind": "disposition",

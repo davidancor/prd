@@ -208,16 +208,6 @@ def expr_names(expr):
 
 # Upstream copies and project inputs.
 
-def read_json(path, what):
-    try:
-        with open(path) as f:
-            return json.load(f)
-    except OSError as e:
-        raise SC.BadInput(f'{what} {path} cannot be read: {e.strerror}')
-    except ValueError as e:
-        raise SC.BadInput(f'{what} {path} is not JSON: {e}')
-
-
 def ids_of(items):
     return {str(x['id']) for x in lst(items) if isinstance(x, dict) and x.get('id')}
 
@@ -555,12 +545,14 @@ def derive(spec, up, inv, tooling, stamp):
         if t.startswith('Enum:'):
             base = 'text'
         elif t.startswith('VO:'):
-            base = 'jsonb'
+            if 'VO' not in sql_types:
+                raise BuildError('DS.R12', f"{a['id']} has value object {t[3:]}, and the spec sql_types name no SQL type under VO for it")
+            return sql_types['VO']
         elif t in sql_types:
             base = sql_types[t]
         else:
             raise BuildError('DS.R12', f"{a['id']} has domain type {t}, and the spec sql_types name no SQL type for it")
-        return base + '[]' if a.get('multiplicity') in MANY and not t.startswith('VO:') else base
+        return base + '[]' if a.get('multiplicity') in MANY else base
 
     # Tables of the spec.
     for name, rows in by_table.items():
@@ -790,7 +782,8 @@ def derive(spec, up, inv, tooling, stamp):
         return flow_sort(flows)[:4]
 
     def add_index(tab, have, **ix):
-        if tuple(ix['columns']) in have and not ix.get('_keep'):
+        definition = (tuple(ix['columns']), bool(ix['unique']), ix.get('where'))
+        if definition in have and not ix.get('_keep'):
             return
         ix.pop('_keep', None)
         names = {i['name'] for i in tab.rec['indexes']}
@@ -803,9 +796,9 @@ def derive(spec, up, inv, tooling, stamp):
             if k in ix:
                 rec[k] = ix[k]
         tab.rec['indexes'].append(rec)
-        have.add(tuple(ix['columns']))
+        have.add(definition)
 
-    for tab in tables:
+    def derive_indexes(tab):
         name, have = tab.rec['name'], set()
         new_status = 'addition' if tab.rec['status'] == 'built' else 'proposed'
         built_rule = [r['id'] for r in rules if r['role'] == 'built_column']
@@ -856,6 +849,9 @@ def derive(spec, up, inv, tooling, stamp):
                 add_index(tab, have, name=f'{name}_by_{lead[-1]}', columns=list(lead), unique=False, where=None,
                           serves=serves_of(tab, 'r') or serves_of(tab, 'w') or RID[rule_id]['requirements'] or [rule_id],
                           status=new_status, standard_rule=rule_id)
+
+    for tab in tables:
+        derive_indexes(tab)
 
     # Marks, enums and the records of the root lists.
     enums, seen_enums = [], set()
@@ -1016,7 +1012,7 @@ class Ctx:
         return not (d and d.get('engine') and str(d['engine']).lower() not in SQL_ENGINES)
 
 
-def r1(x):
+def record_cites_upstream(x):
     out = []
     for d in x.dbs():
         if not (d.get('tooling') or d.get('decisions') or d.get('forms')):
@@ -1059,7 +1055,7 @@ def junction_ok(x, refs):
     return len(refs) == 1 and assocs[0] is not None and assocs[0].get('from_mult') in MANY and assocs[0].get('to_mult') in MANY
 
 
-def r2(x):
+def table_cites_class(x):
     out = []
     for t in x.tables():
         tid, name = xid(t, 'name'), t.get('name')
@@ -1080,7 +1076,7 @@ def r2(x):
     return out
 
 
-def r3(x):
+def junction_has_two_keys(x):
     out = []
     for t in x.tables():
         if t.get('junction_of'):
@@ -1090,7 +1086,7 @@ def r3(x):
     return out
 
 
-def r4(x):
+def column_cites_attribute(x):
     out, rules = [], x.rule_ids()
     for t in x.tables():
         tid = xid(t, 'name')
@@ -1109,7 +1105,7 @@ def r4(x):
     return out
 
 
-def r5(x):
+def attribute_has_column(x):
     held = {a for t in x.tables() for c in x.cols(t) for a in [c.get('attribute_ref')] + lst(c.get('also_attribute_refs')) if a}
     homes = collections.OrderedDict()
     for t in x.tables():
@@ -1123,7 +1119,7 @@ def r5(x):
     return out
 
 
-def r6(x):
+def foreign_key_has_on_delete(x):
     out, rules = [], x.rule_ids()
     for t in x.tables():
         for f in x.fks(t):
@@ -1134,7 +1130,7 @@ def r6(x):
     return out
 
 
-def r7(x):
+def association_has_link(x):
     done = {f.get('association_ref') for t in x.tables() for f in x.fks(t)} | {a for t in x.tables() for a in lst(t.get('junction_of'))}
     done |= {k.get('association_ref') for k in x.links()} | {k.get('association_ref') for k in lst(x.m.get('derived_links')) if isinstance(k, dict)}
     homes = {c for t in x.tables() for c in lst(t.get('class_refs'))}
@@ -1150,7 +1146,7 @@ def r7(x):
     return out
 
 
-def r8(x):
+def index_serves_a_flow(x):
     known = x.up.flows | x.up.requirements | x.rule_ids()
     out = []
     for t in x.tables():
@@ -1162,7 +1158,7 @@ def r8(x):
     return out
 
 
-def r9(x):
+def enums_hold_distinct_values(x):
     seen, out = {}, []
     for e in x.enums():
         key = tuple(sorted(str(v) for v in lst(e.get('values'))))
@@ -1172,7 +1168,7 @@ def r9(x):
     return out
 
 
-def r10(x):
+def json_column_names_value_object(x):
     out = []
     for t in x.tables():
         for c in x.cols(t):
@@ -1192,7 +1188,7 @@ def unique_on(x, t, cols):
     return len(cols) == 1 and any(c.get('name') == cols[0] and c.get('unique') for c in x.cols(t))
 
 
-def r11(x):
+def one_to_one_key_is_unique(x):
     out = []
     for t in x.tables():
         for f in x.fks(t):
@@ -1202,13 +1198,15 @@ def r11(x):
     return out
 
 
-def r12(x):
+def sql_type_fits_engine(x):
     engines = {d.get('name'): str(d.get('engine') or '').lower() for d in x.dbs()}
-    if not any(e in ENGINE_TYPES for e in engines.values()):
-        raise _NotRun('no database of the file names an engine with a type list: ' + (', '.join(f'{k} {v or "none"}' for k, v in engines.items()) or 'the file lists no databases'))
+    if not any(engines.values()):
+        raise _NotRun('no database of the file names an engine: ' + (', '.join(f'{k} none' for k in engines) or 'the file lists no databases'))
     out = []
     for t in x.tables():
         engine = engines.get(t.get('db'))
+        if engine and engine not in ENGINE_TYPES:
+            out.append((xid(t, 'name'), f"{t.get('name')} is in database {t.get('db')}, whose engine {engine} has no type list to check against"))
         if engine not in ENGINE_TYPES:
             continue
         out += [(xid(t, 'name'), f"{x.cname(t, c)} type {c.get('sql_type')} is not a {engine} type")
@@ -1216,7 +1214,7 @@ def r12(x):
     return out
 
 
-def r13(x):
+def personal_data_sits_in_personal_database(x):
     closed = {d.get('name') for d in x.dbs() if d.get('personal_data') is False}
     return [(xid(t, 'name'), f"{x.cname(t, c)} holds {c.get('pii_class')} personal data in database {t.get('db')}, which holds none")
             for t in x.tables() if t.get('db') in closed for c in x.cols(t) if c.get('pii_class') in ('direct', 'sensitive')]
@@ -1227,7 +1225,7 @@ def leads(x, t, cols):
     return lst(t.get('primary_key'))[:n] == cols or any(lst(i.get('columns'))[:n] == cols for i in x.idxs(t))
 
 
-def r14(x):
+def foreign_key_leads_an_index(x):
     return [(xid(t, 'name'), f"{x.fk_name(t, f)} columns {', '.join(lst(f.get('columns')))} lead no index")
             for t in x.tables() for f in x.fks(t) if lst(f.get('columns')) and not leads(x, t, lst(f.get('columns')))]
 
@@ -1267,14 +1265,14 @@ def json_view(x):
     return {'tables': tables, 'refs': refs, 'indexes': indexes, 'defaults': defaults}
 
 
-def r15(x):
+def dbml_holds_json_tables(x):
     d, j = dbml_model(x), json_view(x)
     want = [t.get('name') for t in j['tables']]
     out = [(None, f'table {n} is in the JSON and not in the DBML') for n in want if n not in d['tables']]
     return out + [(None, f'table {n} is in the DBML and not in the JSON') for n in d['tables'] if n not in want]
 
 
-def r16(x):
+def table_sits_in_its_table_group(x):
     d, j = dbml_model(x), json_view(x)
     out = []
     for t in j['tables']:
@@ -1284,7 +1282,7 @@ def r16(x):
     return out
 
 
-def r17(x):
+def check_list_equals_enum(x):
     out = []
     for t in x.tables():
         for c in x.cols(t):
@@ -1301,7 +1299,7 @@ def r17(x):
     return out
 
 
-def r18(x):
+def dbml_parses(x):
     if x.dbml is None:
         raise _NotRun('check needs --dbml <the DBML built from this JSON>')
     if x.dbml.get('ok'):
@@ -1311,7 +1309,7 @@ def r18(x):
     return [(None, f"line {e.get('line')}: {e.get('message')}") for e in lst(x.dbml.get('errors'))] or [(None, 'line ?: the parser refused the DBML')]
 
 
-def r19(x):
+def added_column_has_default(x):
     return [(xid(t, 'name'), f"{x.cname(t, c)} is a not-null addition to built table {t.get('name')} with no default")
             for t in x.tables() if t.get('status') == 'built' for c in x.cols(t)
             if c.get('status') == 'addition' and c.get('nullable') is False and not c.get('default')]
@@ -1322,7 +1320,7 @@ def has_built(x):
     return any(t.get('status') == 'built' for t in x.tables()) or any(lst(c.get('built_tables')) for c in x.up.classes.values())
 
 
-def r20(x):
+def built_constraints_are_kept(x):
     if x.inv is None:
         if has_built(x):
             raise _NotRun('check needs --built-inventory <the built code>, because the file or the class model marks tables built')
@@ -1368,7 +1366,7 @@ def r20(x):
     return out
 
 
-def r21(x):
+def key_columns_exist(x):
     out = []
     for t in x.tables():
         name, tid, mine = t.get('name'), xid(t, 'name'), x.colnames(t)
@@ -1407,7 +1405,7 @@ def key_rule_name(x, target, part):
     return f"{stems.get(target) or singular(str(target))}_id"
 
 
-def r22(x):
+def key_column_follows_target_name(x):
     aliased = {(k.get('table'), k.get('column')) for k in x.aliases()}
     aliased |= {(t, c) for t, m in dct(x.m.get('fk_alias')).items() if not str(t).startswith('_') for c in dct(m).values()}
     out = []
@@ -1429,7 +1427,7 @@ def r22(x):
     return out
 
 
-def r23(x):
+def no_two_tables_hold_mutual_keys(x):
     out, tables = [], x.tables()
     for n, a in enumerate(tables):
         for b in tables[n + 1:]:
@@ -1440,7 +1438,7 @@ def r23(x):
     return out
 
 
-def r24(x):
+def no_key_repeats_parent_key(x):
     key_rules = {str(r.get('id')) for r in x.rules() if r.get('role') in ('key_column', 'fk_alias')}
     out = []
     for t in x.tables():
@@ -1464,7 +1462,7 @@ def r24(x):
     return out
 
 
-def r25(x):
+def attribute_is_stored_once(x):
     where, tables = collections.defaultdict(list), collections.defaultdict(set)
     for t in x.tables():
         for c in x.cols(t):
@@ -1480,7 +1478,7 @@ def generated(c):
     return bool(c.get('identity')) or str(c.get('sql_type', '')).lower() in SERIAL or 'nextval(' in d or 'gen_random_uuid(' in d or 'uuid_generate' in d
 
 
-def r26(x):
+def write_path_has_duplicate_guard(x):
     out = []
     for t in x.tables():
         writes = flow_sort(f for c in lst(t.get('class_refs')) for f in x.up.writes(c))
@@ -1496,7 +1494,7 @@ def r26(x):
     return out
 
 
-def r27(x):
+def no_key_crosses_databases(x):
     out = []
     for t in x.tables():
         for f in x.fks(t):
@@ -1507,7 +1505,7 @@ def r27(x):
     return out
 
 
-def r28(x):
+def cross_store_link_is_complete(x):
     out = []
     for k in x.links():
         kid, ref = xid(k), dct(k.get('references'))
@@ -1527,7 +1525,7 @@ def r28(x):
     return out
 
 
-def r29(x):
+def dbml_counts_match_json(x):
     d, j = dbml_model(x), json_view(x)
     pairs = (('table', len(d['tables']), len(j['tables'])),
              ('column', sum(len(v) for v in d['tables'].values()), sum(len(x.cols(t)) for t in j['tables'])),
@@ -1571,7 +1569,7 @@ def markdown_ids(text):
     return [cells[0] for cells in md_rows(text)]
 
 
-def r30(x):
+def markdown_matches_json(x):
     if x.markdown is None:
         raise _NotRun('check needs --markdown <the markdown built from this JSON>')
     out = [(None, p) for p in compare_ids(model_ids(x.m), markdown_ids(x.markdown), 'markdown')]
@@ -1604,7 +1602,7 @@ def scene_ids(scene):
     return [i for i in ids if ID.fullmatch(i)]
 
 
-def r31(x):
+def drawing_matches_json(x):
     if x.drawing is None:
         raise _NotRun('check needs --drawing <the drawing of this JSON>')
     out = []
@@ -1613,7 +1611,7 @@ def r31(x):
     return out + [(None, p) for p in compare_ids(drawn_ids(x.m), scene_ids(x.drawing), 'drawing')]
 
 
-def r32(x):
+def marks_cite_requirement_or_failure_mode(x):
     out = []
     for t in x.tables():
         tid, name, est = xid(t, 'name'), t.get('name'), lst(t.get('estimate'))
@@ -1636,7 +1634,7 @@ def r32(x):
     return out
 
 
-def r33(x):
+def personal_data_table_has_mark(x):
     out = []
     for t in x.tables():
         personal = [c.get('name') for c in x.cols(t) if c.get('pii_class') in PERSONAL]
@@ -1645,7 +1643,7 @@ def r33(x):
     return out
 
 
-def r34(x):
+def column_personal_class_matches_attribute(x):
     out = []
     for t in x.tables():
         for c in x.cols(t):
@@ -1655,7 +1653,7 @@ def r34(x):
     return out
 
 
-def r35(x):
+def ids_are_unique(x):
     ids = [xid(r) for key in ('databases', 'standard_rules', 'key_aliases', 'enums', 'cross_store_links', 'derived_links', 'not_stored')
            for r in lst(x.m.get(key)) if isinstance(r, dict) and r.get('id')]
     for t in x.tables():
@@ -1666,7 +1664,7 @@ def r35(x):
     return out + [(None, f'table name {n} is used {k} times') for n, k in collections.Counter(t.get('name') for t in x.tables()).items() if k > 1]
 
 
-def r36(x):
+def other_cites_resolve(x):
     out, rules, attrs = [], x.rule_ids(), x.up.attrs
     for d in x.dbs():
         did = xid(d)
@@ -1718,7 +1716,7 @@ def r36(x):
     return out
 
 
-def r37(x):
+def fk_alias_matches_key_aliases(x):
     named = {(t, r): c for t, m in dct(x.m.get('fk_alias')).items() if not str(t).startswith('_') for r, c in dct(m).items()}
     held = {(k.get('table'), k.get('role')): k.get('column') for k in x.aliases()}
     out = []
@@ -1740,7 +1738,7 @@ def r37(x):
     return out
 
 
-def r38(x):
+def built_tables_match_inventory(x):
     if x.inv is None:
         if has_built(x):
             raise _NotRun('check needs --built-inventory <the built code>, because the file or the class model marks tables built')
@@ -1764,7 +1762,7 @@ def r38(x):
     return out
 
 
-def r39(x):
+def money_column_has_suffix(x):
     money = [(t, c) for t in x.tables() for c in x.cols(t)
              if c.get('attribute_ref') and x.up.attr(c['attribute_ref']).get('domain_type') == 'Money']
     suffix = x.m.get('money_minor_suffix')
@@ -1774,9 +1772,47 @@ def r39(x):
             for t, c in money if not str(c.get('name')).endswith(suffix)]
 
 
-CHECKS = {f'DS.R{n}': fn for n, fn in enumerate(
-    [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27,
-     r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39], 1)}
+CHECKS = {
+    'DS.R1': record_cites_upstream,
+    'DS.R2': table_cites_class,
+    'DS.R3': junction_has_two_keys,
+    'DS.R4': column_cites_attribute,
+    'DS.R5': attribute_has_column,
+    'DS.R6': foreign_key_has_on_delete,
+    'DS.R7': association_has_link,
+    'DS.R8': index_serves_a_flow,
+    'DS.R9': enums_hold_distinct_values,
+    'DS.R10': json_column_names_value_object,
+    'DS.R11': one_to_one_key_is_unique,
+    'DS.R12': sql_type_fits_engine,
+    'DS.R13': personal_data_sits_in_personal_database,
+    'DS.R14': foreign_key_leads_an_index,
+    'DS.R15': dbml_holds_json_tables,
+    'DS.R16': table_sits_in_its_table_group,
+    'DS.R17': check_list_equals_enum,
+    'DS.R18': dbml_parses,
+    'DS.R19': added_column_has_default,
+    'DS.R20': built_constraints_are_kept,
+    'DS.R21': key_columns_exist,
+    'DS.R22': key_column_follows_target_name,
+    'DS.R23': no_two_tables_hold_mutual_keys,
+    'DS.R24': no_key_repeats_parent_key,
+    'DS.R25': attribute_is_stored_once,
+    'DS.R26': write_path_has_duplicate_guard,
+    'DS.R27': no_key_crosses_databases,
+    'DS.R28': cross_store_link_is_complete,
+    'DS.R29': dbml_counts_match_json,
+    'DS.R30': markdown_matches_json,
+    'DS.R31': drawing_matches_json,
+    'DS.R32': marks_cite_requirement_or_failure_mode,
+    'DS.R33': personal_data_table_has_mark,
+    'DS.R34': column_personal_class_matches_attribute,
+    'DS.R35': ids_are_unique,
+    'DS.R36': other_cites_resolve,
+    'DS.R37': fk_alias_matches_key_aliases,
+    'DS.R38': built_tables_match_inventory,
+    'DS.R39': money_column_has_suffix,
+}
 
 
 def evaluate(model, up, inv, tooling, dbml=None, markdown=None, drawing=None, copy_hash=None, rules=None):
@@ -2070,11 +2106,11 @@ def contract_check(args, report):
     if not isinstance(model, dict):
         raise SC.BadInput(f'the {ARTIFACT} file of the copy is not a JSON object')
     up = Upstream.from_copies({s: args.upstream[s] for s in UPSTREAM if s in args.upstream})
-    inv = Inventory(read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
-    tooling = Tooling(read_json(args.tooling, 'the tooling input')) if args.tooling else None
+    inv = Inventory(SC.read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
+    tooling = Tooling(SC.read_json(args.tooling, 'the tooling input')) if args.tooling else None
     markdown = read_text(args.markdown, 'the markdown') if args.markdown else None
     dbml = parse_dbml(read_text(args.dbml, 'the DBML')) if args.dbml else None
-    drawing = read_json(args.drawing, 'the drawing') if args.drawing else None
+    drawing = SC.read_json(args.drawing, 'the drawing') if args.drawing else None
     report.source(SCHEMA_PATH, '', SC.sha256_bytes(SCHEMA))
     schema_rule(report, model)
     report_rules(report, evaluate(model, up, inv, tooling, dbml, markdown, drawing, SC.copy_sha256(args.copy)))
@@ -2162,16 +2198,16 @@ def build(argv):
     except SystemExit:
         return SC.BAD_INPUT
     try:
-        paths = SC._upstream(args.upstream)
+        paths = SC.upstream_paths(args.upstream)
         missing = [s for s in UPSTREAM if s not in paths]
         if missing:
             raise SC.BadInput('build needs --upstream ' + ' '.join(f'{s}=<copy>' for s in missing))
         if not args.tooling:
             raise SC.BadInput('build needs --tooling <the tooling input>, because the store engine comes from it')
-        spec = read_json(args.spec, 'the spec')
+        spec = SC.read_json(args.spec, 'the spec')
         up = Upstream.from_copies(paths)
-        inv = Inventory(read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
-        tooling = Tooling(read_json(args.tooling, 'the tooling input'))
+        inv = Inventory(SC.read_json(args.built_inventory, 'the built inventory')) if args.built_inventory else None
+        tooling = Tooling(SC.read_json(args.tooling, 'the tooling input'))
         stamp = stamp_now()
         out_json = Path(args.out_dir) / f'data-schema-v1-{stamp}.json'
         out_md = Path(args.out_dir) / f'data-schema-{stamp}.md'
@@ -2211,7 +2247,7 @@ def build(argv):
     return SC.PASS
 
 
-def legacy_main(argv):
+def other_commands(argv):
     if argv and argv[0] == 'build':
         return build(argv[1:])
     print('data_schema.py commands: build, check --copy, apply, draw. See the docstring.', file=sys.stderr)
@@ -2221,5 +2257,5 @@ def legacy_main(argv):
 CHECK_FLAGS = (('--built-inventory', {}), ('--tooling', {}), ('--dbml', {}), ('--markdown', {}), ('--drawing', {}))
 
 if __name__ == '__main__':
-    raise SystemExit(SC.main(STAGE, sys.argv[1:], legacy_main, apply=contract_apply, check=contract_check, draw=contract_draw,
+    raise SystemExit(SC.main(STAGE, sys.argv[1:], other_commands, apply=contract_apply, check=contract_check, draw=contract_draw,
                              check_flags=CHECK_FLAGS, script=__file__))

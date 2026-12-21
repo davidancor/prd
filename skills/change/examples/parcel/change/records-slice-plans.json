@@ -1,8 +1,9 @@
 [
   {
-    "id": "SLC.S2.CR-1",
+    "id": "SL.4",
     "action": "add",
-    "kind": "slice_plan",
+    "slice": "S2",
+    "plan_path": "change/slice-2-addendum-CR-1.md",
     "up": [
       "ASG.FR-0008",
       "ASG.NFR-010",
@@ -11,19 +12,46 @@
       "ASG.FM.18",
       "ASG.FM.19",
       "ASG.HOQ.CR-1",
-      "ASG.DESIGN.CR-1"
+      "ASG.DESIGN.CR-1",
+      "VP.FT.pickup-diversion",
+      "VP.TB.TR-17",
+      "VP.TB.TR-18",
+      "VP.TB.TR-19",
+      "TR-17",
+      "TR-18",
+      "TR-19",
+      "EFF.interface-contract.CR-1"
     ],
-    "slice": "S2",
-    "plan_path": "change/slice-2-addendum-CR-1.md",
     "body": {
-      "addendum_for": "slice-2.md",
-      "adds": [
-        "FR-0008",
-        "NFR-010",
-        "NFR-011",
-        "FM.17",
-        "FM.18",
-        "FM.19"
+      "id": "SL.4",
+      "title": "Path 4: Pickup-point diversion and collection",
+      "slice_kind": "parallel_path",
+      "layer_scope": "vertical_path",
+      "depends_on": ["SL.2"],
+      "use_case_ids": ["UC04"],
+      "feature_slugs": ["pickup-diversion"],
+      "acceptance_test_ids": ["TR-17", "TR-18", "TR-19"],
+      "interface_contract_ops": ["API.002"],
+      "ui_hooks": [],
+      "shared_infra_refs": [],
+      "new_tables_count": 1,
+      "new_operations_count": 1,
+      "reuse_ratio": 0.6,
+      "prebuild_contract_and_tests_required": true,
+      "build_steps": [
+        { "layer": "schema", "summary": "Add pickup_holds table." },
+        { "layer": "api", "summary": "Wire diversion hold dispatch and collection ingest." },
+        { "layer": "acceptance_flow", "summary": "Run TR-17, TR-18, TR-19 against pickup-point stand-in." },
+        { "layer": "feature_map", "summary": "Mark pickup-diversion verified." }
+      ],
+      "external_checks": [
+        {
+          "provider": "pickup-point-partner",
+          "standin_test_id": "TR-18",
+          "standin_blocks_merge": true,
+          "live_check_status": "TBD",
+          "live_blocks_merge": false
+        }
       ]
     }
   }

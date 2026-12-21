@@ -33,9 +33,10 @@ ID_KEYS = {'interface-matrix': ('id', 'interface_id')}
 # carries PREFIX, as ACC.TD-5. The element in the file keeps TD-5. A test row keeps TR-<n>.
 PREFIX = 'ACC.'
 SHARED_ID = re.compile(r'^TD-\d+$')
-ID_PATTERN = r'^(TR-\d+|ACC\.TD-\d+|EFF\.acceptance-suite\..+)$'
+PREFIXED_ID = re.compile(r'^(TD|RV)-\d+$')
+ID_PATTERN = r'^(TR-\d+|ACC\.(TD|RV)-\d+|EFF\.acceptance-suite\..+)$'
 LISTS = (('test_rows', 'test_row'), ('dispositions', 'disposition'))
-KINDS = {'TR': 'test_row', 'TD': 'disposition'}
+KINDS = {'TR': 'test_row', 'TD': 'disposition', 'RV': 'review'}
 STAMP = re.compile(r'^\d{8}T\d{6}Z$')
 
 
@@ -470,6 +471,13 @@ def rule_r8(ctx, report):
     report.per_record('AS.R8', 'AS.R8', failing)
 
 
+def rule_r9(ctx, report):
+    failing = SC.unread_rows(ctx.doc.get('reviews'), [rid for rid, _ in ctx.of('test_row')])
+    for rid in failing:
+        ctx.note('AS.R9', rid, 'no independent read covers the pass condition with all four tests')
+    report.per_record('AS.R9', 'AS.R9', failing)
+
+
 def contract_check(args, report):
     try:
         import jsonschema
@@ -481,7 +489,7 @@ def contract_check(args, report):
     ctx = Ctx(args, doc)
     report.source(SOURCE_NAME, '', SC.sha256_bytes(SCHEMA_PATH))
     rule_s1(ctx, report, jsonschema)
-    for run in (rule_r1, rule_r2, rule_r3, rule_r4, rule_r5, rule_r6, rule_r7, rule_r8):
+    for run in (rule_r1, rule_r2, rule_r3, rule_r4, rule_r5, rule_r6, rule_r7, rule_r8, rule_r9):
         run(ctx, report)
     for line in ctx.details:
         print(line)
@@ -492,13 +500,15 @@ def contract_check(args, report):
 def local_problems(kind, rid, e):
     if kind == 'test_row':
         return [f'{rid}: AS.R4 {p}' for p in row_problems(e)]
+    if kind == 'review':
+        return []
     problem = disposition_problem(e)
     return [f'{rid}: AS.R8 {problem}'] if problem else []
 
 
 def element_id(rid):
-    """The ID of the element a change record lands on: the record ID without PREFIX. Only a disposition carries it."""
-    return rid[len(PREFIX):] if rid.startswith(PREFIX) and SHARED_ID.match(rid[len(PREFIX):]) else rid
+    """The ID of the element a change record lands on: the record ID without PREFIX. Only a disposition and a review carry it."""
+    return rid[len(PREFIX):] if rid.startswith(PREFIX) and PREFIXED_ID.match(rid[len(PREFIX):]) else rid
 
 
 def bare_id_problems(records_in, problems):

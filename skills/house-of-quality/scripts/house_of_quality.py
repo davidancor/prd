@@ -233,15 +233,6 @@ def nonzero(v):
     return is_num(v) and v != 0
 
 
-def uniq(seq):
-    seen, out = set(), []
-    for s in seq:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
-
-
 def ec_num(v):
     """The integer of an EC reference: 7, "EC.7", "EC7" or "7". None for anything else."""
     if is_int(v):
@@ -347,7 +338,7 @@ class Model:
         else:
             rowset = None
         eco = [e for e in rm["ec_order"] if is_int(e)] if isinstance(rm.get("ec_order"), list) else None
-        return rowset, eco
+        return (None if rowset is None else list(dict.fromkeys(rowset))), (None if eco is None else list(dict.fromkeys(eco)))
 
 
 def label_pc(m, el, ptr):
@@ -657,7 +648,7 @@ def run_element_rule(m, rid):
             failing.append(label)
     if items and not judged:
         raise NotRun(f"no {NAMES[kind]} holds the fields this rule compares")
-    return uniq(failing)
+    return SC.uniq(failing)
 
 
 def duplicates(items, key):
@@ -666,7 +657,7 @@ def duplicates(items, key):
         k = key(el)
         if k is not None:
             count[k] = count.get(k, 0) + 1
-    return uniq(label for label, el in items if key(el) is not None and count[key(el)] > 1)
+    return SC.uniq(label for label, el in items if key(el) is not None and count[key(el)] > 1)
 
 
 def r020(m):
@@ -750,7 +741,7 @@ def r084(m):
             r = rated.get(pc)
             if not (isinstance(r, dict) and is_int(r.get(cid), 1, 5)):
                 out.append(cid)
-    return uniq(out)
+    return SC.uniq(out)
 
 
 def r088(m):
@@ -762,11 +753,11 @@ def r088(m):
     pairs = [(label, el) for label, el in m.elems["pair"] if is_int(el.get("i")) and is_int(el.get("j"))]
     comps = [(c.get("competitor_id") if isinstance(c.get("competitor_id"), str) else c["name"], c) for c in m.comps
              if isinstance(c.get("name"), str)]
-    return uniq(r020(m) + r028(m)
-                + duplicates(rows, lambda el: el["pc_id"])
-                + duplicates(cells, lambda r: (pc_key(r), ec_num(r.get("ec_id"))))
-                + duplicates(pairs, lambda el: (min(el["i"], el["j"]), max(el["i"], el["j"])))
-                + duplicates(comps, lambda c: c["name"]))
+    return SC.uniq(r020(m) + r028(m)
+                   + duplicates(rows, lambda el: el["pc_id"])
+                   + duplicates(cells, lambda r: (pc_key(r), ec_num(r.get("ec_id"))))
+                   + duplicates(pairs, lambda el: (min(el["i"], el["j"]), max(el["i"], el["j"])))
+                   + duplicates(comps, lambda c: c["name"]))
 
 
 RECORD = {"HOQ.R020": r020, "HOQ.R028": r028, "HOQ.R037": r037, "HOQ.R038": r038, "HOQ.R052": r052, "HOQ.R061": r061,
@@ -968,9 +959,9 @@ def r032(m):
     rm = matrix(m)
     out = []
     po, eo = rm.get("pc_order"), rm.get("ec_order")
-    if not (isinstance(po, list) and po and all(is_str(p, pat=PC_ID) for p in po)):
+    if not (isinstance(po, list) and po and all(is_str(p, pat=PC_ID) for p in po) and len(set(po)) == len(po)):
         out.append(at("relationship_matrix", "pc_order"))
-    if not (isinstance(eo, list) and eo and all(is_int(e, 1, 99) for e in eo)):
+    if not (isinstance(eo, list) and eo and all(is_int(e, 1, 99) for e in eo) and len(set(eo)) == len(eo)):
         out.append(at("relationship_matrix", "ec_order"))
     return out
 
@@ -1133,7 +1124,7 @@ def r066(m):
 def r067(m):
     if not isinstance(get(m.d, "competitive_benchmarks", "competitors"), list):
         raise NotRun("no competitors list, see HOQ.R062")
-    out = [f"{c} is used by more than one competitor" for c in uniq(i for i in m.comp_ids if m.comp_ids.count(i) > 1)]
+    out = [f"{c} is used by more than one competitor" for c in SC.uniq(i for i in m.comp_ids if m.comp_ids.count(i) > 1)]
     known = set(m.comp_ids)
     for label, el in m.elems["back"]:
         out += [f"{label} rates unknown competitor {c}" for c in (el.get("competitor_ratings") or {}) if c not in known] \

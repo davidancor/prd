@@ -9,9 +9,15 @@
     "_schema": {"const": "prd.acceptance-suite.v1"},
     "project": {"type": "string", "minLength": 1},
     "test_rows": {"type": "array", "items": {"$ref": "#/definitions/test_row"}},
-    "dispositions": {"type": "array", "items": {"$ref": "#/definitions/disposition"}}
+    "dispositions": {"type": "array", "items": {"$ref": "#/definitions/disposition"}},
+    "reviews": {"type": "array", "items": {"$ref": "#/definitions/review"}}
   },
   "definitions": {
+    "review": {
+      "type": "object",
+      "required": ["kind", "row_ids", "tests"],
+      "properties": {"id": {"$ref": "#/definitions/text"}, "kind": {"const": "independent"}, "row_ids": {"type": "array", "items": {"$ref": "#/definitions/text"}}, "tests": {"type": "array", "items": {"$ref": "#/definitions/text"}}}
+    },
     "text": {"type": "string", "pattern": "\\S"},
     "cites": {"type": "array", "items": {"$ref": "#/definitions/cite"}},
     "cite": {

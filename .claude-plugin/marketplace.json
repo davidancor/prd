@@ -4,13 +4,13 @@
     "name": "David Ancor"
   },
   "metadata": {
-    "description": "26 systems-engineering skills with 21 implemented stages and optional diagram connectors."
+    "description": "28 systems-engineering skills with 23 implemented stages and optional diagram connectors."
   },
   "plugins": [
     {
       "name": "prd",
       "source": "./",
-      "description": "Version 0.14.1: 26 skills for context, use cases, requirements, architecture, interfaces, APIs, coding, testing, acceptance and design review. Includes 21 implemented stage owners, traced change runs and optional diagram connectors."
+      "description": "Version 0.15.0: 28 skills for context, use cases, requirements, architecture, interfaces, APIs, verification packs, slice plans, coding, testing, acceptance and design review. Includes 23 implemented stage owners, traced change runs and optional diagram connectors."
     }
   ]
 }

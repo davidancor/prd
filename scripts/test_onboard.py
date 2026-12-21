@@ -119,6 +119,29 @@ class OnboardTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(self.file.read_text())["viewer"], "none")
 
+    def test_a_failed_replacement_leaves_the_old_settings_readable_and_no_temporary_file(self):
+        self.flags("--viewer", "mermaid", "--mode", "new")
+        before = self.file.read_text()
+        original = onboard.json.dumps
+
+        def interrupted(*args, **kwargs):
+            raise OSError("write interrupted")
+
+        self.addCleanup(setattr, onboard.json, "dumps", original)
+        onboard.json.dumps = interrupted
+        with self.assertRaises(OSError):
+            self.asked("", "--viewer", "drawio", "--mode", "new", "--yes")
+        self.assertEqual(self.file.read_text(), before)
+        self.assertEqual(sorted(p.name for p in self.file.parent.iterdir()), [self.file.name])
+
+    def test_each_entry_skill_tells_the_agent_to_run_onboarding_when_settings_are_missing(self):
+        skills = SCRIPT.parent.parent / "skills"
+        for name in ["context-diagram", "use-case-brainstorm", "change"]:
+            text = (skills / name / "SKILL.md").read_text()
+            for literal in ["plans/system-design/prd-settings.json", "scripts/onboard.py", "--viewer", "--mode"]:
+                with self.subTest(skill=name, literal=literal):
+                    self.assertIn(literal, text)
+
     def test_a_missing_flag_with_no_terminal_exits_2_and_names_it(self):
         r = self.flags("--viewer", "mermaid")
         self.assertEqual((r.returncode, "--mode" in r.stderr, "--viewer" in r.stderr), (2, True, False))

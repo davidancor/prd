@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # API design
@@ -37,7 +37,7 @@ Read `references/checks.md` before reading a report.
 Script paths are relative to this skill folder. Each `<copy>` is the folder `merge.py` writes for that stage, or one JSON file.
 
 1. Write the spec. Name the service process, the people, the auth schemes, the errors with their `when` rules, and one resource word per class.
-2. Name each interface of the matrix that no operation serves in `non_api_interfaces`, with its transport and the reason.
+2. Name each interface of the matrix that no operation serves in `non_api_interfaces`, with its transport and the reason. Give a command line script or a file its `contract`, as `references/spec-format.md` lists.
 3. Build into the plans folder. The build writes the JSON, then the OpenAPI file and the markdown from that JSON alone.
 4. Check the JSON with both exports and every project input. Read every failing rule. Fix the spec or the upstream stage, never the output files. Build again with a new stamp.
 

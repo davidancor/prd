@@ -12,6 +12,7 @@
 | `baseline` | you, before any score | Stage, volume, client count and the controls that exist today. Copied from the scales file when it has one. |
 | `rows` | you | One failure mode each. |
 | `gaps` | you | `{kind, ref, exchange, reason}` for a target you cannot write a row for yet. A gap is reported and never passes. |
+| `no_credible_failure` | you | `{kind, ref, exchange, baseline_sentence}` for a target with no credible failure. The sentence is copied from `baseline`. See `row-test.md`. |
 | `reviews` | `review` | One entry per applied review file. |
 
 ## A row
@@ -40,7 +41,9 @@
 
 Corrective action columns of the FMEA sheet: `candidate_mitigation` fills Planned fix. Once a corrective action is chosen, set `adjusted_severity` and `adjusted_likelihood` to the risk after it, and `corrective_action_effort`. The page then draws the second risk grid. `troubleshooting` overrides the detection method in the last column. The contract `check` requires it on every active row, rule `FMEA.R103`. It also reads `failure_effects`, a list of the effects, and `mmmme`, the cause source, which are the c1v names for what `local_effect`, `potential_effect` and `cause_source` hold. Rules `FMEA.R088` and `FMEA.R090` need them.
 
-Optional fields: `status` (`active` or `retired`, with `retired_reason`), `related` (row ids that share a root cause).
+Optional fields: `controllability` (`preventable`, `recoverable` or `operator_owned`, read by `triage` and K15), `status` (`active`, `retired` with `retired_reason`, `checklist`, or `unresolved`).
+
+`add` sets `status` to `unresolved` on a row whose cell pair left the chart. An unresolved row covers no target and fails K2 until you re-target it and set `active`, or retire it.
 
 ## The three basis sentences
 
@@ -81,6 +84,8 @@ An independent review uses `note` in place of `words`:
 ```
 
 - `kind` is `owner` or `independent`.
-- An owner change needs `words`, copied character for character. Put the same words in the rulings file before the build, or K10 fails.
+- An owner change needs `words`, copied character for character. Put the same words in the rulings file before the build, or K10 fails. A spec started without `--rulings` takes the file from `review --rulings <file>`.
+- A review that lowers `severity` or `likelihood` below its adjusted value lowers the adjusted value with it, and records that in the row history.
+- `triage` records its words as the `owner_review` of each row it moves, so K10 compares them with the rulings file.
 - An independent review lists every row it read in `row_ids`, including rows it did not change. K11 reads that list.
 - A review cannot change `id` or `target`. Re-target a row with `add`, or retire it and write a new one.

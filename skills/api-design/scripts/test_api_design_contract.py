@@ -194,6 +194,59 @@ class BuildAndExport(Tmp):
         self.assertEqual(load(self.tmp / f'openapi-{STAMP}.json'), API.openapi_doc(load(GOOD)))
         self.assertEqual((self.tmp / f'api-design-{STAMP}.md').read_text(), API.markdown(load(GOOD)))
 
+    def build_spec(self, spec):
+        path = self.tmp / 'edited-spec'
+        dump(path, spec)
+        return run('build', '--spec', path, *upstream_args(), '--built-handlers', BUILT, '--tooling', TOOLING,
+                   '--out-dir', self.tmp / 'out', '--stamp', STAMP)
+
+    def test_two_flows_given_one_path_are_refused_by_the_route_rule_and_nothing_is_written(self):
+        spec = load(SPEC)
+        spec['path_overrides'] = {'DE.02': '/v1/duplicate', 'DE.04': '/v1/duplicate'}
+        proc = self.build_spec(spec)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn('API.R10', proc.stdout)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_a_spec_that_is_a_list_is_bad_input_and_not_a_traceback(self):
+        proc = self.build_spec([])
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertNotIn('Traceback', proc.stderr)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_a_tenant_prefix_that_is_a_number_is_bad_input_and_names_the_field(self):
+        spec = load(SPEC)
+        spec['paths']['tenant_prefix'] = 5
+        proc = self.build_spec(spec)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn('tenant_prefix', proc.stderr)
+        self.assertNotIn('Traceback', proc.stderr)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_the_built_openapi_file_holds_the_routes_ids_and_responses_the_requirements_name(self):
+        self.assertEqual(self.build().returncode, 0)
+        oas = load(self.tmp / f'openapi-{STAMP}.json')
+        post_orders = oas['paths']['/v1/orders']['post']
+        self.assertEqual(post_orders['operationId'], 'postOrdersOrder')
+        self.assertEqual(sorted(post_orders['responses']), ['200', '201', '400', '401', '403', '409'])
+        self.assertEqual(post_orders['responses']['201']['content']['application/json']['schema'], {'$ref': '#/components/schemas/Order'})
+        self.assertEqual(sorted(oas['paths']['/v1/orders']), ['get', 'post'])
+        self.assertEqual(oas['paths']['/v1/orders']['get']['operationId'], 'getOrdersOrderList')
+        self.assertEqual(sorted(oas['paths']['/v1/orders']['get']['responses']), ['200', '401', '403'])
+        self.assertEqual(sorted(oas['paths']), ['/v1/customers', '/v1/hooks/payment-provider/payment-result', '/v1/orders',
+                                                '/v1/plants', '/v1/stock-levels'])
+
+    def test_the_build_keeps_the_contract_of_a_script_interface(self):
+        script = {'kind': 'script', 'command': 'stock-agent run',
+                  'arguments': [{'name': '--site', 'required': True}],
+                  'exit_codes': [{'code': 0, 'meaning': 'The alert was sent.'}, {'code': 2, 'meaning': 'The site is unknown.'}],
+                  'output': 'One line, SENT followed by the site.'}
+        spec = load(SPEC)
+        spec['non_api_interfaces'][2]['contract'] = script
+        self.assertEqual(self.build_spec(spec).returncode, 0)
+        doc = load(self.tmp / 'out' / f'api-design-v1-{STAMP}.json')
+        self.assertEqual(doc['non_api_interfaces'][2]['contract'], script)
+
 
 class Apply(Tmp):
     def record(self, rid, body, action='revise'):
@@ -225,6 +278,18 @@ class Apply(Tmp):
         self.assertEqual(API.contract_apply([self.record('RN.CL.05', {'word': 'plants'})], None), [])
         self.assertEqual(API.contract_apply([self.record('RN.CL.05', {'word': 'Plant Stock'})], None),
                          ['RN.CL.05: a resource name record holds word, lower case words joined by hyphens'])
+
+    def test_a_script_interface_record_with_no_exit_codes_names_the_record_and_the_field(self):
+        body = {'interface': 'EXT-08', 'transport': 'The staff chat.', 'reason': 'It does not pass the API.',
+                'contract': {'kind': 'script', 'command': 'stock-agent run', 'arguments': [], 'output': 'One line.'}}
+        problems = API.contract_apply([self.record('NA.04', body, action='add')], None)
+        self.assertTrue(any(p.startswith('NA.04:') and 'exit_codes' in p for p in problems), problems)
+
+    def test_a_file_interface_record_with_no_schema_names_the_record_and_the_field(self):
+        body = {'interface': 'EXT-08', 'transport': 'A file.', 'reason': 'It does not pass the API.',
+                'contract': {'kind': 'file', 'path': 'out/alerts'}}
+        problems = API.contract_apply([self.record('NA.04', body, action='add')], None)
+        self.assertTrue(any(p.startswith('NA.04:') and 'schema' in p for p in problems), problems)
 
     def test_retire_and_stage_effect_records_get_the_shape_check_only(self):
         self.assertEqual(API.contract_apply([{'id': 'API.004', 'action': 'retire', 'up': ['CR-1']},

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # N²
@@ -90,7 +90,8 @@ Read `openflowkit-ops` before drawing. The OpenFlowKit path creates a separate f
 Never replace the paired canvas without explicit authorization. Save to a new timestamped `.openflow.json` file.
 With another viewer, run `n2.py draw` with `--viewer <v>`, then open the file it writes beside the `.openflow.json`.
 
-Validate `n2.ofk`, then create its diagram. Keep the same row and column order, diagonal names and cell ids.
+Validate `n2.ofk`, then draw it as written. Never replace it with hand-written C4 `[Component]` boxes, and never put matrix rows in node labels.
+Keep the same row and column order, diagonal names and cell ids. `n2.py draw` exits 2 when the drawing is not N rows by N columns of pinned cells.
 The HTML contains full evidence and external exchanges. Keep canvas labels short enough to read without losing their cell ids.
 
 - R1: Open the HTML in the user's Chrome. Capture the matrix and assert N rows, N² cells and matching evidence links.
@@ -99,8 +100,8 @@ The HTML contains full evidence and external exchanges. Keep canvas labels short
 
 Use `n2key` for the legend node. `legend` is reserved and can disappear despite successful DSL validation.
 Use real Unicode characters. Escaped Unicode and embedded newlines have rendered incorrectly in file-mode exports.
-Leave the frame title area empty. The builder starts its legend below that area.
-Pinned nodes can leave oversized frame bounds. Inspect the export and adjust frame bounds only after observing that defect.
+The builder writes no `title:` line, so the frame title area stays empty and the legend starts below it.
+The draw step fits the frame to its cells, because OpenFlowKit sizes a pinned frame past its last row.
 
 Do not claim live-app import succeeded from a valid saved JSON file alone.
 

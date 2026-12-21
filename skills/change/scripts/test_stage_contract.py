@@ -437,6 +437,45 @@ class DrawViewer(unittest.TestCase):
         self.assertEqual(open(self.stem + ".out").read(), "Page")
         self.assertTrue(stdout.rstrip().endswith(f"viewer file {self.stem}.out"))
 
+    def custom_viewer(self, body):
+        script = os.path.join(self.tmp, "convert_script")
+        with open(script, "w") as f:
+            f.write(body)
+        self.settings({"viewer": "custom", "custom_command": f"{shlex.quote(sys.executable)} {shlex.quote(script)}"})
+
+    def final_files(self):
+        folder = os.path.dirname(self.out)
+        return sorted(n for n in os.listdir(folder) if n.startswith(os.path.basename(self.stem))) if os.path.isdir(folder) else []
+
+    def test_a_viewer_command_that_dies_while_writing_leaves_neither_file_and_a_second_draw_succeeds(self):
+        marker = os.path.join(self.tmp, "second-run")
+        self.custom_viewer("import os, sys\n"
+                           f"if os.path.exists({marker!r}):\n    open(sys.argv[1], 'w').write('whole')\n    sys.exit(0)\n"
+                           f"open({marker!r}, 'w').close()\nopen(sys.argv[1], 'w').write('half')\nsys.exit(1)\n")
+        code, _, _ = self.run_draw()
+        self.assertEqual((code, self.final_files()), (2, []))
+        code, stdout, _ = self.run_draw()
+        self.assertEqual(code, 0, stdout)
+        self.assertEqual(self.final_files(), [os.path.basename(self.out), os.path.basename(self.stem) + ".out"])
+        self.assertEqual(open(self.stem + ".out").read(), "whole")
+
+    def test_a_write_error_on_the_viewer_file_leaves_no_scene_and_a_second_draw_succeeds(self):
+        real_open = open
+
+        def open_failing_on_the_viewer_file(path, *args, **kwargs):
+            if ".mmd" in os.path.basename(str(path)) and any(m in (args[0] if args else kwargs.get("mode", "r")) for m in "wx"):
+                raise OSError(28, "No space left on device")
+            return real_open(path, *args, **kwargs)
+        with mock.patch("builtins.open", open_failing_on_the_viewer_file):
+            try:
+                self.run_draw("--viewer", "mermaid")
+            except OSError:
+                pass
+        self.assertEqual(self.final_files(), [])
+        code, stdout, _ = self.run_draw("--viewer", "mermaid")
+        self.assertEqual(code, 0, stdout)
+        self.assertEqual(self.final_files(), sorted([os.path.basename(self.out), os.path.basename(self.stem) + ".mmd"]))
+
     def test_the_flag_beats_the_settings_file(self):
         self.settings({"viewer": "plantuml"})
         code, stdout, _ = self.run_draw("--viewer", "mermaid")
@@ -528,6 +567,220 @@ class Scene(unittest.TestCase):
     def test_nothing_to_draw_is_bad_input(self):
         with self.assertRaises(SC.BadInput):
             SC.scene_from_ofk([], "Probe")
+
+
+class ArtifactNames(unittest.TestCase):
+    """The builders write unstamped names. A merged copy holds stamped names. The stage checks look both up by one pattern."""
+    STAMP = "20261204T010203Z"
+    BUILDER_NAMES = [
+        ("data-flows-v1-*.json", "data-flows-v1"),
+        ("decomposition-plane-v1-*.json", "decomposition-plane-v1"),
+        ("decomposition-functions-v1-*.json", "decomposition-functions-v1"),
+        ("ffbd-v1-*.json", "ffbd-v1"),
+        ("n2-spec-*.json", "n2-spec"),
+        ("fmea-spec-*.json", "fmea-spec"),
+    ]
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def test_one_doc_finds_the_name_a_builder_writes_and_the_stamped_name(self):
+        for pattern, stem in self.BUILDER_NAMES:
+            with self.subTest(pattern=pattern):
+                self.assertEqual(SC.one_doc({f"{stem}.json": {"w": 1}}, pattern), {"w": 1})
+                self.assertEqual(SC.one_doc({f"{stem}-{self.STAMP}.json": {"w": 2}}, pattern), {"w": 2})
+
+    def test_one_doc_names_both_files_when_an_unstamped_and_a_stamped_copy_are_present(self):
+        docs = {"ffbd-v1.json": {}, f"ffbd-v1-{self.STAMP}.json": {}}
+        with self.assertRaises(SC.BadInput) as raised:
+            SC.one_doc(docs, "ffbd-v1-*.json")
+        self.assertIn("ffbd-v1.json", str(raised.exception))
+        self.assertIn(f"ffbd-v1-{self.STAMP}.json", str(raised.exception))
+
+    def test_one_doc_names_both_files_when_two_stamped_copies_are_present(self):
+        docs = {f"n2-spec-{self.STAMP}.json": {}, "n2-spec-20261205T000000Z.json": {}}
+        with self.assertRaises(SC.BadInput) as raised:
+            SC.one_doc(docs, "n2-spec-*.json")
+        self.assertIn(f"n2-spec-{self.STAMP}.json", str(raised.exception))
+        self.assertIn("n2-spec-20261205T000000Z.json", str(raised.exception))
+
+    def test_check_accepts_a_copy_that_holds_the_name_the_builder_wrote(self):
+        dump(os.path.join(self.tmp, "n2-spec.json"), {"rows": []})
+        out = os.path.join(self.tmp, "report.json")
+        seen = []
+
+        def check(args, report):
+            seen.append(SC.one_doc(args.docs, "n2-spec-*.json"))
+            report.rule("N2.K1", "N2.K1", "stage", [])
+        code = SC.main("n2", ["check", "--copy", self.tmp, "--report", out], lambda argv: 3, check=check)
+        self.assertEqual((code, seen), (0, [{"rows": []}]))
+
+
+class OutOfScope(unittest.TestCase):
+    """A copy may record a section as out of scope, with a reason and an owner. Its rules are not failures."""
+    SECTION = {"section": "synthesis documents", "rules": ["FMEA.K5"],
+               "reason": "the first run has no synthesis source", "owner": "design lead"}
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        dump(os.path.join(self.tmp, "fmea-spec-1.json"), {"rows": [{"id": "FM.1"}]})
+        self.report_path = os.path.join(self.tmp, "reports", "report.json")
+
+    def declare(self, *sections):
+        dump(os.path.join(self.tmp, "out-of-scope.json"), {"_schema": "prd.out-of-scope.v1", "sections": list(sections)})
+
+    def run_check(self, check):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = SC.main("fmea", ["check", "--copy", self.tmp, "--report", self.report_path], lambda argv: 3, check=check)
+        return code, out.getvalue()
+
+    @staticmethod
+    def blocked_rule(args, report):
+        report.rule("FMEA.K1", "FMEA.K1", "stage", [])
+        report.not_run("FMEA.K5", "FMEA.K5", "stage", "needs --scales")
+
+    def test_a_rule_of_an_out_of_scope_section_does_not_fail_the_check(self):
+        self.declare(self.SECTION)
+        code, _ = self.run_check(self.blocked_rule)
+        doc = load(self.report_path)
+        self.assertEqual((code, doc["verdict"], doc["counts"]), (0, "pass", {"record_failures": 0, "stage_failures": 0}))
+
+    def test_the_report_row_of_an_out_of_scope_rule_holds_the_reason_and_the_owner(self):
+        import jsonschema
+        self.declare(self.SECTION)
+        self.run_check(self.blocked_rule)
+        doc = load(self.report_path)
+        row = {r["rule_id"]: r for r in doc["rules"]}["FMEA.K5"]
+        self.assertEqual((row["status"], row["evidence"]), ("out_of_scope", []))
+        self.assertEqual(row["out_of_scope"], {"section": "synthesis documents", "reason": "the first run has no synthesis source",
+                                               "owner": "design lead"})
+        self.assertNotIn("not_run", row)
+        jsonschema.Draft7Validator(load(REPORT_SCHEMA)).validate(doc)
+        self.assertEqual(SC.report_problems(doc), [])
+
+    def test_both_entries_of_an_out_of_scope_record_rule_are_marked(self):
+        self.declare({**self.SECTION, "rules": ["FMEA.R12"]})
+        self.run_check(lambda args, report: report.per_record("FMEA.R12", "FMEA.R12", ["FM.1"]))
+        doc = load(self.report_path)
+        by = {r["rule_id"]: r for r in doc["rules"]}
+        self.assertEqual((by["FMEA.R12"]["status"], by["FMEA.R12.baseline"]["status"]), ("out_of_scope", "out_of_scope"))
+        self.assertEqual(doc["verdict"], "pass")
+
+    def test_a_rule_outside_the_section_still_fails_the_check(self):
+        self.declare(self.SECTION)
+
+        def check(args, report):
+            report.rule("FMEA.K2", "FMEA.K2", "stage", ["FM.1"])
+            report.not_run("FMEA.K5", "FMEA.K5", "stage", "needs --scales")
+        code, _ = self.run_check(check)
+        doc = load(self.report_path)
+        self.assertEqual((code, doc["verdict"], doc["counts"]["stage_failures"]), (1, "fail", 1))
+
+    def test_the_printed_verdict_counts_the_rules_left_out_of_scope(self):
+        self.declare(self.SECTION)
+        _, printed = self.run_check(self.blocked_rule)
+        self.assertTrue(printed.startswith("PASS fmea: 2 rules, record failures 0, stage failures 0, out of scope 1."), printed)
+
+    def test_a_section_without_an_owner_is_bad_input(self):
+        self.declare({k: v for k, v in self.SECTION.items() if k != "owner"})
+        code, _ = self.run_check(self.blocked_rule)
+        self.assertEqual((code, os.path.exists(self.report_path)), (2, False))
+
+    def test_a_section_without_a_reason_is_bad_input(self):
+        self.declare({k: v for k, v in self.SECTION.items() if k != "reason"})
+        code, _ = self.run_check(self.blocked_rule)
+        self.assertEqual((code, os.path.exists(self.report_path)), (2, False))
+
+
+class ReportSchema(unittest.TestCase):
+    """report_problems judges a report by the published schema, in check and in the fold."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        dump(os.path.join(self.tmp, "fmea-spec-1.json"), {"rows": [{"id": "FM.1"}]})
+        r = SC.Report("fmea", __file__, self.tmp)
+        r.source("skills/fmea/references/standard.md", "abc1234", "0" * 64)
+        r.rule("FMEA.K1", "FMEA.K1", "stage", [])
+        self.doc = r.doc()
+
+    def test_a_report_the_script_wrote_has_no_problem(self):
+        self.assertEqual(SC.report_problems(self.doc), [])
+
+    def test_an_empty_copy_object_is_a_problem(self):
+        self.doc["copy"] = {}
+        self.assertTrue(any(p.startswith("copy") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+    def test_a_copy_hash_that_is_not_sha256_is_a_problem(self):
+        self.doc["copy"]["sha256"] = "not-a-hash"
+        self.assertTrue(any(p.startswith("copy") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+    def test_a_source_entry_that_lacks_its_hash_is_a_problem(self):
+        self.doc["sources"] = [{"path": "skills/fmea/references/standard.md", "commit": "abc1234"}]
+        self.assertTrue(any(p.startswith("sources/0") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+    def test_a_source_entry_that_is_not_an_object_is_a_problem(self):
+        self.doc["sources"] = ["skills/fmea/references/standard.md"]
+        self.assertTrue(any(p.startswith("sources/0") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+    def test_a_negative_failure_count_is_a_problem(self):
+        self.doc["counts"]["stage_failures"] = -1
+        self.assertTrue(any("stage_failures" in p for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+    def test_a_check_id_that_is_not_a_script_hash_is_a_problem(self):
+        self.doc["check_id"] = "fmea"
+        self.assertTrue(any(p.startswith("check_id") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+    def test_a_key_the_schema_does_not_list_is_a_problem(self):
+        self.doc["note"] = "extra"
+        self.assertTrue(any("note" in p for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+    def test_a_rule_key_the_schema_does_not_list_is_a_problem(self):
+        self.doc["rules"][0]["severity"] = "high"
+        self.assertTrue(any("severity" in p for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+
+
+class ApplyInput(unittest.TestCase):
+    """apply maps a file it cannot read to exit 2 and a message, never to a traceback."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.manifest = os.path.join(self.tmp, "change-links-p-20261204T000000Z.json")
+        dump(self.manifest, {"_schema": "prd.change-links.v1", "stages": [], "links": []})
+        self.records = os.path.join(self.tmp, "records.json")
+        dump(self.records, [{"id": "F.1", "up": ["CR-9"], "body": {}}])
+        self.cr = os.path.join(self.tmp, "change-request-CR-9-20261204T000000Z.json")
+
+    def run_apply(self):
+        err = io.StringIO()
+        argv = ["apply", "--manifest", self.manifest, "--cr", "CR-9", "--records", self.records, "--out-dir", self.tmp]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = SC.main("ffbd", argv, lambda a: 3, apply=lambda records, args: [])
+        return code, err.getvalue()
+
+    def test_a_change_request_that_is_not_json_is_bad_input(self):
+        with open(self.cr, "w") as f:
+            f.write("{not json")
+        code, err = self.run_apply()
+        self.assertEqual(code, 2)
+        self.assertIn("BAD INPUT ffbd apply", err)
+
+    def test_a_change_request_that_is_not_an_object_is_bad_input(self):
+        dump(self.cr, ["CR-9"])
+        code, err = self.run_apply()
+        self.assertEqual(code, 2)
+        self.assertIn("BAD INPUT ffbd apply", err)
+
+    def test_a_manifest_that_is_not_an_object_is_bad_input(self):
+        dump(self.manifest, ["not", "a", "manifest"])
+        dump(self.cr, {"_schema": "prd.change-request.v1", "id": "CR-9", "entry_stages": []})
+        code, err = self.run_apply()
+        self.assertEqual(code, 2)
+        self.assertIn("BAD INPUT ffbd apply", err)
 
 
 if __name__ == "__main__":

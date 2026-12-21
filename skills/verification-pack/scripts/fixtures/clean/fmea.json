@@ -1,0 +1,13 @@
+{
+  "_schema": "prd.fmea-spec.v1",
+  "rows": [
+    {
+      "id": "FM.01",
+      "failure_mode": "Concurrent escalation clicks dispatch two pager alerts for one ticket."
+    },
+    {
+      "id": "FM.02",
+      "failure_mode": "Stale ticket list badge shows open status after reload."
+    }
+  ]
+}

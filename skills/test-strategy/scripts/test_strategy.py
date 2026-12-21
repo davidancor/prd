@@ -30,9 +30,9 @@ REQUIRED = ('requirements', 'use-cases', 'fmea', 'decision-network', 'n2')
 OPTIONAL = ('interface-matrix', 'coding-guidelines', 'api-design')
 INPUT_NAMES = ('tooling',)
 ID_KEYS = {'interface-matrix': ('id', 'interface_id')}
-ID_PATTERN = r'^(TG-\d+|TL-\d+|TF-\d+|TD-\d+|EFF\.test-strategy\..+)$'
-LISTS = (('gates', 'gate'), ('levels', 'level'), ('flows', 'flow'), ('dispositions', 'disposition'))
-KINDS = {'TG': 'gate', 'TL': 'level', 'TF': 'flow', 'TD': 'disposition'}
+ID_PATTERN = r'^(TG-\d+|TL-\d+|TF-\d+|TD-\d+|TP-\d+|EFF\.test-strategy\..+)$'
+LISTS = (('gates', 'gate'), ('levels', 'level'), ('flows', 'flow'), ('dispositions', 'disposition'), ('placements', 'placement'))
+KINDS = {'TG': 'gate', 'TL': 'level', 'TF': 'flow', 'TD': 'disposition', 'TP': 'placement'}
 SECONDS = {'ms': 0.001, 's': 1, 'min': 60}
 STAMP = re.compile(r'^\d{8}T\d{6}Z$')
 
@@ -344,9 +344,25 @@ def budget_form(tb):
         return 'the time budget is not a number'
     if tb.get('unit') not in SECONDS:
         return f"the time budget has no unit of {', '.join(SECONDS)}"
-    if not tb.get('stage') or not (tb.get('id') or tb.get('pointer')):
+    if tb.get('basis') != 'Measured' and (not tb.get('stage') or not (tb.get('id') or tb.get('pointer'))):
         return 'the time budget number has no source'
     return None
+
+
+def measured_seconds(level):
+    m = level.get('measured')
+    return m['value'] * SECONDS[m['unit']] if isinstance(m, dict) and is_number(m.get('value')) and m.get('unit') in SECONDS else None
+
+
+def measured_problem(tb, gate, levels):
+    """None when a Measured budget is at least the sum of the measured times of the levels of its gate. Otherwise the reason."""
+    ids = [str(x) for x in gate.get('levels')] if isinstance(gate.get('levels'), list) else []
+    unmeasured = [i for i in ids if i in levels and measured_seconds(levels[i]) is None]
+    if unmeasured:
+        return f"a measured budget needs a measured time on {', '.join(unmeasured)}"
+    total = sum(measured_seconds(levels[i]) for i in ids if i in levels)
+    seconds = tb['value'] * SECONDS[tb['unit']]
+    return f"{budget_text(tb)} is under the measured {total:g} s of the levels" if seconds < total else None
 
 
 def value_problem(v, ctx):
@@ -374,7 +390,7 @@ def rule_r2(ctx, report):
         if form:
             problems.append(form)
         elif is_number(tb.get('value')):
-            problem = value_problem(tb, ctx)
+            problem = measured_problem(tb, e, dict(ctx.of('level'))) if tb.get('basis') == 'Measured' else value_problem(tb, ctx)
             if problem:
                 problems.append(f'time budget: {problem}')
         for p in problems:
@@ -394,6 +410,17 @@ def level_covered(ctx):
     return covered
 
 
+def placement_problem(e, ctx):
+    gate = dict(ctx.of('gate')).get(str(e.get('gate')))
+    if gate is None:
+        return f"the file holds no gate {e.get('gate')}"
+    if str(e.get('level')) not in ctx.levels:
+        return f"the file holds no level {e.get('level')}"
+    if str(e.get('level')) not in (gate.get('levels') if isinstance(gate.get('levels'), list) else []):
+        return f"the gate {e.get('gate')} does not run level {e.get('level')}"
+    return None
+
+
 def rule_r3(ctx, report):
     failing = []
     covered = level_covered(ctx)
@@ -405,6 +432,9 @@ def rule_r3(ctx, report):
                 failing.append(rid)
         elif kind == 'level' and rid not in covered:
             ctx.note('TS.R3', rid, 'the level is in no gate and has no disposition with a reason')
+            failing.append(rid)
+        elif kind == 'placement' and placement_problem(e, ctx):
+            ctx.note('TS.R3', rid, placement_problem(e, ctx))
             failing.append(rid)
     report.per_record('TS.R3', 'TS.R3', failing)
 
@@ -421,6 +451,8 @@ def rule_r4(ctx, report):
     failing = []
     for rid, e in ctx.of('flow'):
         problem = flow_problem(e)
+        if not problem and e.get('level') is not None and str(e['level']) not in ctx.levels:
+            problem = f"the flow names level {e['level']}, and the file holds no such level"
         if problem:
             ctx.note('TS.R4', rid, problem)
             failing.append(rid)
@@ -579,13 +611,14 @@ def contract_apply(records_in, args):
 # build: the markdown, from the one authored file.
 
 SECTIONS = (('gate', 'Gates', 'gates', ('ID', 'Moment', 'Levels', 'Time budget', 'Cites', 'Enforces')),
-            ('level', 'Levels', 'levels', ('ID', 'Name', 'Command', 'Needs a stack', 'Cites')),
-            ('flow', 'Acceptance flows', 'flows', ('ID', 'Command', 'Expected result', 'Cites')),
-            ('disposition', 'Dispositions', 'dispositions', ('ID', 'Cites', 'Reason')))
-LABEL = {'gate': 'gate', 'level': 'level', 'flow': 'flow', 'disposition': 'disposition'}
+            ('level', 'Levels', 'levels', ('ID', 'Name', 'Command', 'Needs a stack', 'Measured', 'Cites')),
+            ('flow', 'Acceptance flows', 'flows', ('ID', 'Command', 'Expected result', 'Level', 'Cites')),
+            ('disposition', 'Dispositions', 'dispositions', ('ID', 'Cites', 'Reason')),
+            ('placement', 'Placements', 'placements', ('ID', 'Test', 'Level', 'Gate')))
+LABEL = {'gate': 'gate', 'level': 'level', 'flow': 'flow', 'disposition': 'disposition', 'placement': 'placement'}
 # The fields each row must hold, read back by markdown_problems.
 HELD = {'gate': (('moment', 'moment'),), 'level': (('command', 'command'),), 'flow': (('command', 'command'), ('expect', 'expected result')),
-        'disposition': (('reason', 'reason'),)}
+        'disposition': (('reason', 'reason'),), 'placement': (('test', 'test'),)}
 
 
 def cell(value):
@@ -603,6 +636,8 @@ def cite_text(c):
 def value_text(v):
     if v.get('value') is None:
         return 'Estimate'
+    if v.get('basis') == 'Measured':
+        return f"{v['value']:g} {v.get('unit', '')} measured"
     unit = f" {v['unit']}" if v.get('unit') else ''
     key = f" {v['key']}" if v.get('key') else ''
     return f"{v['value']:g}{unit} from {cite_text(v)}{key}" if is_number(v['value']) else str(v['value'])
@@ -610,7 +645,7 @@ def value_text(v):
 
 def counts(doc):
     n = {kind: sum(1 for k, _, _ in records(doc) if k == kind) for _, kind in LISTS}
-    return ', '.join(f'{n[kind]} {LABEL[kind] if n[kind] == 1 else plural}' for kind, _, plural, _ in SECTIONS)
+    return ', '.join(f'{n[kind]} {LABEL[kind] if n[kind] == 1 else plural}' for kind, _, plural, _ in SECTIONS if n[kind] or kind != 'placement')
 
 
 def row_cells(kind, e):
@@ -620,9 +655,13 @@ def row_cells(kind, e):
         return [e.get('moment', ''), ', '.join(str(x) for x in levels), value_text(budget_of(e)) if budget_of(e) else '', cites,
                 ', '.join(cite_text(c) for c in enforces_of(e))]
     if kind == 'level':
-        return [e.get('name', ''), e.get('command', ''), 'yes' if e.get('needs_stack') is True else 'no', cites]
+        m = e.get('measured') if isinstance(e.get('measured'), dict) else None
+        return [e.get('name', ''), e.get('command', ''), 'yes' if e.get('needs_stack') is True else 'no',
+                f"{m.get('value'):g} {m.get('unit')} on {m.get('machine')}, {m.get('date')}" if m and is_number(m.get('value')) else '', cites]
     if kind == 'flow':
-        return [e.get('command', ''), e.get('expect', ''), cites]
+        return [e.get('command', ''), e.get('expect', ''), e.get('level', ''), cites]
+    if kind == 'placement':
+        return [e.get('test', ''), e.get('level', ''), e.get('gate', '')]
     return [cites, e.get('reason', '')]
 
 
@@ -631,6 +670,8 @@ def markdown(doc):
            'Built from the authored JSON file by `test_strategy.py build`. Edit the JSON and build again.', '',
            f'Counts: {counts(doc)}.']
     for kind, title, _, header in SECTIONS:
+        if kind == 'placement' and not any(k == kind for k, _, _ in records(doc)):
+            continue
         out += ['', f'## {title}', '', '| ' + ' | '.join(header) + ' |', '|' + '---|' * len(header)]
         for k, rid, e in records(doc):
             if k == kind:

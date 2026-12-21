@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import links as L  # noqa: E402
 import stage_contract as SC  # noqa: E402
-from test_change import Fixture, ORDER, EDGES, CR_ID  # noqa: E402
+from test_change import Fixture, ORDER, EDGES, CR_ID, writes_die_half_way  # noqa: E402
 
 FAKE = textwrap.dedent('''
     import json, os, sys
@@ -186,6 +186,33 @@ class CopyTests(Base):
         os.makedirs(os.path.join(self.tmp, "c"))
         with self.assertRaises(SystemExit):
             write_copy(self.f.manifest, "fmea", None, os.path.join(self.tmp, "c"), stages_path=self.f.stages)
+
+
+    def test_two_artifacts_with_one_file_name_are_refused_naming_both_paths(self):
+        from merge import write_copy
+        arts = self.f.manifest["stages"][ORDER.index("fmea")]["artifacts"]
+        first = arts[0]["path"]
+        second = os.path.join(self.tmp, "older", "fmea.json")
+        os.makedirs(os.path.dirname(second))
+        dump(second, {"items": [{"id": "fmea-2"}]})
+        arts.append({"path": second, "sha256": L.sha256_file(second)})
+        folder = os.path.join(self.tmp, "copy")
+        with self.assertRaises(SystemExit) as ctx:
+            write_copy(self.f.manifest, "fmea", None, folder, stages_path=self.f.stages)
+        self.assertIn(first, str(ctx.exception))
+        self.assertIn(second, str(ctx.exception))
+        self.assertFalse(os.path.exists(folder))
+
+    def test_copy_interrupted_while_writing_its_provenance_leaves_no_unreadable_provenance(self):
+        from merge import write_copy, PROVENANCE
+        folder = os.path.join(self.tmp, "copy")
+        with writes_die_half_way(PROVENANCE):
+            try:
+                write_copy(self.f.manifest, "fmea", None, folder, stages_path=self.f.stages)
+            except (OSError, SystemExit):
+                pass
+        if os.path.exists(folder):
+            self.assertIsInstance(load(os.path.join(folder, PROVENANCE)), dict)
 
 
 class MergeTargetTests(Base):
@@ -362,6 +389,38 @@ class MergeTargetTests(Base):
                                "mode": "set_field", "map": "functions", "field": "functions"}], allocations=[])
         _, prov = self.merged("fmea", [{"id": "fmea-n1", "body": {"functions": {"NFR-1": ["F.1"]}}}])
         self.assertIn("NFR-1", prov["errors"][0])
+
+
+    def test_rejected_duplicate_leaves_the_side_map_unchanged(self):
+        self.targets("fmea", [{"artifact": "fmea.json", "pointer": "/items", "ids": "^fmea-n\\d+$",
+                               "split": {"note": "/notes"}}],
+                     items=[{"id": "fmea-1"}, {"id": "fmea-n1"}], notes={})
+        docs, prov = self.merged("fmea", [{"id": "fmea-n1", "body": {"note": "second"}}])
+        self.assertEqual(len(prov["errors"]), 1)
+        self.assertEqual(docs["fmea.json"]["notes"], {})
+
+    def test_record_rejected_by_its_second_target_is_not_kept_by_the_first(self):
+        self.targets("fmea", [
+            {"artifact": "fmea.json", "pointer": "/items", "ids": "^fmea-n\\d+$", "and_next": True},
+            {"artifact": "fmea.json", "pointer": "/others", "ids": "^fmea-n\\d+$"}],
+            items=[{"id": "fmea-1"}], others=[{"id": "fmea-n1"}])
+        docs, prov = self.merged("fmea", [{"id": "fmea-n1", "body": {"x": 1}}])
+        self.assertEqual(len(prov["errors"]), 1)
+        self.assertEqual(docs["fmea.json"]["items"], [{"id": "fmea-1"}])
+        self.assertEqual([a for a in prov["applied"] if a["id"] == "fmea-n1"], [])
+
+    def test_existing_delta_with_an_unknown_action_is_an_error_and_applies_nothing(self):
+        import glob
+        from merge import merge
+        self.f.change({"fmea": [{"id": "fmea-n1", "body": {"x": 1}}]})
+        path = sorted(glob.glob(os.path.join(self.tmp, "change-delta-fmea-*.json")))[-1]
+        doc = load(path)
+        doc["records"][-1]["action"] = "rename"
+        dump(path, doc)
+        _, prov = merge(self.f.manifest, "fmea", self.f.cr, stages_path=self.f.stages)
+        self.assertEqual(len(prov["errors"]), 1)
+        self.assertIn("rename", prov["errors"][0])
+        self.assertEqual([a for a in prov["applied"] if a["id"] == "fmea-n1"], [])
 
 
 class NewStageTests(Base):
@@ -825,6 +884,29 @@ class DrawingTests(Base):
         self.assertEqual(new["stage_failures"]["ffbd"]["count"], 1)
 
 
+    def test_drawing_with_no_pages_does_not_count_though_its_source_hash_matches(self):
+        self.f.change()
+        out = self.draw()
+        doc = load(out)
+        del doc["pages"]
+        dump(out, doc)
+        new, issues = self.f.fold()
+        self.assertEqual(issues, [])
+        self.assertEqual(new["stage_failures"]["ffbd"]["count"], 1)
+        self.assertNotIn("ffbd", new.get("drawings", {}))
+
+    def test_drawing_with_an_empty_page_list_does_not_count_though_its_source_hash_matches(self):
+        self.f.change()
+        out = self.draw()
+        doc = load(out)
+        doc["pages"] = []
+        dump(out, doc)
+        new, issues = self.f.fold()
+        self.assertEqual(issues, [])
+        self.assertEqual(new["stage_failures"]["ffbd"]["count"], 1)
+        self.assertNotIn("ffbd", new.get("drawings", {}))
+
+
 class SeedTests(Base):
     def test_seed_writes_a_count_for_every_stage_without_a_change(self):
         from seed import seed
@@ -1023,6 +1105,35 @@ class StaleBaseTests(Base):
         again, issues = self.f.fold()
         self.assertIsNone(again)
         self.assertEqual([c for c, _ in issues], ["C2"])
+
+
+    def test_a_manifest_named_older_but_produced_later_still_refuses_the_fold(self):
+        self.other("20261113T000000Z", produced_at="20261115T000000Z")
+        self.f.change()
+        _, issues = self.f.fold()
+        self.assertEqual([c for c, _ in issues], ["C2"])
+
+    def test_fold_publishes_nothing_when_another_fold_published_after_its_check(self):
+        import contextlib
+        import glob
+        import io
+        import fold as F
+        self.f.change()
+        real = F.fold
+
+        def fold_then_lose_the_race(*args, **kw):
+            result = real(*args, stages_path=self.f.stages, prd_root=self.f.prd, **kw)
+            self.other("20261120T000000Z")
+            return result
+
+        argv = ["fold.py", "--manifest", self.f.manifest_path, "--cr", self.f.cr_path, "--out-dir", self.tmp]
+        with mock.patch.object(F, "fold", fold_then_lose_the_race), mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                F.main()
+        self.assertEqual(ctx.exception.code, 1)
+        written = sorted(os.path.basename(p) for p in glob.glob(os.path.join(self.tmp, "change-links-fix-*.json")))
+        self.assertEqual(written, ["change-links-fix-20261114T000000Z.json", "change-links-fix-20261120T000000Z.json"])
 
 
 class LiveTargetTests(unittest.TestCase):

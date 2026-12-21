@@ -44,7 +44,7 @@ A request or read groups with others that share the method, the class, the paylo
 | `no_interface_reasons` | A reason for the operation whose first flow is the key, kept only when no interface carries its flows. |
 | `built_routes` | The class of each built command, or null. |
 | `built_match` | The design flow each built command serves, or null. |
-| `non_api_interfaces` | One record per interface that no operation serves: `interface`, `transport` and `reason`. |
+| `non_api_interfaces` | One record per interface that no operation serves: `interface`, `transport` and `reason`. An optional `contract` holds `kind` `script` with `command`, `arguments` (`name`, `required`), `exit_codes` (`code`, `meaning`) and `output`, or `kind` `file` with `path` and `schema`. A contract with no `exit_codes` or no `schema` fails the schema check. |
 
 ## The when rule of an error
 

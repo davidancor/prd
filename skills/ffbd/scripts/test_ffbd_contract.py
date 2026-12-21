@@ -327,6 +327,18 @@ class ContractCheck(Base):
             self.assertIsNone(r.report)
             self.assertIn(missing, r.err)
 
+    def test_two_decomposition_functions_files_are_bad_input_naming_both(self):
+        p = Project(self.tmp)
+        for stamp in ("2026-01-01", "2026-01-02"):
+            dump(os.path.join(p.plane, f"decomposition-functions-v1-{stamp}.json"), {"functions": []})
+        os.replace(os.path.join(p.plane, "decomposition-functions-v1-2026-01-01.json"),
+                   os.path.join(p.plane, "decomposition-functions-v1-2026-01-03.json"))
+        r = p.run_check()
+        self.assertEqual(r.code, 2, r.out + r.err)
+        self.assertNotIn("Traceback", r.err)
+        self.assertIn("decomposition-functions-v1-2026-01-02.json", r.err)
+        self.assertIn("decomposition-functions-v1-2026-01-03.json", r.err)
+
     def test_an_upstream_copy_without_its_file_is_bad_input(self):
         p = Project(self.tmp)
         os.remove(os.path.join(p.plane, "decomposition-plane-v1-2026-01-01.json"))
@@ -679,6 +691,72 @@ class DrawText(Base):
         pages = ffbd.draw_pages(Project(self.tmp).art)
         self.assertEqual([name for name, _ in pages], ["F.0 Mini system", "F.1 Take the order", "F.2 Ship the order"])
         self.assertTrue(all(text.startswith("flowchart") for _, text in pages))
+
+
+def with_gate(open_node):
+    """A closed OR gate on F.1 whose open end is spelled open_node, the bare id or OR.1.open."""
+    def mutate(a):
+        a["logic_gates"].append({"id": "OR.1", "kind": "OR", "open_pos": "node OR.1", "close_pos": "node OR.1.close",
+                                 "guard": "g", "purpose": "p", "diagram": "F.1"})
+        a["arrows"][:] = [x for x in a["arrows"] if (x["from"], x["to"]) != ("F.1.1", "F.1.2")]
+        a["arrows"] += [{"from": "F.1.1", "to": open_node, "kind": "trigger"},
+                        {"from": open_node, "to": "F.1.2", "kind": "trigger", "label": "yes"},
+                        {"from": open_node, "to": "OR.1.close", "kind": "trigger", "label": "no"},
+                        {"from": "OR.1.close", "to": "F.1.2", "kind": "trigger"}]
+    return mutate
+
+
+class OpeningNodeSpelling(Base):
+    def test_a_gate_opened_at_its_dot_open_node_passes_the_same_checks_as_the_bare_id(self):
+        bare = Project(self.tmp, mutate=with_gate("OR.1")).run_check()
+        spelled = Project(os.path.join(self.tmp, "b"), mutate=with_gate("OR.1.open")).run_check()
+        self.assertEqual(sorted(bare.failing()), sorted(spelled.failing()))
+
+    def test_a_dot_open_arrow_end_is_a_known_node_for_k4(self):
+        spelled = Project(self.tmp, mutate=with_gate("OR.1.open")).run_check()
+        self.assertNotIn("FFBD.K4", spelled.failing())
+
+    def test_a_gate_opened_at_its_dot_open_node_is_not_reported_unopened(self):
+        spelled = Project(self.tmp, mutate=with_gate("OR.1.open")).run_check()
+        self.assertNotIn("FFBD.K6", spelled.failing())
+
+
+class BuildCanBeRetried(Base):
+    def setUp(self):
+        super().setUp()
+        self.spec, self.flows = os.path.join(self.tmp, "spec.json"), os.path.join(self.tmp, "flows.json")
+        self.plane, self.out = os.path.join(self.tmp, "plane.json"), os.path.join(self.tmp, "out")
+        dump(self.spec, mini_spec())
+        dump(self.flows, mini_flows())
+        dump(self.plane, mini_plane())
+
+    def build(self):
+        argv = [sys.executable, SCRIPT, "build", "--spec", self.spec, "--flows", self.flows,
+                "--decomposition", self.plane, "--out", self.out]
+        return subprocess.run(argv, capture_output=True, text=True)
+
+    def test_a_build_that_fails_on_the_decomposition_leaves_no_ffbd_file_behind(self):
+        with open(self.plane, "w") as f:
+            f.write("{not json")
+        failed = self.build()
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertFalse(os.path.exists(os.path.join(self.out, "ffbd-v1.json")), failed.stdout + failed.stderr)
+
+    def test_a_build_retried_into_the_same_folder_after_a_failure_succeeds(self):
+        with open(self.plane, "w") as f:
+            f.write("{not json")
+        self.build()
+        dump(self.plane, mini_plane())
+        retry = self.build()
+        self.assertEqual(retry.returncode, 0, retry.stdout + retry.stderr)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "ffbd-v1.json")))
+
+    def test_a_build_still_refuses_to_overwrite_a_finished_build(self):
+        self.assertEqual(self.build().returncode, 0)
+        before = load(os.path.join(self.out, "ffbd-v1.json"))
+        again = self.build()
+        self.assertEqual(again.returncode, 3, again.stdout + again.stderr)
+        self.assertEqual(load(os.path.join(self.out, "ffbd-v1.json")), before)
 
 
 if __name__ == "__main__":

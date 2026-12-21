@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Data flows
@@ -125,7 +125,11 @@ A `GAP` is never a pass. Without `--spec`, checks D7, D8, D9, D11 and D12 are a 
 
 ## Drawing
 
-`ofk/level0.ofk` draws processes as ellipses, externals as rectangles and stores as cylinders. It draws one edge for each source and sink pair. The label lists the `DE` ids. The diagram is level 0 only. This skill does not draw a level 1 frame for each process.
+`ofk/level0.ofk` draws processes as ellipses, externals as rectangles and stores as cylinders. It draws one edge for each source and sink pair. The label lists the `DE` ids, with a run of three or more written as `first-last`. Every node has a `pin:`, every edge names its `from:` and `to:` sides, and an ellipse or a cylinder is as wide as its label. `draw` also writes the path of each arrow and the place of its label into the scene, so no two arrows share a line and no two labels overlap.
+
+Draw from `ofk/level0.ofk`. Never write C4 syntax (`[Component]`, `[External system]`) by hand, and never replace the shapes or the short `DE` labels with prose. After drawing, run `check --copy <copy> --report <report.json> --spec <spec.json> --drawing <file>.openflow.json`. Rule `DF.DRAW` fails on a wrong shape, a missing store, an external with no arrow, a label over 60 characters, overlapping or out-of-bounds nodes, two arrows whose labels overlap, and an ellipse or cylinder with a label wider than its shape.
+
+The diagram is level 0 only. This skill does not draw a level 1 frame for each process.
 
 Steps 1 to 5 and the limits below are the OpenFlowKit path. With another viewer, run `draw` of this stage with `--viewer <v>`, then open the file it writes beside the `.openflow.json`.
 
@@ -138,7 +142,7 @@ Steps 1 to 5 and the limits below are the OpenFlowKit path. With another viewer,
 ### OpenFlowKit limits
 
 - For large drawings, use the viewer's file import instead of a browser upload tool. See `openflowkit-ops` for the viewers.
-- To add the page to a large canvas, draw it in a file-mode document. Copy its first page into a copy of the canvas file by script. Ask the user to import that file from the OpenFlowKit home page.
+- To add the pages to one project document, run `merge_pages.py` of `openflowkit-ops` after `draw`. Ask the user to import the project file from the OpenFlowKit home page.
 - `update_diagram` drops hand styling. Restyle after each redraw.
 - Draw once, look at the picture, then fix the layout. The first layout of a large diagram rarely reads well.
 

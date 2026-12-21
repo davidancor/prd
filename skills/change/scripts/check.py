@@ -34,6 +34,13 @@ import links as L  # noqa: E402
 from impact import compute_state, parse_rebase  # noqa: E402
 
 
+def first_data_target(targets, docs, rid):
+    """The (target, artifact name) of a record that merge.py writes first, or None when it lands in stage-effects.json."""
+    from merge import targets_for
+    hits = targets_for(targets, docs, rid)
+    return hits[0] if hits and not hits[0][0].get("effects") else None
+
+
 def prefixed_element(manifest, sdoc, sid, rid, merged, stages_path):
     """T5. True when a record whose merge target strips a prefix names an element that is in the target's list.
 
@@ -42,13 +49,13 @@ def prefixed_element(manifest, sdoc, sid, rid, merged, stages_path):
     of the stage may hold the same ID. None for any other record, and for a target that is not a list of elements:
     T5 then reads the record ID alone.
     """
-    from merge import merge, target_for, element_id, find
+    from merge import merge, element_id, find
     targets = sdoc.get("merge_targets", {}).get(sid)
     if not targets:
         return None
     if sid not in merged:
         merged[sid] = merge(manifest, sid, None, stages_path=stages_path)[0]
-    hit = target_for(targets, merged[sid], rid)
+    hit = first_data_target(targets, merged[sid], rid)
     if not hit:
         return None
     t, name = hit
@@ -66,7 +73,7 @@ def prefixed_element(manifest, sdoc, sid, rid, merged, stages_path):
 
 def whole_record_issues(manifest, records, where, sdoc, stages_path):
     """T8. A revise replaces the whole element, so its body must keep every key the element has now."""
-    from merge import merge, target_for, element_id, find
+    from merge import merge, element_id, find
     out, merged = [], {}
     for rid, r in records.items():
         sid = where[rid]
@@ -76,7 +83,7 @@ def whole_record_issues(manifest, records, where, sdoc, stages_path):
         if sid not in merged:
             merged[sid] = merge(manifest, sid, None, stages_path=stages_path)[0]
         docs = merged[sid]
-        hit = target_for(targets, docs, rid)
+        hit = first_data_target(targets, docs, rid)
         if not hit:
             continue
         t, name = hit

@@ -3,13 +3,13 @@
 import argparse
 import collections
 import datetime
-import fnmatch
 import hashlib
 import html
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import tempfile
 
@@ -51,7 +51,11 @@ def sources(spec, base):
     return data, hashes
 
 
-def derive(spec, data, hashes):
+Inputs = collections.namedtuple('Inputs', 'hand flows ffbd plane groups funcs native homes entries owner direct')
+
+
+def index_inputs(spec, data, hashes):
+    """Validate the four inputs against each other and the spec, and index them by id."""
     hand, flows, ffbd, plane = (data[k] for k in INPUTS)
     require(not spec.get('source_hashes') or spec['source_hashes'] == hashes, 'Source snapshot changed. Review the upstream change before updating the spec hashes.')
     named_paths = spec['system_flows'] + spec['control_loops']
@@ -95,6 +99,11 @@ def derive(spec, data, hashes):
         require(flow in owner and a in funcs and b in funcs, f'Unknown direct-flow reference: {flow}')
         require(owner[flow] in (a, b), f'Direct flow owner is not an endpoint: {flow}')
         require(flow in {r['ref'] for r in native[a]['outputs']} and flow in {r['ref'] for r in native[b]['inputs']}, f'Direct flow absent from FFBD ports: {flow}')
+    return Inputs(hand, flows, ffbd, plane, groups, funcs, native, homes, entries, owner, direct)
+
+
+def derive(spec, data, hashes):
+    hand, flows, ffbd, plane, groups, funcs, native, homes, entries, owner, direct = index_inputs(spec, data, hashes)
     cells = collections.defaultdict(lambda: {'direct': [], 'control': [], 'records': []})
     external, ledger, conflicts = [], [], []
     writers, readers = collections.defaultdict(list), collections.defaultdict(list)
@@ -103,9 +112,9 @@ def derive(spec, data, hashes):
         note = json.loads(e['notes']) if isinstance(e['notes'], str) else e['notes']
         require(all(isinstance(note.get(k), list) and all(isinstance(r, str) for r in note[k]) for k in ('reads', 'writes')), f'Invalid record notes: {key}')
         f = owner[key]
-        for record in note['writes']:
+        for record in dict.fromkeys(note['writes']):
             writers[record].append((f, key))
-        for record in note['reads']:
+        for record in dict.fromkeys(note['reads']):
             readers[record].append((f, key))
         ends = [x for x in (e['source'], e['sink']) if x.startswith(prefix)]
         classification = 'within_function_or_platform_record'
@@ -153,15 +162,17 @@ def derive(spec, data, hashes):
     require(len(rejected) == len(exclusions), 'Record exclusion does not match a current writer-reader pair')
     gates = indexed(ffbd['logic_gates'], 'gate')
     gate_nodes = {node: g for k, g in gates.items() for node in (k, k + '.close')}
+    opened = {k + '.open': k for k in gates}
     require(not set(gate_nodes) & set(native), 'Gate and function ids collide')
     adj, arrows = collections.defaultdict(list), []
     for n, a in enumerate(ffbd['arrows'], 1):
-        require(a['from'] in native or a['from'] in gate_nodes, f'Unknown arrow source: {a}')
-        require(a['to'] in native or a['to'] in gate_nodes, f'Unknown arrow sink: {a}')
+        source, sink = opened.get(a['from'], a['from']), opened.get(a['to'], a['to'])
+        require(source in native or source in gate_nodes, f'Unknown arrow source: {a}')
+        require(sink in native or sink in gate_nodes, f'Unknown arrow sink: {a}')
         key = f'A{n:03d}'
-        adj[a['from']].append((a['to'], key, a.get('label', '')))
-        kind = 'gate_link' if a['from'] in gate_nodes or a['to'] in gate_nodes else 'function_link'
-        arrows.append({'id': key, **a, 'classification': kind, 'path_refs': []})
+        adj[source].append((sink, key, a.get('label', '')))
+        kind = 'gate_link' if source in gate_nodes or sink in gate_nodes else 'function_link'
+        arrows.append({'id': key, **a, 'from': source, 'to': sink, 'classification': kind, 'path_refs': []})
     # Both hierarchy levels retain evidence. Summary-only paths never prove a leaf-level execution route.
     for start in native:
         todo = [(start, [], [], [])]
@@ -234,7 +245,9 @@ def derive(spec, data, hashes):
 
 
 def audit_walk(path, ffbd, homes, closed):
-    by_id = {f'A{n:03d}': a for n, a in enumerate(ffbd['arrows'], 1)}
+    gates = {g['id']: g for g in ffbd['logic_gates']}
+    opened = {k + '.open': k for k in gates}
+    by_id = {f'A{n:03d}': {**a, 'from': opened.get(a['from'], a['from']), 'to': opened.get(a['to'], a['to'])} for n, a in enumerate(ffbd['arrows'], 1)}
     ids = path.get('witness_arrows', [])
     result = {'status': 'GAP', 'scope': 'Structural function walk only. Guard feasibility and AND synchronization are not proved.', 'arrow_ids': ids}
     if not ids or any(x not in by_id for x in ids):
@@ -249,7 +262,6 @@ def audit_walk(path, ffbd, homes, closed):
     valid = valid and nodes[0] in homes and nodes[-1] in homes and route == path['route']
     valid = valid and all(node in homes or node not in {f['id'] for f in ffbd['functions']} for node in nodes)
     valid = valid and (not closed or nodes[0] == nodes[-1])
-    gates = {g['id']: g for g in ffbd['logic_gates']}
     branches = [{'arrow': key, 'gate': a['from'], 'branch': a.get('label', ''),
                  'condition': gates[a['from']].get('guard') or gates[a['from']].get('termination')} for key, a in zip(ids, chain) if a['from'] in gates]
     return {**result, 'status': 'PASS' if valid else 'FAIL', 'nodes': nodes, 'group_route': route, 'branches': branches}
@@ -380,12 +392,13 @@ def check(chart, expected, spec, data):
         'render_checks': 'UNVERIFIED: R1 browser screenshot and DOM, R2 every canvas frame, R3 saved-file roundtrip'}
 
 
-def render(chart, out):
+def matrix_dsl(chart):
+    """The OpenFlow DSL of the matrix, and the HTML table rows of the same cells."""
     esc = html.escape
     groups = chart['subsystems']
     lookup = {(x['from'], x['to']): x for x in chart['interfaces']}
     colors = {'direct': '#d7eee7', 'control': '#dce9f7', 'candidate': '#fff0ce', 'blank': '#f3f5f8', 'diagonal': '#ccd6e5'}
-    dsl = ['flowchart right', 'title: N² | ' + chart['project_name'], 'icons: off', 'appearance: paper']
+    dsl = ['flowchart right', 'icons: off', 'appearance: paper']
     def node(key, text, x, y, w, h, kind):
         dsl.append(f'{key} = {json.dumps(text, ensure_ascii=False)} [rect, {colors[kind]}, pin: {x},{y}, width: {w}, height: {h}]')
     node('n2key', chart['status'].upper()+', ready false. Row sends → column receives. Green direct, blue control, amber candidate. Evidence in HTML.', 0, 60, 650, 90, 'blank')
@@ -405,7 +418,14 @@ def render(chart, out):
             cells.append(f'<td class="{kind}">{content}</td>')
             node(f'cell{r}x{c}', label, (c+1)*245, 260+r*165, 239, 159, kind)
         rows.append('<tr><th scope="row">'+esc(a['id']+' '+a['name'])+'</th>'+''.join(cells)+'</tr>')
-    (out/'n2.ofk').write_text('\n'.join(dsl)+'\n')
+    return '\n'.join(dsl)+'\n', rows
+
+
+def render(chart, out):
+    esc = html.escape
+    groups = chart['subsystems']
+    dsl, rows = matrix_dsl(chart)
+    (out/'n2.ofk').write_text(dsl)
     def text(value):
         return esc(', '.join(map(str, value)) if isinstance(value, list) else str(value))
     def table(headers, data):
@@ -484,7 +504,7 @@ def upstream_inputs(args):
         data[key] = SC.one_doc(docs, pattern)
         if not isinstance(data[key], dict):
             raise SC.BadInput(f'the {stage} file {pattern} is not a JSON object')
-        name = next(n for n in docs if fnmatch.fnmatch(n, pattern))
+        name = next(n for n, doc in docs.items() if doc is data[key])
         hashes[key] = SC.sha256_bytes(path if os.path.isfile(path) else os.path.join(path, name))
     return data, hashes
 
@@ -612,10 +632,6 @@ class NotRun(Exception):
     """A rule cannot be judged because an input it reads is absent. The message is the reason."""
 
 
-def uniq(items):
-    return list(dict.fromkeys(items))
-
-
 def text(value):
     return isinstance(value, str) and value.strip() != ''
 
@@ -701,7 +717,7 @@ def row_field(field):
         for i, row in enumerate(rows):
             if not isinstance(row, dict) or (field not in row and required) or (field in row and not ctx.valid(sub, row[field])):
                 bad.append(element_id(row, key, i))
-        return uniq(bad)
+        return SC.uniq(bad)
     return run
 
 
@@ -728,7 +744,7 @@ def deviating_criticality():
                 continue
             if entries[ref].get('criticality') != row.get('criticality') and not text(row.get('criticality_override_rationale')):
                 bad.append(element_id(row, key, i))
-        return uniq(bad)
+        return SC.uniq(bad)
     return run
 
 
@@ -736,24 +752,24 @@ def endpoints_in_ffbd(ctx):
     """R21. The producer and the consumer of each row are function IDs of the FFBD."""
     ids = {f['id'] for f in ctx.functions() if isinstance(f, dict) and isinstance(f.get('id'), str)}
     key, rows = ctx.matrix_rows()
-    return uniq(element_id(row, key, i) for i, row in enumerate(rows)
-                if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] in ids for k in ('producer', 'consumer')))
+    return SC.uniq(element_id(row, key, i) for i, row in enumerate(rows)
+                   if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] in ids for k in ('producer', 'consumer')))
 
 
 def flow_ref_resolves(ctx):
     """R22. A data_flow_ref that is set resolves to an entry of the data flows."""
     entries = ctx.flow_entries()
     key, rows = ctx.matrix_rows()
-    return uniq(element_id(row, key, i) for i, row in enumerate(rows)
-                if isinstance(row, dict) and row.get('data_flow_ref') and not (isinstance(row['data_flow_ref'], str) and row['data_flow_ref'] in entries))
+    return SC.uniq(element_id(row, key, i) for i, row in enumerate(rows)
+                   if isinstance(row, dict) and row.get('data_flow_ref') and not (isinstance(row['data_flow_ref'], str) and row['data_flow_ref'] in entries))
 
 
 def adjacency_from_ffbd(ctx):
     """R24. Each row joins two different top-level functions that an FFBD edge joins."""
     pairs = ctx.derived_pairs()
     key, rows = ctx.matrix_rows()
-    return uniq(element_id(row, key, i) for i, row in enumerate(rows)
-                if not isinstance(row, dict) or (top_function(row.get('producer')), top_function(row.get('consumer'))) not in pairs)
+    return SC.uniq(element_id(row, key, i) for i, row in enumerate(rows)
+                   if not isinstance(row, dict) or (top_function(row.get('producer')), top_function(row.get('consumer'))) not in pairs)
 
 
 def not_shipped_empty(ctx):
@@ -778,7 +794,7 @@ def pair_once(ctx):
     seen = {}
     for r in rows:
         seen.setdefault((r[1], r[2]), []).append(r[0])
-    return uniq(i for r in rows for i in seen[(r[1], r[2])] if len(seen[(r[1], r[2])]) > 1)
+    return SC.uniq(i for r in rows for i in seen[(r[1], r[2])] if len(seen[(r[1], r[2])]) > 1)
 
 
 def listed_ids(chart):
@@ -799,7 +815,7 @@ def listed_endpoints(ctx):
     named = [r[4]['id'] for r in rows if isinstance(r[4].get('id'), str)]
     repeated = [r[0] for r in rows if isinstance(r[4].get('id'), str) and named.count(r[4]['id']) > 1]
     loops = [r[0] for r in rows if isinstance(r[1], str) and r[1] == r[2]]
-    return uniq(repeated + outside_list(ctx) + loops)
+    return SC.uniq(repeated + outside_list(ctx) + loops)
 
 
 def interface_type(ctx):
@@ -831,7 +847,7 @@ def flow_hops(key, closed):
             name = flow.get('id') if isinstance(flow, dict) and text(flow.get('id')) else flow.get('name') if isinstance(flow, dict) and text(flow.get('name')) else f'/{key}/{i}'
             if hop_problem(path, pairs, 3 if closed else 2) or (closed and path[0] != path[-1]):
                 bad.append(name)
-        return uniq(bad)
+        return SC.uniq(bad)
     return run
 
 
@@ -856,19 +872,19 @@ def endpoint_reconciliation(ctx):
 
 def label_length(ctx):
     """R45. A matrix cell label stays under about 25 characters."""
-    return uniq(r[0] for r in ctx.interfaces() if isinstance(r[3], str) and len(r[3]) > 25)
+    return SC.uniq(r[0] for r in ctx.interfaces() if isinstance(r[3], str) and len(r[3]) > 25)
 
 
 def boundary_table(ctx):
     """R46. Boundary interfaces sit in a separate table. No matrix interface ends outside the listed subsystems."""
-    return uniq(([] if isinstance(ctx.chart.get('external_interfaces'), list) else ['/external_interfaces']) + outside_list(ctx))
+    return SC.uniq(([] if isinstance(ctx.chart.get('external_interfaces'), list) else ['/external_interfaces']) + outside_list(ctx))
 
 
 def external_fields(ctx):
     """R47. Each external interface lists its id, from, to and data."""
     value = ctx.chart.get('external_interfaces')
-    return uniq(element_id(x, 'external_interfaces', i) for i, x in enumerate(value if isinstance(value, list) else [])
-                if not isinstance(x, dict) or not all(text(x.get(k)) for k in ('id', 'from', 'to', 'data')))
+    return SC.uniq(element_id(x, 'external_interfaces', i) for i, x in enumerate(value if isinstance(value, list) else [])
+                   if not isinstance(x, dict) or not all(text(x.get(k)) for k in ('id', 'from', 'to', 'data')))
 
 
 def subsystem_count(ctx):
@@ -892,12 +908,12 @@ def responsibility(ctx):
         d = s.get('description') if isinstance(s, dict) else None
         if not text(d) or sentence_count(d) > 2:
             bad.append(element_id(s, 'subsystems', i))
-    return uniq(bad)
+    return SC.uniq(bad)
 
 
 def operand_named(ctx):
     """R53. Each interface names what crosses it."""
-    return uniq(r[0] for r in ctx.interfaces() if not text(r[3]))
+    return SC.uniq(r[0] for r in ctx.interfaces() if not text(r[3]))
 
 
 def build_rules():
@@ -1063,20 +1079,34 @@ def contract_apply(records, args):
     return problems
 
 
+def matrix_problems(scene, n):
+    """What is wrong with the first page as an n by n matrix: a missing or stray header or cell, or a cell off its row or column."""
+    at = {x['id']: x['transform']['translation'] for x in scene['pages'][0]['nodes']}
+    heads = [f'{kind}{i}' for kind in ('row', 'col') for i in range(n)]
+    cells = [f'cell{r}x{c}' for r in range(n) for c in range(n)]
+    problems = [f'{x} is missing' for x in heads + cells if x not in at]
+    problems += [f'{x} is not part of a {n} by {n} matrix' for x in at if x.startswith('cell') and x not in cells]
+    for r in range(n):
+        for c in range(n):
+            cell, row, col = at.get(f'cell{r}x{c}'), at.get(f'row{r}'), at.get(f'col{c}')
+            if cell and row and col and (cell['x'] != col['x'] or cell['y'] != row['y']):
+                problems.append(f'cell{r}x{c} is not at the position of row {r} and column {c}')
+    return problems
+
+
 def contract_draw(args):
     chart = SC.one_doc(args.docs, 'n2-chart-*.json')
     if not isinstance(chart, dict):
         raise SC.BadInput('the n2 chart in the copy must be a JSON object')
-    with tempfile.TemporaryDirectory() as tmp:
-        failure = None
-        try:
-            render(chart, Path(tmp))
-        except Exception as error:
-            failure = error  # render writes n2.ofk before the HTML tables, and draw needs only n2.ofk.
-        if not (Path(tmp) / 'n2.ofk').exists():
-            raise SC.BadInput(f'the chart cannot be drawn: {type(failure).__name__}: {failure}')
-        dsl = (Path(tmp) / 'n2.ofk').read_text()
-    return SC.scene_from_ofk([('N² matrix', dsl)], 'N² ' + str(chart.get('project_name', '')))
+    try:
+        dsl, _ = matrix_dsl(chart)
+    except Exception as error:
+        raise SC.BadInput(f'the chart cannot be drawn: {type(error).__name__}: {error}')
+    scene = SC.scene_from_ofk([('N² matrix', dsl)], 'N² ' + str(chart.get('project_name', '')))
+    problems = matrix_problems(scene, len(chart['subsystems']))
+    if problems:
+        raise SC.BadInput('the drawing is not the N by N matrix: ' + '; '.join(problems))
+    return scene
 
 
 def main(argv=None):
@@ -1112,14 +1142,17 @@ def main(argv=None):
         report = check(chart, expected, spec, data)
         if args.command == 'build':
             require(not args.out.exists(), 'Refusing to overwrite output folder')
-            args.out.mkdir(parents=True)
             chart['status'] = 'data_checked' if report['verdict'] == 'PASS' else 'provisional'
             chart['ready'] = False
-            write(args.out/'n2-chart-v1.json', chart)
-            write(args.out/'check-report.json', report)
             spec['inputs'] = {k: str((args.spec.parent / p).resolve()) for k,p in spec['inputs'].items()}
-            write(args.out/'n2-spec.json', spec)
-            render(chart, args.out)
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=args.out.parent) as staged:
+                os.chmod(staged, 0o755)
+                write(Path(staged)/'n2-chart-v1.json', chart)
+                write(Path(staged)/'check-report.json', report)
+                write(Path(staged)/'n2-spec.json', spec)
+                render(chart, Path(staged))
+                shutil.copytree(staged, args.out)
         print(json.dumps(report, indent=2))
         return 0 if report['verdict'] == 'PASS' else 1
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:

@@ -363,6 +363,43 @@ class GateRule(Case):
                 self.assertIn('TS.R2 TG-2:', done.stdout)
 
 
+class MeasuredTimes(Case):
+    SUM_TEN_SECONDS = (3, 3, 4)
+
+    def measure(self, seconds=SUM_TEN_SECONDS, budget=None):
+        def change(d):
+            for level, value in zip(d['levels'], seconds):
+                level['measured'] = {'value': value, 'unit': 's', 'command': level['command'], 'date': '2026-12-04', 'machine': 'laptop'}
+            d['gates'][1]['time_budget'] = budget or {'value': 12, 'unit': 's', 'basis': 'Measured'}
+        self.p.edit(change)
+
+    def test_a_gate_budget_above_the_measured_sum_of_its_levels_needs_no_upstream_source(self):
+        self.measure()
+        self.fails_only(set())
+
+    def test_a_gate_budget_under_the_measured_sum_of_its_levels_fails_the_budget_rule(self):
+        self.measure(budget={'value': 8, 'unit': 's', 'basis': 'Measured'})
+        self.fails_one('TS.R2', ['TG-2'])
+
+    def test_a_measured_budget_on_a_level_with_no_measured_time_fails_the_budget_rule(self):
+        self.measure()
+        self.p.edit(lambda d: d['levels'][0].pop('measured'))
+        self.fails_one('TS.R2', ['TG-2'])
+
+    def test_a_measured_time_with_no_machine_fails_the_schema_rule(self):
+        self.measure(budget={'stage': 'requirements', 'id': 'PAR-5', 'value': 10, 'unit': 'min'})
+        self.p.edit(lambda d: d['levels'][0]['measured'].pop('machine'))
+        self.fails_one('TS.S1', ['TL-1'])
+
+    def test_a_flow_that_names_a_level_the_file_lacks_fails_the_flow_rule(self):
+        self.p.edit(lambda d: d['flows'][0].update(level='TL-9'))
+        self.fails_one('TS.R4', ['TF-1'])
+
+    def test_a_placement_in_a_level_that_its_gate_does_not_run_fails_the_level_rule(self):
+        self.p.edit(lambda d: d.update(placements=[{'id': 'TP-1', 'test': 'the lint config test', 'level': 'TL-3', 'gate': 'TG-1'}]))
+        self.fails_one('TS.R3', ['TP-1'])
+
+
 class LevelRule(Case):
     def test_a_level_in_no_gate_and_with_no_disposition_fails(self):
         self.p.edit(lambda d: d['dispositions'].pop(0))

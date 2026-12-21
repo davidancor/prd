@@ -1,12 +1,12 @@
 # prd
 
-Version 0.14.1 provides 26 systems-engineering skills for Claude Code, Cursor, Codex and Gemini CLI.
+Version 0.15.0 provides 28 systems-engineering skills for Claude Code, Cursor, Codex and Gemini CLI.
 Start with a system boundary and use cases, then build requirements, architecture, interfaces and verification artifacts.
 Each stage writes files in your project and checks their trace links.
 
-The stage graph has 23 entries, with 21 implemented owning scripts.
-`architecture-handoff` and `slice-plans` are planned and have no owning scripts yet.
-Their `NOT_BUILT` results remain visible in change reports.
+The stage graph has 24 entries, with 23 implemented owning scripts.
+`architecture-handoff` is planned and has no owning script yet.
+Its `NOT_BUILT` result remains visible in change reports.
 The `change` skill checks records, upstream hashes and stage failures before folding a change.
 
 ## Install
@@ -83,7 +83,7 @@ It asks the two onboarding questions and writes `plans/system-design/prd-setting
 Add `--project <folder>` to run it from another folder.
 
 The root `gemini-extension.json` identifies this extension.
-Gemini automatically discovers its 26 skills in `skills/`, without a separate manifest field.
+Gemini automatically discovers its 28 skills in `skills/`, without a separate manifest field.
 Use `/skills list` to check discovery, then request a skill by name.
 See the [Gemini extension reference](https://geminicli.com/docs/extensions/reference/).
 
@@ -172,6 +172,8 @@ See `skills/change/references/stage-contract.md` for the connector and hash cont
 | `coding-guidelines` | Derives project coding rules from design decisions |
 | `test-strategy` | Defines verification methods and test ownership |
 | `acceptance-suite` | Builds traceable acceptance criteria and test cases |
+| `verification-pack` | Builds a verification skill seed that binds wire names to acceptance test rows |
+| `slice-plans` | Builds vertical-path slice plans ranked by scaffold, core path and parallel paths |
 | `design-review` | Reviews design decisions and unresolved evidence |
 | `change` | Propagates changes through the stage graph and checks the fold |
 | `openflowkit-ops` | Chooses and operates the diagram viewer for stage JSON. OpenFlowKit is the default |
@@ -180,7 +182,7 @@ See `skills/change/references/stage-contract.md` for the connector and hash cont
 
 Implemented stages are `context-diagram`, `use-cases`, `data-flows`, `decomposition`, `ffbd`, `n2`, `use-case-behavior`, and `fmea`.
 They also include `requirements`, `form-function`, `decision-network`, `decision-triage`, `house-of-quality`, `class-model`, and `interface-matrix`.
-The remaining implemented stages are `data-schema`, `api-design`, `interface-contract`, `coding-guidelines`, `test-strategy`, and `acceptance-suite`.
+The remaining implemented stages are `data-schema`, `api-design`, `interface-contract`, `coding-guidelines`, `test-strategy`, `acceptance-suite`, `verification-pack`, and `slice-plans`.
 Several skills share a stage. `design-review` is a review workflow, while `change` and `openflowkit-ops` provide supporting workflows.
 The complete graph and owning scripts are recorded in `skills/change/stages.json`.
 
@@ -190,7 +192,7 @@ Parcel is a fictional delivery pilot with one depot and about 300 parcels daily.
 Its worked change lets recipients collect parcels at pickup points after a missed delivery.
 Read the design, records and walkthrough in `skills/change/examples/parcel/README.md`.
 
-The example covers all 23 stages in the graph, including the interface contract and the two stages without owning scripts.
+The example covers all 24 stages in the graph, including the interface contract and the stage without an owning script.
 The runner verifies the baseline, traces CR-1 to the slice 2 addendum, and folds it with zero record failures.
 Run it without diagram tooling:
 
@@ -209,7 +211,7 @@ python3 -m pip install '.[dev]'
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/release-check.py --tests --example
 ```
 
-The release checker validates metadata for all 26 skills and runs each public pytest file separately.
+The release checker validates metadata for all 28 skills and runs each public pytest file separately.
 Separate processes avoid collisions between stage test module names.
 Stage entrypoints declared in `skills/change/stages.json` are excluded from pytest discovery.
 It also checks licensing, notices, installation text and private-content exclusions.

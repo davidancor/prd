@@ -1260,5 +1260,24 @@ class DrawTests(Contract):
         self.assertIsNone(doc)
 
 
+class BuildRefusalTests(Tmp):
+    def build(self, spec):
+        dump(self.path("spec.json"), spec)
+        dump(self.path("flows.json"), SMALL_FLOWS)
+        return run("build", "--spec", self.path("spec.json"), "--flows", self.path("flows.json"), "--out", self.path("built"))
+
+    def test_a_build_with_a_true_essential_complexity_exits_3_and_writes_no_artifact(self):
+        code, so, se = self.build({**SMALL_SPEC, "essential_complexity": True})
+        self.assertEqual(code, 3, so + se)
+        self.assertIn("essential_complexity", se)
+        self.assertEqual(glob.glob(self.path("built", "*.json")), [])
+
+    def test_a_corrected_spec_builds_into_the_folder_that_a_refused_build_used(self):
+        self.build({**SMALL_SPEC, "essential_complexity": True})
+        code, so, se = self.build(SMALL_SPEC)
+        self.assertEqual(code, 0, so + se)
+        self.assertEqual(len(glob.glob(self.path("built", "*.json"))), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

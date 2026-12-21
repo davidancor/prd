@@ -36,15 +36,15 @@ A record ID of a copy is a value under an `id` key, or a map key shaped like an 
 
 ## Record and stage rules
 
-Records are the elements of `gates`, `levels`, `flows` and `dispositions`. A record rule reports two entries, as `Report.per_record` writes them. `<ID>` judges the records of the open change, which `merge-provenance.json` lists. `<ID>.baseline` counts every other failing record. `check` prints one line per failing record with the reason, such as `TS.R2 TG-2: time budget: 12 differs from 10 at the source`.
+Records are the elements of `gates`, `levels`, `flows`, `dispositions` and `placements`. A record rule reports two entries, as `Report.per_record` writes them. `<ID>` judges the records of the open change, which `merge-provenance.json` lists. `<ID>.baseline` counts every other failing record. `check` prints one line per failing record with the reason, such as `TS.R2 TG-2: time budget: 12 differs from 10 at the source`.
 
 | Rule | Class | Passes when |
 |---|---|---|
 | `TS.S1` | record | The file validates against `test-strategy.schema.json` through `stage_contract.zod_view`. An error inside a record is named by its ID. An error outside the records is named by its JSON pointer and counts under `.baseline`. The schema types the fields. The rules below own their presence and counts. |
 | `TS.R1` | record | Every cite resolves. A stage cite names one of the eight upstream stages. Its `id` is a record ID of that copy, and its `pointer` resolves in a file of that copy. With both, the element at the pointer holds that ID, or the last pointer part is the ID. An input cite names a row of the input. A level cite names a level of the file. The `enforces` cites of a gate count. |
-| `TS.R2` | record | A gate cites a budget, a constant or an NFR of the requirements copy. It has a time budget: a number with a unit and a source that holds that number, or `null` marked `Estimate`. |
-| `TS.R3` | record | Every level that a gate lists is a level of the file. Every level is in a gate, or a disposition with a reason cites it. |
-| `TS.R4` | record | Every flow names a command and an expected result, and neither is blank. |
+| `TS.R2` | record | A gate cites a budget, a constant or an NFR of the requirements copy. It has a time budget: a number with a unit and a source that holds that number, a measured number (see below), or `null` marked `Estimate`. |
+| `TS.R3` | record | Every level that a gate lists is a level of the file. Every level is in a gate, or a disposition with a reason cites it. A placement names a gate of the file and a level that the gate lists. |
+| `TS.R4` | record | Every flow names a command and an expected result, and neither is blank. A flow that names a `level` names a level of the file. |
 | `TS.R8` | stage | Each gate with a number has a time budget at or over the last gate before it with a number, in seconds. A gate marked `Estimate` is skipped, and `check` prints it. Evidence is one text item per gate out of order. |
 | `TS.R9` | record | Record IDs are unique in the file. No ID that a folded change retired is added again. The second part reads `applied` in `merge-provenance.json`. |
 | `TS.R10` | stage | The markdown holds the counts line of the file, and per section one row per record in file order. Each row holds its field: the moment of a gate, the command of a level, the command and the result of a flow, the reason of a disposition. Evidence is text, one item per difference. |
@@ -81,11 +81,12 @@ R1 still judges the cites to the copies that are given.
 
 ## Time budget sources, rule TS.R2
 
-A gate time budget names its source in one of three forms.
+A gate time budget names its source in one of four forms.
 
 - `stage` and `id`, with an optional `key`. For `requirements`, the ID is the `id` or the `name` of a constant in `constants-*.json` first. Otherwise it is the one element of the copy with that ID, such as an NFR. The number is the element's `value`. A `value` that is a JSON string of an object is parsed. `key` is a slash path into the value, or into the element when it has no `value`, such as `numeric_target/value` of an NFR.
 - `stage` and `pointer`. The pointer must resolve in exactly one file of the copy. `key` walks into the value the same way.
 - `value: null` with `basis: "Estimate"`. The source holds no number yet.
+- `basis: "Measured"` with a number and a unit, and no stage. The number is at least the sum of the `measured` times of the levels of the gate. A level of the gate with no `measured` fails the gate.
 
 A source value that is not a number, such as `unresolved`, fails a time budget that states one.
 
@@ -103,6 +104,7 @@ A time budget has a unit of `ms`, `s` or `min`. R8 compares budgets in seconds, 
 | `TL-<n>` | `/levels` | `definitions/level`, then R11: a cite |
 | `TF-<n>` | `/flows` | `definitions/flow`, then R4 and R11: a cite |
 | `TD-<n>` | `/dispositions` | `definitions/disposition`, then R11: one cite of a level |
+| `TP-<n>` | `/placements` | `definitions/placement` |
 | `EFF.test-strategy.<CR>` | `stage-effects.json` | The shape only |
 
 A record that `apply` accepts can still fail a record rule that reads another stage, so run `check` on the merged copy next. `stage-row-proposed.json` holds these targets. Until lane P adds the stage row to `stages.json`, `apply` refuses a bad record with exit 1 and stops on a good one with exit 2, `unknown stage test-strategy`.

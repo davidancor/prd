@@ -16,6 +16,16 @@ import stage_contract as SC  # noqa: E402
 from merge import write_copy, EFFECTS  # noqa: E402
 
 
+def has_pages(path):
+    """True when the drawing file holds a scene with a nonempty list of pages."""
+    try:
+        with open(path) as f:
+            pages = json.load(f).get("pages")
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(pages, list) and bool(pages)
+
+
 def interpreter(sdoc):
     """The one Python that runs every check. PRD_PYTHON overrides stages.json.
     A stages.json interpreter that does not exist on this machine falls back to sys.executable."""
@@ -134,7 +144,7 @@ class Gate:
         want = SC.copy_sha256(copy)
         for folder in folders:
             for p in sorted(glob.glob(os.path.join(folder, f"{sid}-*.openflow.json")), reverse=True):
-                if SC.drawing_source(p) == want:
+                if SC.drawing_source(p) == want and has_pages(p):
                     return {"path": os.path.abspath(p), "sha256": L.sha256_file(p), "source_sha256": want}
         return None
 

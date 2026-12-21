@@ -7,7 +7,7 @@ The rules follow the c1v phase 3, 4 and 5 UCBD schemas. They read the c1v field 
 ## Where the behaviors sit
 
 - The copy file is `use-case-behaviors-*.json`.
-- The behaviors are at `/ucbds`, the c1v name. When `/ucbds` is not a list they are at `/records`, the merge target of `stages.json`.
+- The behaviors are at `/ucbds`, the c1v name, and at `/records`, the merge target of `stages.json`. Both lists are judged.
 - A failing behavior is named by its `id`, the element ID that `merge.py` writes. Without an `id` it is named by `uc_id`.
 - Rule `UCB.R07` alone judges the array name.
 
@@ -55,8 +55,9 @@ A string that a row says the behavior "carries" must not be blank.
 | `R67` | stage | A use case of the use-cases copy has no behavior with its `uc_id`. |
 | `R68` | stage | A `needs_user_input` key is true, or a text holds the word `TODO` or `TBD`. |
 | `S1`, `S1.root` | record, stage | A behavior breaks the phase 5 item schema. Or the file breaks the phase 5 root schema. |
+| `S2` | stage | An ID is used by two behaviors, in one list or in both. |
 
-`S1` and `S1.root` are not G-1 rows. They validate the whole copy against the phase 5 schema, as the other stage scripts do.
+`S1`, `S1.root` and `S2` are not G-1 rows. `S1` and `S1.root` validate the whole copy against the phase 5 schema, as the other stage scripts do.
 
 ## Record ids and merge targets
 
@@ -113,3 +114,15 @@ The rows `R31` to `R53` come from the phase 10 schema and the SysML agent. They 
 | `R59` | The source test is whether a clause can be written as a boolean. That needs a reader. |
 | `R61` | A transitional ending is a handoff to another use case. Only a reader can tell. |
 | `R63` | In the Zod step list the system column is the one `system` value of the actor enum. Rule R23 holds it. |
+
+## Fresh package
+
+`check --package <folder> --report <file> --upstream use-cases=<copy>` judges a package of `behaviors.json` (`{"records": [...]}`) and `verification.json`. It reads no `--copy`.
+
+| Rule | Fails when |
+|---|---|
+| `P1` | A behavior ID is used twice. |
+| `P2` | A use case of the upstream copy has no behavior with its `uc_id`. It is `not_run` when the copy is not passed. |
+| `P3` | A behavior is in no independent review that names all four tests, `one_obligation`, `observer_check`, `no_promise_away` and `faithful`. |
+
+`verification.json` holds `reviews: [{kind: "independent", row_ids, tests}]`, and `row_ids` lists behavior IDs.

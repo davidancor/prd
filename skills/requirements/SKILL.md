@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Requirements, constants and budgets
@@ -39,7 +39,8 @@ Preserve the previous package and source files.
 3. Derive quality constraints and trace every risk and build control to requirements or an explicit scope disposition.
 4. Read [constants and budgets](references/constants-budgets.md). Define required parameters and calculations without inventing accepted values.
 5. On a revision, read [applying decisions and source changes](references/updates.md). Preserve identities and record scoped changes.
-6. Validate source references, coverage, ID continuity, dependencies, arithmetic and consistency across all output tables.
+6. Validate source references, coverage, ID continuity, dependencies, arithmetic and consistency across all output tables. For a fresh package, run `scripts/requirements.py check --package <folder>` as [the extraction contract](references/extraction.md) describes.
+7. Hand the package to an independent reader, as the same file describes. Record the read in `verification.json`. Rows that no reader covered stay a gap.
 
 Do not require a new approval merely to perform an update already authorized by the user.
 An authorization to update documents does not supply an undecided business value.
@@ -50,7 +51,7 @@ An authorization to update documents does not supply an undecided business value
 |---|---|
 | `requirements.json` | Functional and nonfunctional rows, source references, acceptance checks, dependencies and evidence roles. |
 | `functional-requirements.md`, `nonfunctional-requirements.md` | Readable tables generated from those same rows. |
-| `constants.json`, `budgets.json`, `constants-and-budgets.md` | Parameter definitions, evidence, calculations, missing inputs and owners. |
+| `constants.json`, `budgets.json`, `constants-and-budgets.md` | Parameter definitions, evidence, calculations, missing inputs and owners. `interface-matrix` reads `parameters` of `constants.json`, each with `id`, `value` and `requirement_ids`, and reads `requirements.json`. |
 | `decisions.json` | Named unresolved choices, recommendations and scoped approval records. |
 | `id-registry.json`, `coverage.json` | Identity history and dispositions for source units, risks and controls. |
 | `source-manifest.json`, `evidence.json`, `verification.json` | Source pins, exact references, performed checks and limits. |
@@ -91,7 +92,7 @@ python3 scripts/requirements.py check --copy <merged copy> --report <report.json
 python3 scripts/requirements.py draw  --copy <merged copy> --out requirements-<stamp>.openflow.json
 ```
 
-- A new FR, NFR or constant record is written in the c1v module-2 shape: `req_id`, `text`, `requirement_class` and the fields of `references/sources.md`. `apply` refuses a record in the older local shape (`statement`, `acceptance_check`) and names each missing c1v field. Each record also has its up-links to behavior, failure mode or interface records.
+- A fresh package uses the rows of `references/extraction.md` (`id`, `statement`, `acceptance_check`) and `check --package` judges them. A record added to an existing design in a change is written in the c1v module-2 shape: `req_id`, `text`, `requirement_class` and the fields of `references/sources.md`. `apply` refuses a change record in the fresh-package shape and names each missing c1v field. Each record also has its up-links to behavior, failure mode or interface records.
 - Decisions such as `DEC-100` sit in this stage and are not requirements.
 - `check` runs one rule for each G-1 row of the `requirements` section, under the row id, such as `REQ.R012`. It judges the c1v module-2 shape: `req_id`, `text`, `requirement_class`, `constant_name`. A field the package names differently is a missing field.
 - `REQ.S1`, `REQ.S2` and `REQ.S3` validate the requirement rows, the NFR rows and the constant rows against pinned c1v schemas. `references/sources.md` lists each pinned file with its commit and hash.

@@ -46,6 +46,7 @@ Records are the elements of `test_rows` and `dispositions`. A record rule report
 | `AS.R6` | record | Record IDs are unique in the file. No ID that a folded change retired is added again. The second part reads `applied` in `merge-provenance.json`. |
 | `AS.R7` | stage | The markdown holds the counts line of the file, and per section one row per record in file order. Each row holds its field: the pass condition of a test row, the reason of a disposition. Evidence is text, one item per difference. |
 | `AS.R8` | record | A disposition cites exactly one record, and that record is a requirement, an NFR or an interface. |
+| `AS.R9` | record | An independent read covers the test row. The file holds `reviews: [{kind: "independent", row_ids, tests}]`, and a row counts as read only when a review lists its ID and names all four tests, `one_obligation`, `observer_check`, `no_promise_away` and `faithful`. A row that no review covers is a gap. |
 
 A cite that does not resolve fails `AS.R1` only. A cite to an absent copy is not judged by `AS.R4` or `AS.R8`. A value of an absent copy is not judged by `AS.R5`.
 
@@ -64,6 +65,7 @@ On 2026-11-17 the test rows became a stage of their own. The rules moved from th
 | `AS.R6` | `TS.R9`, kept in both stages |
 | `AS.R7` | The row part of `TS.R10` |
 | `AS.R8` | The part of `TS.R11` for dispositions of requirements, NFRs and interfaces |
+| `AS.R9` | New in this stage. It is the step `K11` of `fmea` takes |
 
 ## Rules that could not run
 
@@ -99,6 +101,7 @@ The change record of a disposition carries the prefix `ACC.`, as in `ACC.TD-5`. 
 |---|---|---|---|
 | `TR-<n>` | `TR-<n>` | `/test_rows` | `definitions/test_row`, then R4: one cite and at most one value |
 | `ACC.TD-<n>` | `TD-<n>` | `/dispositions` | `definitions/disposition`, then R8: one cite |
+| `ACC.RV-<n>` | `RV-<n>` | `/reviews` | `definitions/review`, the independent read that R9 looks for |
 | `EFF.acceptance-suite.<CR>` | none | `stage-effects.json` | The shape only |
 
 A record that `apply` accepts can still fail a record rule that reads another stage, so run `check` on the merged copy next. `stage-row-proposed.json` holds these targets.

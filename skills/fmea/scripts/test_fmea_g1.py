@@ -379,6 +379,16 @@ class G1Rules(unittest.TestCase):
             self.assertNotIn(home + 'c1v', path.read_text(), path.name)
             self.assertNotIn(home + 'omni' + '-agent-factory', path.read_text(), path.name)
 
+    def test_apply_leaves_the_high_rpn_flag_to_check_because_the_threshold_is_the_artifacts_to_set(self):
+        doc = copy.deepcopy(self.p.residual)
+        doc['high_rpn_flag_threshold'] = 200
+        row = doc['failure_modes'][0]
+        row.update(severity=3, likelihood=2, detectability=4, rpn=6, weighted_rpn=150.0, criticality_category='MEDIUM', flagged_high_rpn=False)
+        _, report = self.p.check(residual=doc)
+        self.assertEqual(rule(report, 'FMEA.R031.baseline')['evidence'], [])
+        record = {'id': 'RES.FM.01', 'action': 'add', 'kind': 'failure_mode', 'up': ['CR-1'], 'body': {k: v for k, v in row.items() if k != 'id'}}
+        self.assertEqual(F.contract_apply([record], None), [])
+
 
 def bare(target):
     return {k: v for k, v in target.items() if not k.startswith('_')}

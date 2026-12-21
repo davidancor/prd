@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and openpyxl for workbook export. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Interface matrix
@@ -33,7 +33,9 @@ The skill authors one JSON file per run. The workbook and the markdown are built
 - The spec, a hand-written file that binds spec fields to design constants by ID. See `references/spec-format.md`.
 - The subsystem map, a project input named `subsystem-map`. It puts each N2 function group in one subsystem. One workbook tab holds one subsystem.
 
-Stop with exit code 2 when an input is missing or a binding names a constant that does not exist. The build then writes nothing.
+- The build reads `requirement-allocation-*.json` of `form-function` with the lists `internal_interfaces` and `external_exchanges`, each item holding `id` and `form_pairs`. It reads `data-flows-v1.json` or `data-flows-v1-<stamp>.json`, `constants.json` or `constants-<stamp>.json`, and `requirements.json` or `requirements-<number>.json`.
+
+Stop with exit code 2 when an input is missing, an allocation lacks either list, a binding index is not a whole number from 0, or a binding names a constant that does not exist. The build then writes nothing.
 
 ## Steps
 

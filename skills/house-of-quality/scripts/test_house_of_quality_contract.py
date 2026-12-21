@@ -481,14 +481,31 @@ class CleanCopyTests(Contract):
             self.assertIn(rid, H.all_rules())
         for rid in ("HOQ.R074", "HOQ.R086", "HOQ.R087"):
             self.assertTrue(H.NO_RULE[rid].startswith("no rule: hoq.v1 "), rid)
-        text = open(SCRIPT).read()
-        rule_code = text[text.index("def r083(m):"):text.index("RECORD = {")] + text[text.index("def weight_problems"):text.index('@stage_rule("HOQ.R019")')]
-        for flat in ("needId", "charId", "customerNeeds", "relativeImportance", "engineeringCharacteristics", "isCoreValue", "weightedTotal"):
-            self.assertNotIn(flat, rule_code)
 
     def test_no_rule_requires_unknown_keys_to_be_rejected(self):
         for r in self.report_of()["rules"]:
             self.assertNotIn("additionalProperties", json.dumps(r))
+
+    def test_the_report_follows_the_canonical_fields_when_flat_fields_say_otherwise(self):
+        clean = {r["rule_id"]: (r["status"], r["evidence"]) for r in self.report_of()["rules"]}
+        d = clean_hoq()
+        d["customerNeeds"], d["engineeringCharacteristics"] = [], []
+        for row in pcs(d):
+            row.update(needId="X", relativeImportance=9.9, isCoreValue="no", weightedTotal=-5)
+        for row in ecs(d):
+            row.update(charId="Y", relativeImportance=9.9, weightedTotal=-5)
+        for row in rm(d)["rows"]:
+            row.update(needId="X", charId="Y")
+        flat = {r["rule_id"]: (r["status"], r["evidence"]) for r in self.report_of(d)["rules"]}
+        self.assertEqual(flat, clean)
+
+    def test_a_flat_field_does_not_stand_in_for_a_missing_canonical_field(self):
+        d = clean_hoq()
+        for row in pcs(d):
+            row["relativeImportance"] = row.pop("relative_importance")
+        rep = self.report_of(d)
+        self.assertGreater(rep["counts"]["record_failures"] + rep["counts"]["stage_failures"], 0)
+        self.assertTrue(self.failed(rep, "HOQ.R019") or self.failed(rep, "HOQ.R010"), [r["rule_id"] for r in rep["rules"] if r["status"] == "fail"])
 
 
 class NotRunTests(Contract):
@@ -922,6 +939,20 @@ class RuleDetailTests(Contract):
         d = clean_hoq()
         rm(d)["rows"][0]["cells"]["EC9"] = 0
         self.assertIn("REL.PC.01.EC.9 is outside ec_order", self.rules(self.report_of(d))["HOQ.R071"]["evidence"])
+
+
+    def test_a_repeated_ec_in_ec_order_is_rejected_as_an_axis_error_and_not_counted_as_a_cell(self):
+        d = clean_hoq()
+        rm(d)["ec_order"].append(1)
+        rep = self.report_of(d)
+        self.assertTrue(self.failed(rep, "HOQ.R032"))
+        self.assertFalse(self.failed(rep, "HOQ.R039"), self.rules(rep)["HOQ.R039"])
+
+    def test_a_repeated_pc_in_pc_order_is_rejected_as_an_axis_error(self):
+        d = clean_hoq()
+        rm(d)["pc_order"].append("PC.01")
+        rep = self.report_of(d)
+        self.assertTrue(self.failed(rep, "HOQ.R032"))
 
 
 class BadInputTests(Contract):

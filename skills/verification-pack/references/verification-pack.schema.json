@@ -1,0 +1,253 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "prd.verification-pack.v1",
+  "title": "Verification pack",
+  "description": "Design-time verification skill seed, feature map, and cross-check linking interface-contract wire names to acceptance-suite test rows.",
+  "type": "object",
+  "required": [
+    "_schema",
+    "app_slug",
+    "app_name",
+    "status",
+    "harness_name",
+    "runtime_slots",
+    "test_bindings",
+    "features",
+    "formal_verification_candidates"
+  ],
+  "properties": {
+    "_schema": { "const": "prd.verification-pack.v1" },
+    "app_slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "app_name": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "enum": ["design-seed", "proven"] },
+    "harness_name": { "type": "string", "minLength": 1 },
+    "runtime_slots": {
+      "type": "object",
+      "required": [
+        "launch_command",
+        "readiness_signal",
+        "doctor_command",
+        "cleanup_command",
+        "evidence_dir"
+      ],
+      "properties": {
+        "launch_command": { "type": "string", "minLength": 1 },
+        "readiness_signal": { "type": "string", "minLength": 1 },
+        "doctor_command": { "type": "string", "minLength": 1 },
+        "cleanup_command": { "type": "string", "minLength": 1 },
+        "evidence_dir": { "type": "string", "minLength": 1 },
+        "helpers": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "test_bindings": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/test_binding" }
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/feature" }
+    },
+    "formal_verification_candidates": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/formal_candidate" }
+    },
+    "interface_contract": {
+      "type": "object",
+      "required": ["version", "sha256"],
+      "properties": {
+        "version": { "type": "string", "enum": ["1", "2"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "acceptance_suite": {
+      "type": "object",
+      "required": ["suite_sha", "binding_map"],
+      "properties": {
+        "suite_sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "binding_map": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/acceptance_binding" }
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "required": [
+        "state_invariants",
+        "contract_tests",
+        "database_constraints",
+        "acceptance_gates"
+      ],
+      "properties": {
+        "state_invariants": { "type": "array", "items": { "type": "string" } },
+        "contract_tests": { "type": "array", "items": { "type": "string" } },
+        "database_constraints": { "type": "array", "items": { "type": "string" } },
+        "acceptance_gates": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "definitions": {
+    "acceptance_binding": {
+      "type": "object",
+      "required": [
+        "test_row_id",
+        "obligation_id",
+        "source_kind",
+        "source_ref",
+        "verify_kind"
+      ],
+      "properties": {
+        "test_row_id": { "type": "string", "pattern": "^TR-\\d+$" },
+        "obligation_id": { "type": "string", "minLength": 1 },
+        "test_sha": { "type": ["string", "null"] },
+        "source_kind": {
+          "type": "string",
+          "enum": ["story_ac", "nfr", "interface_spec", "eval_criterion", "obligation"]
+        },
+        "source_ref": { "type": "string", "minLength": 1 },
+        "verify_kind": {
+          "type": "string",
+          "enum": ["design_test", "hitl", "excluded"]
+        },
+        "exclusion_reason": { "type": ["string", "null"] },
+        "superseded_test_shas": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "test_binding": {
+      "type": "object",
+      "required": ["test_row_id", "surface"],
+      "properties": {
+        "test_row_id": { "type": "string", "pattern": "^TR-\\d+$" },
+        "surface": { "type": "string", "enum": ["api", "ui", "cli", "event", "file", "non_boundary"] },
+        "operation_id": { "type": ["string", "null"] },
+        "transport_kind": {
+          "type": ["string", "null"],
+          "enum": ["http", "event", "file", "script", "existing", null]
+        },
+        "command": { "type": ["string", "null"] },
+        "ui_page": { "type": ["string", "null"] },
+        "ui_test_id": { "type": ["string", "null"] },
+        "disposition": { "type": ["string", "null"] }
+      }
+    },
+    "sub_feature": {
+      "type": "object",
+      "required": ["id", "description", "test_row_ids", "verdict"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "description": { "type": "string", "minLength": 1 },
+        "test_row_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^TR-\\d+$" }
+        },
+        "verdict": { "type": "string", "enum": ["NOT_YET_VERIFIED", "VERIFIED", "BLOCKED"] }
+      }
+    },
+    "entry_point": {
+      "type": "object",
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "page": { "type": ["string", "null"] },
+        "ui_test_id": { "type": ["string", "null"] },
+        "operation_id": { "type": ["string", "null"] },
+        "command": { "type": ["string", "null"] }
+      }
+    },
+    "drive_step": {
+      "type": "object",
+      "required": ["label", "action", "observable_result"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "action": { "type": "string", "minLength": 1 },
+        "handle_kind": { "type": "string", "enum": ["ui_test_id", "required_label", "operation_id", "command", "none"] },
+        "handle": { "type": ["string", "null"] },
+        "observable_result": { "type": "string", "minLength": 1 }
+      }
+    },
+    "gotcha": {
+      "type": "object",
+      "required": ["text", "cite"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "cite": {
+          "type": "object",
+          "required": ["stage", "id"],
+          "properties": {
+            "stage": { "type": "string", "enum": ["fmea", "test-strategy", "assumption"] },
+            "id": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "summary",
+        "use_case_ids",
+        "sub_features",
+        "entry_points",
+        "preconditions",
+        "steps",
+        "gotchas"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^VP\\.FT\\.[a-z][a-z0-9-]*$" },
+        "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "title": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "use_case_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "sub_features": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/sub_feature" }
+        },
+        "entry_points": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/entry_point" }
+        },
+        "preconditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/drive_step" }
+        },
+        "gotchas": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/gotcha" }
+        }
+      }
+    },
+    "formal_candidate": {
+      "type": "object",
+      "required": ["id", "fmea_id", "risk_class", "property", "suggested_tool"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^VP\\.FV\\.[A-Za-z0-9._-]+$" },
+        "fmea_id": { "type": "string", "minLength": 1 },
+        "risk_class": { "type": "string", "enum": ["concurrency", "retry", "state_machine", "parser", "unsafe"] },
+        "property": { "type": "string", "minLength": 1 },
+        "suggested_tool": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

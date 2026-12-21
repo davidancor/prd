@@ -21,6 +21,7 @@ Writes change-links-<project>-<stamp>.json:
 The old manifest stays as it is.
 """
 import argparse
+import contextlib
 import copy
 import json
 import os
@@ -30,6 +31,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import links as L  # noqa: E402
 from check import check  # noqa: E402
 from gate import Gate, save_reports  # noqa: E402
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 
 def fold(manifest, manifest_path, cr, cr_path, pins, stages_path=L.STAGES_PATH, prd_root=None, out_dir=None,
@@ -86,6 +92,15 @@ def fold(manifest, manifest_path, cr, cr_path, pins, stages_path=L.STAGES_PATH, 
     return new, []
 
 
+@contextlib.contextmanager
+def project_lock(out_dir, project):
+    """One fold at a time publishes for a project. A platform with no fcntl, such as Windows, takes no lock."""
+    with open(os.path.join(out_dir, f".change-links-{project}.lock"), "w") as f:
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def parse_stage_inputs(values):
     out = {}
     for v in values:
@@ -121,7 +136,13 @@ def main():
             print(c, t)
         sys.exit(1)
     out = os.path.join(args.out_dir, f"change-links-{new['project']}-{new['produced_at']}.json")
-    L.write_new(out, json.dumps(new, indent=1) + "\n")
+    with project_lock(args.out_dir, new["project"]):
+        stale = L.stale_base_issue(m, args.manifest, [args.out_dir])
+        if stale:
+            print("BLOCKED: the base manifest is stale. Nothing folded.")
+            print(*stale)
+            sys.exit(1)
+        L.write_new(out, json.dumps(new, indent=1) + "\n")
     print(out)
     print(f"folded {cr['id']}: {len(new['closed_changes'][-1]['deltas'])} delta files, {len(args.pin) + 1} files pinned")
     print("stage failures: " + ", ".join(f"{s} {v['count']}" for s, v in new["stage_failures"].items()))

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Test strategy
@@ -41,13 +41,14 @@ Read `references/checks.md` before you write the file. It states each rule and t
 | Key | Holds |
 |---|---|
 | `gates` | `TG-n`: `moment`, `levels`, `time_budget`, `cites`, and `enforces` for the rules of the coding guidelines |
-| `levels` | `TL-n`: `name`, `command`, `needs_stack` and `cites` |
-| `flows` | `TF-n`: `command`, `expect` and `cites` |
+| `levels` | `TL-n`: `name`, `command`, `needs_stack`, `cites`, and `measured` for one run |
+| `flows` | `TF-n`: `command`, `expect`, `cites`, and `level` for the level that runs it |
 | `dispositions` | `TD-n`: one cite of a level of this file, and the `reason` |
+| `placements` | `TP-n`: `test`, `level` and `gate` for a build control test placed in a level that the gate runs |
 
 A cite is `{stage, id}`, `{stage, pointer}`, `{input, id}` for a project input row, or `{level}` for a level of this file.
 
-A time budget is a number with a unit of `ms`, `s` or `min`, and its source: `stage` and `id`, or `stage` and `pointer`. A budget with no source number is `{"value": null, "basis": "Estimate"}`. Nothing is invented to fill it.
+A time budget is a number with a unit of `ms`, `s` or `min`, and its source: `stage` and `id`, or `stage` and `pointer`. A budget with no source number is `{"value": null, "basis": "Estimate"}`. Nothing is invented to fill it. A budget from runs is `{"value": 12, "unit": "s", "basis": "Measured"}` and needs no source stage. Each level of its gate carries `measured`: `value`, `unit`, `command`, `date` and `machine`. The budget is at least the sum of those times.
 
 Gates go from the cheapest to the most costly. A later gate has a time budget at or over the one before it.
 

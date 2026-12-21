@@ -304,6 +304,96 @@ class BuildRefusals(unittest.TestCase):
         self.assertIn('refusing to overwrite', again.stderr)
 
 
+class BuildInputs(unittest.TestCase):
+    """The build reads the files the upstream stages write, and refuses an allocation that holds no interface lists."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def upstream_with(self, stage, folder):
+        return [x for s in STAGES for x in ('--upstream', f'{s}={folder if s == stage else UP / s}')]
+
+    def build_with(self, stage, folder, spec=SPEC):
+        return run('build', *self.upstream_with(stage, folder), '--spec', spec, '--subsystem-map', MAP,
+                   '--out-dir', self.tmp / 'out', '--stamp', STAMP)
+
+    def allocation_without(self, *keys):
+        folder = self.tmp / 'form-function'
+        shutil.copytree(UP / 'form-function', folder)
+        path = next(folder.glob('requirement-allocation-*.json'))
+        doc = load(path)
+        for k in keys:
+            doc.pop(k)
+        dump(path, doc)
+        return folder
+
+    def test_a_binding_index_below_the_list_start_is_bad_input_and_writes_nothing(self):
+        spec = load(SPEC)
+        next(b for b in spec['values'] if b['constant'] == 'PAR-003' and 'index' in b)['index'] = -3
+        dump(self.tmp / 'spec.json', spec)
+        r = build(self.tmp / 'out', spec=self.tmp / 'spec.json')
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('index', r.stderr)
+        self.assertNotIn('Traceback', r.stderr)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_a_binding_index_that_is_not_a_whole_number_is_bad_input_and_writes_nothing(self):
+        spec = load(SPEC)
+        next(b for b in spec['values'] if b['constant'] == 'PAR-003' and 'index' in b)['index'] = 0.5
+        dump(self.tmp / 'spec.json', spec)
+        r = build(self.tmp / 'out', spec=self.tmp / 'spec.json')
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('index', r.stderr)
+        self.assertNotIn('Traceback', r.stderr)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_an_allocation_with_no_internal_interfaces_list_is_bad_input_and_writes_nothing(self):
+        r = self.build_with('form-function', self.allocation_without('internal_interfaces'))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('internal_interfaces', r.stderr)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_an_allocation_with_no_external_exchanges_list_is_bad_input_and_writes_nothing(self):
+        r = self.build_with('form-function', self.allocation_without('external_exchanges'))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('external_exchanges', r.stderr)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_the_build_reads_the_unstamped_file_names_the_upstream_stages_write(self):
+        folders = {}
+        for stage, renames in (('data-flows', {'data-flows-v1-': 'data-flows-v1'}),
+                               ('requirements', {'constants-': 'constants', 'requirements-': 'requirements'})):
+            folders[stage] = self.tmp / stage
+            shutil.copytree(UP / stage, folders[stage])
+            for path in sorted(folders[stage].glob('*.json')):
+                for old, new in renames.items():
+                    if path.name.startswith(old):
+                        path.rename(path.with_name(new + '.json'))
+        args = [x for s in STAGES for x in ('--upstream', f'{s}={folders.get(s, UP / s)}')]
+        r = run('build', *args, '--spec', SPEC, '--subsystem-map', MAP, '--out-dir', self.tmp / 'out', '--stamp', STAMP)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_check_fails_a_matrix_in_which_no_interface_has_a_form_pair(self):
+        folder = self.tmp / 'form-function'
+        shutil.copytree(UP / 'form-function', folder)
+        path = next(folder.glob('requirement-allocation-*.json'))
+        alloc = load(path)
+        for key in ('internal_interfaces', 'external_exchanges'):
+            for x in alloc[key]:
+                x['form_pairs'] = []
+        dump(path, alloc)
+        built = self.build_with('form-function', folder)
+        self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        out, report = self.tmp / 'out', self.tmp / 'report.json'
+        r = run('check', '--copy', out / f'interface-specs-v1-{STAMP}.json', '--report', report,
+                *self.upstream_with('form-function', folder), '--subsystem-map', MAP,
+                '--workbook', out / f'interface-matrix-{STAMP}.xlsx', '--markdown', out / f'interface-matrix-{STAMP}.md')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        failing = [x for x in load(report)['rules'] if x['status'] == 'fail']
+        self.assertTrue(any('form pair' in ' '.join(map(str, x.get('evidence') or [])) for x in failing), failing)
+
+
 class TheRules(Built):
     def test_the_built_fixture_passes_every_rule(self):
         self.assertEqual(self.failing(self.rules()), {})

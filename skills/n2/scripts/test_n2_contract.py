@@ -21,6 +21,7 @@ SKILLS = SKILL.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(SKILLS / 'change' / 'scripts'))
 import jsonschema  # noqa: E402
+import diagram_geometry as G  # noqa: E402
 import n2  # noqa: E402
 import stage_contract as SC  # noqa: E402
 import test_n2  # noqa: E402
@@ -504,6 +505,113 @@ class ContractDraw(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn('cannot be drawn', proc.stderr)
         self.assertFalse(out.exists())
+
+
+class UpstreamFileNames(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.project = Project(self.tmp)
+        self.ffbd_dir = self.project.up['ffbd']
+
+    def test_an_upstream_file_with_no_stamp_in_its_name_is_read(self):
+        os.replace(self.ffbd_dir / UPSTREAM_FILES['ffbd'][1], self.ffbd_dir / 'ffbd-v1.json')
+        proc, report = self.project.check()
+        self.assertNotIn('Traceback', proc.stderr)
+        self.assertIsNotNone(report, proc.stdout + proc.stderr)
+
+    def test_two_upstream_files_that_match_are_bad_input_naming_both(self):
+        shutil.copy(self.ffbd_dir / UPSTREAM_FILES['ffbd'][1], self.ffbd_dir / 'ffbd-v1-2026-11-13.json')
+        proc, report = self.project.check()
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn('Traceback', proc.stderr)
+        self.assertIn('ffbd-v1-2026-11-12.json', proc.stderr)
+        self.assertIn('ffbd-v1-2026-11-13.json', proc.stderr)
+
+
+def drawn(project, name='n2-20261115T000000Z.openflow.json'):
+    out = project.root / name
+    proc = run('draw', '--copy', str(project.copy), '--out', str(out), '--viewer', 'excalidraw')
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    return load(out)
+
+
+class DrawMatrix(unittest.TestCase):
+    """The matrix drawing is the n2.ofk grid. These run without Node, with the Python scene builder."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.scene = drawn(Project(self.tmp))
+
+    def nodes(self):
+        return self.scene['pages'][0]['nodes']
+
+    def test_the_frame_title_area_is_empty(self):
+        self.assertEqual(self.nodes()[0]['content']['label'], '')
+
+    def test_a_drawing_of_the_chart_has_no_matrix_problem(self):
+        self.assertEqual(n2.matrix_problems(self.scene, 3), [])
+
+    def test_a_missing_matrix_cell_is_reported_by_id(self):
+        self.scene['pages'][0]['nodes'] = [n for n in self.nodes() if n['id'] != 'cell1x0']
+        problems = n2.matrix_problems(self.scene, 3)
+        self.assertEqual(len(problems), 1)
+        self.assertIn('cell1x0', problems[0])
+
+    def test_a_cell_off_its_row_is_reported_by_id(self):
+        cell = next(n for n in self.nodes() if n['id'] == 'cell1x2')
+        cell['transform']['translation']['y'] += 165
+        problems = n2.matrix_problems(self.scene, 3)
+        self.assertEqual(len(problems), 1)
+        self.assertIn('cell1x2', problems[0])
+
+    def test_a_drawing_with_a_different_group_count_is_reported(self):
+        self.assertNotEqual(n2.matrix_problems(self.scene, 4), [])
+
+    def test_a_drawing_with_no_matrix_cells_is_reported(self):
+        self.scene['pages'][0]['nodes'] = [n for n in self.nodes() if not n['id'].startswith('cell')]
+        self.assertNotEqual(n2.matrix_problems(self.scene, 3), [])
+
+
+@unittest.skipUnless(shutil.which('npx'), 'the real OpenFlowKit tool needs npx')
+class DrawMatrixOnOpenFlowKit(unittest.TestCase):
+    """The same drawing, laid out by the OpenFlowKit command line that a user's draw runs by default."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.project = Project(self.tmp)
+        out = self.project.root / 'n2-20261115T000000Z.openflow.json'
+        proc = run('draw', '--copy', str(self.project.copy), '--out', str(out), '--viewer', 'openflowkit')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.scene = load(out)
+        self.nodes = self.scene['pages'][0]['nodes']
+
+    def test_the_drawing_has_no_geometry_problem(self):
+        self.assertEqual(G.check_geometry(self.scene), [])
+
+    def test_the_drawing_has_no_matrix_problem(self):
+        self.assertEqual(n2.matrix_problems(self.scene, 3), [])
+
+    def test_the_frame_title_area_is_empty(self):
+        self.assertEqual(self.nodes[0]['content']['label'], '')
+
+    def test_the_frame_ends_within_a_margin_of_the_last_matrix_row(self):
+        frame = self.nodes[0]
+        bottom = max(n['transform']['translation']['y'] + n['size']['height'] for n in self.nodes[1:])
+        self.assertLessEqual(frame['size']['height'], bottom + 100)
+
+    def test_the_frame_ends_within_a_margin_of_the_last_matrix_column(self):
+        frame = self.nodes[0]
+        right = max(n['transform']['translation']['x'] + n['size']['width'] for n in self.nodes[1:])
+        self.assertLessEqual(frame['size']['width'], right + 100)
+
+    def test_openflowkit_validates_the_dsl_with_no_warning(self):
+        dsl = self.project.root / 'out' / 'n2.ofk'
+        proc = subprocess.run(['npx', '-y', 'openflowkit', 'validate', str(dsl)], capture_output=True, text=True, cwd=self.tmp)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotRegex(proc.stdout + proc.stderr, r'(?i)warn|last wins')
 
 
 # The G-1 rules. The fixture is an n2-matrix document, with the keys the later phase rows read added beside it.

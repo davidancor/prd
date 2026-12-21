@@ -3,15 +3,17 @@
 
   activity_diagram.py apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>
   activity_diagram.py check --copy <merged copy> --report <report.json> [--upstream use-cases=<copy>]
+  activity_diagram.py check --package <folder> --report <report.json> [--upstream use-cases=<copy>]
 
 The contract is in ../../change/references/stage-contract.md. The rules are the G-1 rows of the
 use-case-behavior stage, listed in ../references/checks.md. `draw` is not built. There is no older command.
 
-The copy holds use-case-behaviors-*.json. Its behaviors sit at /ucbds, the c1v name, or at /records,
-the merge target of stages.json. Inside a behavior the rules read only the c1v field names of the phase 3,
+The copy holds use-case-behaviors-*.json. Its behaviors sit at /ucbds, the c1v name, and at /records,
+the merge target of stages.json. Both lists are judged. Inside a behavior the rules read only the c1v field names of the phase 3,
 4 and 5 schemas in ../references/. A behavior in another shape fails those rules. That is the finding.
 The canvas of activity diagrams is not a stage artifact, so the rows that read a drawing are not_run.
 """
+import argparse
 import json
 import pathlib
 import re
@@ -183,15 +185,6 @@ def pointer(base, error):
 
 def natkey(s):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", str(s))]
-
-
-def uniq(seq):
-    seen, out = set(), []
-    for s in seq:
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-    return out
 
 
 # Rules about the artifact. Each takes the document and returns the failing pointers.
@@ -462,7 +455,7 @@ def use_case_ids(copy):
     for r in files.get("records", []):
         if r.get("kind") == "use_case" and r.get("id"):
             ids = [i for i in ids if i != r["id"]] if r.get("action") == "retire" else ids + [r["id"]]
-    return sorted(uniq(ids), key=natkey)
+    return sorted(SC.uniq(ids), key=natkey)
 
 
 def behavior_uc_id(use_case):
@@ -496,15 +489,24 @@ def schema_item_errors(rec):
 
 
 def behaviors(doc):
-    """(id, behavior) pairs. The id is the element ID of the merge, else the uc_id, else the position."""
+    """(id, behavior) pairs of /ucbds and then /records. The id is the element ID of the merge, else the uc_id, else the position."""
+    pairs = []
     for key in ("ucbds", "records"):
         if isinstance(doc.get(key), list):
-            pairs = []
             for i, r in enumerate(doc[key]):
                 rec = r if isinstance(r, dict) else {}  # a stray value fails the schema rule
                 pairs.append((next((rec[k] for k in ("id", "uc_id") if text(rec.get(k))), f"{key}/{i}"), rec))
-            return pairs
-    return []
+    return pairs
+
+
+def repeated(ids):
+    """The ids that occur more than once, in the order of their second use."""
+    seen, out = set(), []
+    for i in ids:
+        if i in seen and i not in out:
+            out.append(i)
+        seen.add(i)
+    return out
 
 
 def contract_check(args, report):
@@ -529,7 +531,7 @@ def contract_check(args, report):
         elif n in CHAIN_RULES and blocked:
             report.not_run(rid, row, cls, BLOCKED_REASON)
         elif n in RECORD_RULES or n in CHAIN_RULES:
-            report.per_record(rid, row, uniq(r for (r, _), p in zip(recs, found) if p.get(n)))
+            report.per_record(rid, row, SC.uniq(r for (r, _), p in zip(recs, found) if p.get(n)))
         elif n == 67:
             try:
                 report.rule(rid, row, cls, r67(recs, args))
@@ -543,7 +545,8 @@ def contract_check(args, report):
         root_doc["ucbds"] = []  # each behavior is judged on its own, above
     at_root = [("/" + "/".join(str(w) for w in e.absolute_path) if e.absolute_path else "(root)") + ": " + e.message[:300]
                for e in sorted(validator(schema(5)).iter_errors(root_doc), key=lambda e: ([str(p) for p in e.absolute_path], e.message))]
-    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", uniq(item_bad))
+    report.rule(f"{PREFIX}.S2", f"{PREFIX}.S2", "stage", repeated(r for r, _ in recs))
+    report.per_record(f"{PREFIX}.S1", f"{PREFIX}.S1", SC.uniq(item_bad))
     report.rule(f"{PREFIX}.S1.root", f"{PREFIX}.S1.root", "stage", at_root)
 
 
@@ -571,7 +574,47 @@ def apply(records, args):
     return out
 
 
+def package_check(argv):
+    """check --package DIR --report R.json [--upstream use-cases=DIR]: the rules of a fresh package, behaviors.json and verification.json."""
+    try:
+        ap = argparse.ArgumentParser(prog="activity_diagram.py check")
+        ap.add_argument("command")
+        ap.add_argument("--package", required=True)
+        ap.add_argument("--report", required=True)
+        ap.add_argument("--upstream", action="append", default=[])
+        try:
+            args = ap.parse_args(argv)
+        except SystemExit:
+            return SC.BAD_INPUT
+        args.upstream = SC.upstream_paths(args.upstream)
+        docs = SC.copy_docs(args.package)
+        if not isinstance(docs.get("behaviors.json"), dict) or not isinstance(docs["behaviors.json"].get("records"), list):
+            raise SC.BadInput(f"{args.package} needs a behaviors.json that holds a records list")
+        reviews = docs.get("verification.json", {}).get("reviews") if isinstance(docs.get("verification.json"), dict) else None
+        recs = behaviors(docs["behaviors.json"])
+        report = SC.Report(STAGE, __file__, args.package)
+        report.rule(f"{PREFIX}.P1", f"{PREFIX}.P1", "stage", repeated(r for r, _ in recs))
+        try:
+            report.rule(f"{PREFIX}.P2", f"{PREFIX}.P2", "stage", r67(recs, args))
+        except NotRun as e:
+            report.not_run(f"{PREFIX}.P2", f"{PREFIX}.P2", "stage", str(e))
+        report.rule(f"{PREFIX}.P3", f"{PREFIX}.P3", "stage", SC.unread_rows(reviews if isinstance(reviews, list) else [], [r for r, _ in recs]))
+        doc = report.doc()
+        problems = SC.report_problems(doc)
+        if problems:
+            raise SC.BadInput("the report breaks its schema: " + "; ".join(problems))
+        SC.write_new(args.report, json.dumps(doc, indent=1) + "\n")
+        c = doc["counts"]
+        print(f"{doc['verdict'].upper()} {STAGE}: {len(doc['rules'])} rules, stage failures {c['stage_failures']}. {args.report}")
+        return SC.FAIL if doc["verdict"] == "fail" else SC.PASS
+    except SC.BadInput as e:
+        print(f"BAD INPUT {STAGE} check: {e}", file=sys.stderr)
+        return SC.BAD_INPUT
+
+
 def no_older_command(argv):
+    if argv[:1] == ["check"] and "--package" in argv:
+        return package_check(argv)
     print(f"{STAGE} has only the stage contract commands: apply and check", file=sys.stderr)
     return SC.BAD_INPUT
 

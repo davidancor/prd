@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Form-function mapping
@@ -79,3 +79,6 @@ The contract is `../change/references/stage-contract.md`. This stage's owning sc
 - A new form is a record `FR.<n>` with the fields of the map form: `name`, `kind`, `description` and `realizes_functions`. `FF.A2` fails a form that no concept cell uses.
 - A scored cell is `SCORE.<function_id>.<form_id>`, an operand entry `OP.<function_id>.<operand>.<process>`, a decomposition `ALT.<function_id>`, an inventory function `INV.F.<n>` (its element keeps the ID `F.<n>`, which is the ffbd record ID) and a decision audit row `M5-D<nn>`. A collaborating path is `CPATH.<function>.<form>`, a cell basis `CELL.<function_id>.<form_id>` and a form part `PART.<form>.<name>`. `references/checks.md` lists the IDs.
 - `draw` writes one page, a frame for each form and a node for each concept cell.
+- A first run writes the map `form-function-map-v1-<stamp>.json` and the allocation file `requirement-allocation-<stamp>.json`. The check also reads the documents tagged `module-5.phase-1-form-taxonomy.v1` to `module-5.phase-5-concept-expansion.v1`, `form_function_map.runtime-envelope.v1` and a class template. A rule of a document the copy lacks does not run and counts as a failure.
+- A section with no source yet is recorded in `out-of-scope.json` with `section`, `reason`, `owner` and its rule IDs, as `../change/references/stage-contract.md` says under "Sections out of scope". The check reports those rules as `out_of_scope` and the verdict covers the sections present.
+- The allocation file holds two lists besides `requirements` and `forms`: `internal_interfaces` and `external_exchanges`. Each item has an `id` and `form_pairs`, the provider form and consumer form of each exchange. The author writes both lists into the file, because `apply` has no record kind for them. The `interface-matrix` build refuses an allocation that lacks either list.

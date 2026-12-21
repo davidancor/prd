@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.14.1"
+  version: "0.15.0"
 ---
 
 # Interface contract
@@ -19,7 +19,8 @@ The agent writes one spec (`prd.interface-contract-spec.v1`). The script emits `
 - Keep the contract to four flat sections: `routes`, `schemas`, `grants_and_standins`, and `ui_hooks`, alongside `contract_version: "1"` and `story_ids`.
 - Name every request and response property explicitly in `schemas`, declare `required` and `nullable`, and set `strict` on every request schema.
 - Mark reused platform operations with `"existing": true` on a route entry or list their IDs in `grants_and_standins.consumed_operations`, so Stories do not duplicate old route definitions just to satisfy `IC.R4`.
-- Give every `standin_endpoints` entry the exact shape `{name, method, path, content_type, request_fields, response_fields}`.
+- Give every `standin_endpoints` entry the exact shape `{name, method, path, content_type, request_fields, response_fields}`, or `{name, kind: "file", path, schema}` for a file.
+- Give a command line script a route with `kind: "script"`, `command`, `arguments`, `exit_codes` and `output`. `IC.R1` fails a script route with no `exit_codes`.
 - Keep every `ui_hooks.test_ids` value as a plain token matching `^[a-z][a-z0-9-]*$`. Never write CSS selectors, brackets, dots, hashes, or DOM paths, so builders keep full layout freedom.
 - Never put behavioral assertions, `expected_behavior`, or `given_when_then` clauses inside the contract.
 
@@ -43,9 +44,14 @@ Script paths are relative to this skill folder.
 python3 scripts/interface_contract.py build --spec <spec.json> [--upstream api-design=<copy>] --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
 python3 scripts/interface_contract.py export --copy <interface-contract.json> --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
 python3 scripts/interface_contract.py check --copy <interface-contract.json> --report <report.json> --markdown <markdown.md> [--upstream api-design=<copy>]
+python3 scripts/interface_contract.py import-bundle --bundle <bundle.zip-or-folder> --report <bundle-report.json>
 ```
 
 Run every script with `python3`, without `-I`. It needs `jsonschema`.
+
+## Imported module-7c contracts and bundles
+
+Locally authored specs keep native `contract_version: "1"` without `_schema`. Exported design bundles that carry `_schema: "module-7c.interface-contract.v1"` and `contract_version: "2"` are checked read-only against their versioned route-to-operation bijection, bodyless HTTP 204 semantics, authentication grants, event declarations, and bidirectional OpenAPI 3.1 alignment (`--upstream openapi=<openapi.json>`). Legacy `contract_version: "1"` exports fail verification unless `--allow-legacy-inspection` is set for read-only inspection. `import-bundle` verifies archive path safety and `manifest.json` digests offline, reporting `format_validity`, `cross_file_agreement`, and `outstanding_evidence` separately without executing any imported command string.
 
 ## Contract form
 
