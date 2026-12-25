@@ -9,6 +9,11 @@ The stage graph has 24 entries, with 23 implemented owning scripts.
 Its `NOT_BUILT` result remains visible in change reports.
 The `change` skill checks records, upstream hashes and stage failures before folding a change.
 
+## Using this? Tell us
+
+prd is free and open source under the MIT license, so you do not have to ask before you use it or fork it.
+If you do, [tell us what you are building](https://github.com/davidancor/prd/issues/new?title=We%20use%20prd%3A%20&body=Who%20or%20what%20team%20is%20this%20for%3A%0A%0AWhat%20you%20are%20building%3A%0A%0AWhich%20skills%20you%20use%20%28or%20a%20link%20to%20your%20fork%29%3A%0A). It opens a short public GitHub issue.
+
 ## Install
 
 Use Python 3.10 or later for stage scripts.
