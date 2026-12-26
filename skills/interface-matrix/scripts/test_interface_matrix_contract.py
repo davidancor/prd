@@ -4,7 +4,6 @@
 Run: /usr/local/bin/python3 -m pytest skills/interface-matrix/scripts -q -p no:cacheprovider
 """
 import copy
-import json
 from pathlib import Path
 import re
 import shutil
@@ -47,7 +46,11 @@ class Contract(unittest.TestCase):
         type(self).n += 1
         return self.tmp / f'report-{type(self).n}.json'
 
-    def check(self, copy_path=None, extra=(), skip=(), exports=True, smap=True):
+    def check(self, copy_path=None, **opts):
+        extra = opts.get('extra', ())
+        skip = opts.get('skip', ())
+        exports = opts.get('exports', True)
+        smap = opts.get('smap', True)
         report = self.report_path()
         args = ['check', '--copy', copy_path or self.json_path, '--report', report, *upstream_args(skip), *extra]
         if smap:
@@ -365,7 +368,8 @@ class FoldPath(Contract):
     CHANGED = {'interfaces': ('criticality', 'critical'), 'external_interfaces': ('criticality', 'critical'),
                'chain_budgets': ('name', 'Renamed chain')}
 
-    def body_of(self, key, id_key, i, **change):
+    def body_of(self, target, **change):
+        key, id_key, i = target
         return {**{k: v for k, v in copy.deepcopy(self.doc[key][i]).items() if k != id_key}, **change}
 
     def ids_of(self, merged, key, id_key):
@@ -376,7 +380,7 @@ class FoldPath(Contract):
             self.assertEqual([i for i in self.ids_of(merged, key, id_key) if i.startswith('IM.')], [], key)
 
     def test_a_prefixed_add_lands_on_the_element_with_the_bare_id(self):
-        records = [{'id': rid, 'action': 'add', 'up': [self.cr], 'body': self.body_of(key, id_key, i)} for rid, key, id_key, _, i in self.ADD]
+        records = [{'id': rid, 'action': 'add', 'up': [self.cr], 'body': self.body_of((key, id_key, i))} for rid, key, id_key, _, i in self.ADD]
         folder = self.merge_copy(records)
         merged, prov = load(next(folder.glob('interface-specs-v1-*.json'))), load(folder / 'merge-provenance.json')
         self.assertEqual(prov['errors'], [])
@@ -390,7 +394,7 @@ class FoldPath(Contract):
         self.assertEqual(prov['not_merged'], [])
 
     def test_a_prefixed_revise_replaces_the_element_with_the_bare_id(self):
-        records = [{'id': rid, 'action': 'revise', 'up': [self.cr], 'body': self.body_of(key, id_key, i, **dict([self.CHANGED[key]]))}
+        records = [{'id': rid, 'action': 'revise', 'up': [self.cr], 'body': self.body_of((key, id_key, i), **dict([self.CHANGED[key]]))}
                    for rid, key, id_key, _, i in self.REVISE]
         folder = self.merge_copy(records)
         merged, prov = load(next(folder.glob('interface-specs-v1-*.json'))), load(folder / 'merge-provenance.json')
@@ -440,20 +444,20 @@ class FoldPath(Contract):
         """The change that stage-row-proposed.json exists for. IF-43 in n2 and IM.IF-43 here are two record IDs, not one."""
         extra = {'n2': [{'id': 'IF-43', 'action': 'add', 'up': [self.cr], 'body': {}}],
                  'interface-matrix': [
-                     {'id': 'IM.IF-43', 'action': 'add', 'up': ['IF-43'], 'body': self.body_of('interfaces', 'interface_id', 1)},
-                     {'id': 'IM.IF-02', 'action': 'revise', 'up': ['IF-02'], 'body': self.body_of('interfaces', 'interface_id', 1)},
-                     {'id': 'IM.EXT-01', 'action': 'revise', 'up': ['EXT-01'], 'body': self.body_of('external_interfaces', 'id', 0)},
-                     {'id': 'IM.CL-1', 'action': 'revise', 'up': ['CL-1'], 'body': self.body_of('chain_budgets', 'chain_id', 1)},
+                     {'id': 'IM.IF-43', 'action': 'add', 'up': ['IF-43'], 'body': self.body_of(('interfaces', 'interface_id', 1))},
+                     {'id': 'IM.IF-02', 'action': 'revise', 'up': ['IF-02'], 'body': self.body_of(('interfaces', 'interface_id', 1))},
+                     {'id': 'IM.EXT-01', 'action': 'revise', 'up': ['EXT-01'], 'body': self.body_of(('external_interfaces', 'id', 0))},
+                     {'id': 'IM.CL-1', 'action': 'revise', 'up': ['CL-1'], 'body': self.body_of(('chain_budgets', 'chain_id', 1))},
                      {'id': 'IM.IF-04', 'action': 'retire', 'up': ['IF-04']}]}
         issues = self.trace(extra)
         self.assertEqual([i for i in issues if i[0] in ('T5', 'T6')], [])
         self.assertEqual([i for i in issues if i[0] == 'T8'], [])
 
     def test_t5_and_t8_judge_a_prefixed_record_by_its_element(self):
-        partial = {k: v for k, v in self.body_of('external_interfaces', 'id', 0).items() if k != 'criticality'}
+        partial = {k: v for k, v in self.body_of(('external_interfaces', 'id', 0)).items() if k != 'criticality'}
         extra = {'interface-matrix': [
-            {'id': 'IM.IF-99', 'action': 'revise', 'up': [self.cr], 'body': self.body_of('interfaces', 'interface_id', 1)},
-            {'id': 'IM.IF-03', 'action': 'add', 'up': [self.cr], 'body': self.body_of('interfaces', 'interface_id', 2)},
+            {'id': 'IM.IF-99', 'action': 'revise', 'up': [self.cr], 'body': self.body_of(('interfaces', 'interface_id', 1))},
+            {'id': 'IM.IF-03', 'action': 'add', 'up': [self.cr], 'body': self.body_of(('interfaces', 'interface_id', 2))},
             {'id': 'IM.EXT-01', 'action': 'revise', 'up': [self.cr], 'body': partial}]}
         issues = self.trace(extra)
         self.assertEqual([i for i in issues if i[0] == 'T5'],

@@ -4,7 +4,6 @@ The fixture is four triage rows, one in each quadrant, and a decision network co
 Each rule has one mutation that breaks the fixture in the one way the rule forbids. The tests read no file outside this repository.
 """
 import argparse
-import copy
 import json
 import os
 import shutil
@@ -325,7 +324,7 @@ class Cli(unittest.TestCase):
         with open(os.path.join(self.tmp, "r.json")) as f, open(REPORT_SCHEMA) as s:
             rep = json.load(f)
             jsonschema.validate(rep, json.load(s))
-        self.assertEqual((rep["counts"], rep["check_id"]), ({"record_failures": 0, "stage_failures": 0}, SC.sha256_bytes(SCRIPT)))
+        self.assertEqual((rep["counts"], rep["check_id"]), ({"record_failures": 0, "stage_failures": 0}, SC.compute_check_id(SCRIPT)))
 
     def test_a_broken_copy_exits_1(self):
         d = good_docs()

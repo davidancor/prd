@@ -30,8 +30,8 @@
     "sources": [
       {
         "stage": "use-cases",
-        "path": "parcel-design-2026-01-10.openflow.json",
-        "sha256": "137bec0edc395e170b88a13e6175a4fa0308acdacffec5b20234f60d1d4ff816"
+        "path": "use-case-model.json",
+        "sha256": "7ec62017de425fa064bdbe1498475248df3c59b1553d80af5a5c915f7c604d26"
       },
       {
         "stage": "use-case-behavior",
@@ -41,17 +41,17 @@
       {
         "stage": "fmea",
         "path": "fmea-spec-2026-01-10.json",
-        "sha256": "0cceac0b757cb7bfe73fa01b899c8f32c86f095106463952ec367bebb9b1563c"
+        "sha256": "0b78456eb34d57bed67977f5543165a6cd77a07b5e842d7e224471d35088995e"
       },
       {
         "stage": "n2",
         "path": "n2-chart-2026-01-10.json",
-        "sha256": "d7288545cd0410ad3a90898834f45be0a155eccba996b9a78a4f20cbbd3ad432"
+        "sha256": "fed3b08479bb0f28be9044b71cef589488e1a8ddfc45ff4d05a2178804e0e2a6"
       },
       {
         "stage": "data-flows",
         "path": "data-flows-v1-2026-01-10.json",
-        "sha256": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51"
+        "sha256": "fbc62fc136bd04e191b4c3e34665476e80c88161fb476fdfad71a52770ff1a97"
       }
     ]
   },

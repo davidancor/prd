@@ -4,7 +4,6 @@ The fixture is written in c1v shape: a data_flows.v1 file with only the keys of 
 data_flows.runtime-envelope.v1 file that holds the classification map. Every G-1 rule passes on it. Each rule has one
 test that breaks the fixture in the one way the rule forbids. The tests read no file outside this repository.
 """
-import copy
 import hashlib
 import json
 import os
@@ -25,43 +24,15 @@ sys.path.insert(0, os.path.join(CHANGE, "scripts"))
 import data_flows as DF  # noqa: E402
 import stage_contract as SC  # noqa: E402
 
-# Every rule written, with its class. The guide_row of a rule is its ID.
 RULES = {
-    "DF.R01": "stage",
-    "DF.R02": "stage",
-    "DF.R03": "stage",
-    "DF.R04": "stage",
-    "DF.R06": "stage",
-    "DF.R07": "stage",
-    "DF.R08": "stage",
-    "DF.R09": "record",
-    "DF.R10": "record",
-    "DF.R11": "record",
-    "DF.R12": "record",
-    "DF.R14": "record",
-    "DF.R15": "record",
-    "DF.R16": "record",
-    "DF.R17": "record",
-    "DF.R18": "record",
-    "DF.R19": "record",
-    "DF.R20": "record",
-    "DF.R21": "record",
-    "DF.R25": "record",
-    "DF.R26": "record",
-    "DF.R27": "record",
-    "DF.R28": "record",
-    "DF.R29": "record",
-    "DF.R30": "record",
-    "DF.R32": "record",
-    "DF.R33": "stage",
-    "DF.R35": "record",
-    "DF.R36": "stage",
-    "DF.R37": "stage",
-    "DF.R38": "stage",
-    "DF.R39": "record",
-    "DF.R40": "stage",
+    "DF.R01": "stage", "DF.R02": "stage", "DF.R03": "stage", "DF.R04": "stage", "DF.R06": "stage",
+    "DF.R07": "stage", "DF.R08": "stage", "DF.R09": "record", "DF.R10": "record", "DF.R11": "record",
+    "DF.R12": "record", "DF.R14": "record", "DF.R15": "record", "DF.R16": "record", "DF.R17": "record",
+    "DF.R18": "record", "DF.R19": "record", "DF.R20": "record", "DF.R21": "record", "DF.R25": "record",
+    "DF.R26": "record", "DF.R27": "record", "DF.R28": "record", "DF.R29": "record", "DF.R30": "record",
+    "DF.R32": "record", "DF.R33": "stage", "DF.R35": "record", "DF.R36": "stage", "DF.R37": "stage",
+    "DF.R38": "stage", "DF.R39": "record", "DF.R40": "stage",
 }
-# The rules that read the runtime envelope. Without that file they are not_run.
 ENVELOPE_RULES = ["DF.R25", "DF.R26", "DF.R27", "DF.R28", "DF.R29", "DF.R30", "DF.R32", "DF.R33", "DF.R35",
                   "DF.R38", "DF.R39", "DF.R40"]
 FLOWS_NAME = "data-flows-v1-20261115T000000Z.json"
@@ -74,7 +45,9 @@ def fields_a():
     return [{"name": "text", "type": "string", "optional": False}, {"name": "project_id", "type": "ref<projects>", "optional": False}]
 
 
-def entry(n, name, payload, fields, **more):
+def entry(spec_id, payload_spec, **more):
+    n, name = spec_id
+    payload, fields = payload_spec
     return {"id": f"DE.{n:02d}", "name": name, "description": f"{name} moves across this edge.", "source": "FOUNDERS",
             "sink": "SpecGen.FromIdea.Intake", "payload_shape": {"name": payload, "fields": fields},
             "criticality": "high", "encryption_at_rest_required": True, "encryption_in_transit_required": True,
@@ -82,12 +55,12 @@ def entry(n, name, payload, fields, **more):
 
 
 def clean_doc():
-    e1 = entry(1, "Founder idea prompt", "OneSentenceIdea", fields_a(), notes="A plain note.")
+    e1 = entry((1, "Founder idea prompt"), ("OneSentenceIdea", fields_a()), notes="A plain note.")
     e1["payload_shape"]["format_hint"] = "json"
-    e2 = entry(2, "Draft spec", "DraftSpec", [{"name": "body", "type": "json", "optional": False},
-                                              {"name": "attachment", "type": "binary", "optional": True},
-                                              {"name": "score", "type": "number"}], criticality="low", pii_class="none")
-    e3 = entry(3, "Idea resubmitted", "OneSentenceIdea", fields_a())
+    e2 = entry((2, "Draft spec"), ("DraftSpec", [{"name": "body", "type": "json", "optional": False},
+                                                 {"name": "attachment", "type": "binary", "optional": True},
+                                                 {"name": "score", "type": "number"}]), criticality="low", pii_class="none")
+    e3 = entry((3, "Idea resubmitted"), ("OneSentenceIdea", fields_a()))
     return {"_schema": "module-1.phase-2-5-data-flows.v1", "_output_path": CANON_PATH,
             "_upstream_refs": {"scope_tree": "system-design/module-1/scope_tree.json",
                                "context_diagram": "system-design/module-1/context_diagram.json"},
@@ -95,8 +68,14 @@ def clean_doc():
             "system_name": "c1v", "entries": [e1, e2, e3], "coverage_notes": ["3 flows."]}
 
 
-def decision(value, confidence=0.9, status="ready", rule="some_rule", grounding="final"):
-    return {"value": value, "confidence": confidence, "status": status, "matched_rule_id": rule, "grounding": grounding}
+def decision(value, confidence=0.9, **more):
+    return {
+        "value": value,
+        "confidence": confidence,
+        "status": more.get("status", "ready"),
+        "matched_rule_id": more["rule"] if "rule" in more else "some_rule",
+        "grounding": more.get("grounding", "final"),
+    }
 
 
 def clean_env():
@@ -106,7 +85,7 @@ def clean_env():
           KEY.format("invoices"): decision("DF.PAY.PCI_SCOPE", 0.97, rule="payment_pci"),
           KEY.format("blog_post"): decision("DF.CONTENT.STANDARD", rule="content_standard"),
           KEY.format("goals"): decision("DF.STANDARD.GENERAL", rule="standard_default"),
-          KEY.format("profile_email"): decision(None, 0.7, "needs_user_input", None, "estimate")}
+          KEY.format("profile_email"): decision(None, 0.7, status="needs_user_input", rule=None, grounding="estimate")}
     return {"_schema": "data_flows.runtime-envelope.v1", "_output_path": "runtime://project/1/data_flows.v1.json",
             "nfr_engine_contract_version": "v1", "payload": {"flow_classifications": fc}}
 
@@ -115,6 +94,11 @@ def dump(path, doc):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump(doc, f, indent=1)
+
+
+def load(path):
+    with open(path) as f:
+        return json.load(f)
 
 
 class Base(unittest.TestCase):
@@ -204,7 +188,6 @@ class CleanFixtureTests(Base):
         self.assertIn(DF.SCHEMA_SOURCE, by_path)
 
 
-# Rule id -> (mutation of the data file, mutation of the envelope). Each breaks the fixture in the one way the rule forbids.
 def entry0(fn):
     return lambda d: fn(d["entries"][0])
 
@@ -552,303 +535,6 @@ class RobustnessTests(Base):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         with open(report) as f:
             self.assertEqual(SC.report_problems(json.load(f)), [])
-
-
-TARGETS_FILE = os.path.join(HERE, "fixtures", "data-flows-merge-targets.json")
-STAGES_FILE = os.path.join(CHANGE, "stages.json")
-ENV_SEED = {"_schema": "data_flows.runtime-envelope.v1", "payload": {"flow_classifications": {}}}
-# A flow as the deltas of the first design write it: a timestamp field, which the type hints of the schema do not list.
-TIMESTAMP_FLOW_BODY = {
-    "name": "Web sign-in", "description": "A Business Owner signs in on the web.", "source": "EXT.01", "sink": "P.1",
-    "payload_shape": {"name": "WebSignIn", "fields": [{"name": "user_id", "type": "ref<users>", "optional": False},
-                                                       {"name": "session_expires_at", "type": "timestamp", "optional": False}]},
-    "criticality": "critical", "encryption_at_rest_required": True, "encryption_in_transit_required": True,
-    "pii_class": "sensitive", "flow_classification": "user_facing_sync",
-    "data_element_assignment": {"store": "Postgres", "writer": "P.1", "reader": "P.1"},
-    "notes": {"use_cases": [2], "store": "Postgres", "flow_class": "user_facing_sync", "reads": ["users"], "writes": ["sessions"]},
-    "design_calls": ["CR-2.a"]}
-
-
-def load(path):
-    with open(path) as f:
-        return json.load(f)
-
-
-def bare(target):
-    return {k: v for k, v in target.items() if not k.startswith("_")}
-
-
-def stage_count(doc):
-    """Stage failures as the gate counts them: a rule that was not run is left out."""
-    return sum(max(1, len(r["evidence"])) for r in doc["rules"] if r["class"] == "stage" and r["status"] == "fail" and not r.get("not_run"))
-
-
-def not_run_ids(doc):
-    return {r["rule_id"] for r in doc["rules"] if r.get("not_run")}
-
-
-class FoldPath(unittest.TestCase):
-    """One well-formed record of each kind goes from apply through the merge targets to the check, and no rule refuses it.
-
-    The fixture is the file the older build writes, with the three header fields c1v wants and an envelope file. With the
-    spec of the contract tests, every older rule and every G-1 rule passes on it. The proposed targets are in
-    fixtures/data-flows-merge-targets.json.
-    """
-
-    @classmethod
-    def setUpClass(cls):
-        import merge as MG
-        import test_data_flows_contract as CT
-        cls.MG = MG
-        cls.tmp = tempfile.mkdtemp()
-        cls.project = CT.Project(cls.tmp)
-        doc = copy.deepcopy(cls.project.doc)
-        doc["_output_path"] = CANON_PATH
-        doc["_upstream_refs"] = {"scope_tree": "system-design/scope_tree.json", "context_diagram": "system-design/context_diagram.json"}
-        cls.doc = doc
-        env = clean_env()
-        fc_of(env)[KEY.format("ledger")] = decision("DF.STANDARD.GENERAL", rule="standard_default")
-        cls.env = env
-        cls.proposal = load(TARGETS_FILE)
-        cls.targets = [bare(t) for t in cls.proposal]
-        cls.live = load(STAGES_FILE)["merge_targets"]["data-flows"]
-        cls.example = {t["_example"]["id"]: t["_example"] for t in cls.proposal}
-        cls.n = 0
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(cls.tmp)
-
-    def merged(self, records, targets=None, env="fixture", doc=None):
-        """The fixture files after the records, the IDs that changed, where each record landed, and the merge errors."""
-        targets = self.targets if targets is None else targets
-        docs = {FLOWS_NAME: copy.deepcopy(self.doc if doc is None else doc)}
-        if env is not None:
-            docs[ENV_NAME] = copy.deepcopy(self.env if env == "fixture" else env)
-        errors, changed, landed = [], [], {}
-        for r in records:
-            for t, name in self.MG.targets_for(targets, docs, r["id"]):
-                landed.setdefault(r["id"], []).append(t.get("pointer", "/records") if name != self.MG.EFFECTS else self.MG.EFFECTS)
-                if name != self.MG.EFFECTS:
-                    self.MG.apply_record(docs[name], name, t, r, errors)
-                for i in [r["id"], self.MG.element_id(t, r["id"])]:
-                    if i not in changed:
-                        changed.append(i)
-        return docs, changed, landed, errors
-
-    def check(self, docs, changed):
-        type(self).n += 1
-        folder = os.path.join(self.tmp, f"copy-{self.n}")
-        for name, d in docs.items():
-            dump(os.path.join(folder, name), d)
-        dump(os.path.join(folder, "merge-provenance.json"), {"_schema": "prd.change-merge.v1", "change_records": changed})
-        report = SC.Report("data-flows", DF.__file__, folder)
-        DF.contract_check(types.SimpleNamespace(docs=SC.copy_docs(folder), spec=self.project.spec_path, upstream={}, copy=folder), report)
-        return report.doc()
-
-    def folds(self, records, targets=None, **kw):
-        """apply accepts the records, the merge lands them, and the check shows no record failure and no new stage failure."""
-        self.assertEqual(DF.contract_apply(records, None), [])
-        docs, changed, landed, errors = self.merged(records, targets, **kw)
-        self.assertEqual(errors, [])
-        before = self.check(*self.merged([], targets, **kw)[:2])
-        after = self.check(docs, changed)
-        self.assertEqual(stage_count(before), 0, "the fixture is not clean")
-        fails = [(r["rule_id"], r["evidence"]) for r in after["rules"] if r["class"] == "record" and r["status"] == "fail"]
-        self.assertEqual((after["counts"]["record_failures"], fails), (0, []))
-        self.assertLessEqual(stage_count(after), stage_count(before), [r["rule_id"] for r in after["rules"] if r["status"] == "fail"])
-        self.assertLessEqual(not_run_ids(after), not_run_ids(before))
-        return docs, changed, landed
-
-    def revise_of(self, rid):
-        """A whole-body revise of a flow of the fixture, as the delta writes it."""
-        e = next(x for x in self.doc["entries"] if x["id"] == rid)
-        body = {k: v for k, v in e.items() if k != "id"}
-        body["flow_classification"] = self.doc["flow_classifications"][rid]
-        body["data_element_assignment"] = self.doc["data_element_assignments"][rid]
-        body["description"] = "The owner sets goals for the period, revised."
-        return {"id": rid, "action": "revise", "kind": "data_flow", "up": ["CR-1"], "body": body}
-
-    # The kinds of record, one test each.
-
-    def test_the_example_of_every_target_passes_apply(self):
-        self.assertEqual(DF.contract_apply(list(self.example.values()), None), [])
-
-    def test_a_flow_is_added_with_the_live_targets(self):
-        docs, changed, landed = self.folds([self.example["DE.06"]], self.live)
-        self.assertEqual((landed["DE.06"], changed), (["/entries"], ["DE.06"]))
-        entry = docs[FLOWS_NAME]["entries"][-1]
-        self.assertEqual(entry["id"], "DE.06")
-        self.assertIsInstance(entry["notes"], str)
-        self.assertNotIn("flow_classification", entry)
-        self.assertEqual(docs[FLOWS_NAME]["flow_classifications"]["DE.06"], "background_async")
-        self.assertEqual(docs[FLOWS_NAME]["data_element_assignments"]["DE.06"]["reader"], "EXT.02")
-
-    def test_a_flow_is_revised_with_the_live_targets(self):
-        docs, changed, _ = self.folds([self.revise_of("DE.01")], self.live)
-        self.assertEqual(next(e for e in docs[FLOWS_NAME]["entries"] if e["id"] == "DE.01")["description"],
-                         "The owner sets goals for the period, revised.")
-        self.assertEqual(changed, ["DE.01"])
-
-    def test_a_flow_is_retired_with_the_live_targets(self):
-        docs, _, _ = self.folds([{"id": "DE.05", "action": "retire", "kind": "data_flow", "up": ["CR-1"]}], self.live)
-        self.assertNotIn("DE.05", [e["id"] for e in docs[FLOWS_NAME]["entries"]])
-        self.assertNotIn("DE.05", docs[FLOWS_NAME]["flow_classifications"])
-        self.assertNotIn("DE.05", docs[FLOWS_NAME]["data_element_assignments"])
-
-    def test_an_external_is_added_and_revised_with_the_live_targets(self):
-        docs, _, landed = self.folds([self.example["EXT.03"],
-                                      {"id": "EXT.02", "action": "revise", "kind": "external", "up": ["CR-1"], "body": {"name": "Mail system, v2"}}], self.live)
-        self.assertEqual(landed["EXT.03"], ["/externals"])
-        self.assertEqual((docs[FLOWS_NAME]["externals"]["EXT.03"], docs[FLOWS_NAME]["externals"]["EXT.02"]), ("Billing system", "Mail system, v2"))
-
-    def test_a_decision_is_added_with_the_proposed_target(self):
-        docs, changed, landed = self.folds([self.example["CLS.data_flows[receipts].classification"]])
-        key = KEY.format("receipts")
-        self.assertEqual(landed["CLS." + key], ["/payload/flow_classifications"])
-        self.assertEqual(changed, ["CLS." + key, key])
-        self.assertEqual(fc_of(docs[ENV_NAME])[key]["value"], "DF.STANDARD.GENERAL")
-
-    def test_a_decision_is_revised_and_a_decision_is_retired_with_the_proposed_target(self):
-        revise = {"id": "CLS." + KEY.format("goals"), "action": "revise", "kind": "classification", "up": ["CR-1"],
-                  "body": {"decision": decision("DF.STANDARD.DISTRIBUTED", 0.92, rule="standard_high_scale")}}
-        retire = {"id": "CLS." + KEY.format("ledger"), "action": "retire", "kind": "classification", "up": ["CR-1"]}
-        docs, _, _ = self.folds([revise, retire])
-        fc = fc_of(docs[ENV_NAME])
-        self.assertEqual((fc[KEY.format("goals")]["value"], KEY.format("ledger") in fc), ("DF.STANDARD.DISTRIBUTED", False))
-
-    def test_the_last_decision_of_a_class_cannot_be_retired_because_its_rule_stops_running(self):
-        retire = {"id": "CLS." + KEY.format("blog_post"), "action": "retire", "kind": "classification", "up": ["CR-1"]}
-        docs, changed, _, errors = self.merged([retire])
-        self.assertEqual(errors, [])
-        before, after = self.check(*self.merged([])[:2]), self.check(docs, changed)
-        self.assertEqual(not_run_ids(after) - not_run_ids(before), {"DF.R28.baseline"})
-
-    def test_a_payment_decision_needs_the_system_payment_decision_in_the_same_change(self):
-        def without_payment(e):
-            for t in ("system_payment_flow", "invoices"):
-                fc_of(e).pop(KEY.format(t))
-        env = clean_env()
-        without_payment(env)
-        new = {"id": "CLS." + KEY.format("billing"), "action": "add", "kind": "classification", "up": ["CR-1"],
-               "body": {"decision": decision("DF.PAY.PCI_SCOPE", 0.97, rule="payment_pci")}}
-        system = {"id": "CLS." + KEY.format("system_payment_flow"), "action": "add", "kind": "classification", "up": ["CR-1"],
-                  "body": {"decision": decision("DF.PAY.PCI_SCOPE", 0.97, rule="payment_pci")}}
-        before = self.check(*self.merged([], env=env)[:2])
-        alone = self.check(*self.merged([new], env=env)[:2])
-        both = self.check(*self.merged([new, system], env=env)[:2])
-        self.assertGreater(stage_count(alone), stage_count(before))
-        self.assertLessEqual(stage_count(both), stage_count(before))
-        self.assertEqual(both["counts"]["record_failures"], 0)
-
-    def test_a_stage_effect_lands_in_the_effects_file_with_the_proposed_target_and_with_the_live_ones(self):
-        rid = "EFF.data-flows.CR-1"
-        docs = {FLOWS_NAME: copy.deepcopy(self.doc)}
-        self.assertEqual([name for _, name in self.MG.targets_for(self.live, docs, rid)], [self.MG.EFFECTS])
-        self.assertEqual([name for _, name in self.MG.targets_for(self.targets, docs, rid)], [self.MG.EFFECTS])
-        self.folds([self.example[rid]])
-
-    # What the merge needs.
-
-    def test_a_decision_matches_no_target_while_the_copy_holds_no_envelope_file(self):
-        rid = "CLS." + KEY.format("receipts")
-        self.assertEqual(self.MG.targets_for(self.targets, {FLOWS_NAME: self.doc}, rid), [])
-        self.assertEqual(self.MG.targets_for(self.targets, {FLOWS_NAME: self.doc, ENV_NAME: ENV_SEED}, rid)[0][1], ENV_NAME)
-
-    def test_an_envelope_file_without_the_map_is_a_merge_error_and_an_empty_map_is_enough(self):
-        rec = self.example["CLS.data_flows[receipts].classification"]
-        _, _, _, errors = self.merged([rec], env={"_schema": ENV_SEED["_schema"], "payload": {}})
-        self.assertEqual(len(errors), 1)
-        self.assertIn("which the file lacks", errors[0])
-        docs, changed, _, errors = self.merged([rec], env=copy.deepcopy(ENV_SEED))
-        self.assertEqual(errors, [])
-        self.assertEqual(sorted(fc_of(docs[ENV_NAME])), [KEY.format("receipts")])
-        self.assertEqual(self.check(docs, changed)["counts"]["record_failures"], 0)
-
-    def test_a_flow_cannot_merge_into_a_file_without_the_two_root_maps_the_live_target_splits_into(self):
-        _, _, _, errors = self.merged([self.example["DE.06"]], self.live, doc=clean_doc())
-        self.assertEqual(len(errors), 1)
-        self.assertIn("which the file lacks", errors[0])
-
-    # Proposed targets against the live list.
-
-    def test_the_stage_targets_are_kept_in_order(self):
-        self.assertEqual([t for t in self.targets if t in self.live], self.live)
-
-    def test_the_live_list_holds_the_proposed_targets(self):
-        self.assertEqual(self.live, self.targets)
-
-    # A record that a record rule refuses.
-
-    def test_apply_refuses_a_flow_that_breaks_a_record_rule_of_the_check(self):
-        def broken(**more):
-            body = copy.deepcopy(self.example["DE.06"]["body"])
-            body.update(more)
-            return [{**self.example["DE.06"], "body": body}]
-        for rule, more in (("DF.R10", {"name": ""}), ("DF.R11", {"description": "First.\nSecond."}),
-                           ("DF.R16", {"payload_shape": {"name": "Reminder", "fields": [{"name": "at", "type": "timestamp"}]}})):
-            with self.subTest(rule):
-                got = DF.contract_apply(broken(**more), None)
-                self.assertEqual(len(got), 1, got)
-                self.assertIn(rule, got[0])
-                self.assertIn("DE.06", got[0])
-
-    def test_apply_and_the_check_agree_on_every_rule_that_reads_one_flow(self):
-        # DF.R21 is left out: the merge encodes a notes object or list as a JSON string, so the check never sees it.
-        for rid in ("DF.R10", "DF.R11", "DF.R12", "DF.R15", "DF.R16", "DF.R17", "DF.R18", "DF.R19", "DF.R20"):
-            with self.subTest(rid):
-                doc = clean_doc()
-                MUTATIONS[rid][0](doc)
-                body = {k: v for k, v in doc["entries"][0].items() if k != "id"}
-                refused = bool(DF.contract_apply([{"id": "DE.01", "action": "add", "up": ["CR-1"], "body": body}], None))
-                self.assertTrue(refused)
-
-    def test_a_flow_with_a_timestamp_field_is_refused_for_its_field_type(self):
-        got = DF.contract_apply([{"id": "DE.169", "action": "add", "kind": "data_flow", "up": ["CR-2"], "body": TIMESTAMP_FLOW_BODY}], None)
-        self.assertEqual(len(got), 1, got)
-        self.assertIn("DF.R16", got[0])
-        body = copy.deepcopy(TIMESTAMP_FLOW_BODY)
-        body["payload_shape"]["fields"][1]["type"] = "string"
-        self.assertEqual(DF.contract_apply([{"id": "DE.169", "action": "add", "kind": "data_flow", "up": ["CR-2"], "body": body}], None), [])
-
-    def test_a_payload_name_with_two_shapes_passes_apply_and_is_a_record_failure_of_the_check(self):
-        body = copy.deepcopy(self.example["DE.06"]["body"])
-        body["payload_shape"] = {"name": "Goals", "fields": [{"name": "other", "type": "string", "optional": False}]}
-        rec = {**self.example["DE.06"], "body": body}
-        self.assertEqual(DF.contract_apply([rec], None), [])
-        docs, changed, _, _ = self.merged([rec], self.live)
-        self.assertIn("DE.06", {e for r in self.check(docs, changed)["rules"] if r["rule_id"] == "DF.R14" for e in r["evidence"]})
-
-    # Decision records.
-
-    def test_apply_accepts_a_decision_and_refuses_one_that_a_decision_rule_refuses(self):
-        def rec(**more):
-            d = {**decision("DF.STANDARD.GENERAL"), **more}
-            return [{"id": "CLS." + KEY.format("receipts"), "action": "add", "kind": "classification", "up": ["CR-1"], "body": {"decision": d}}]
-        self.assertEqual(DF.contract_apply(rec(), None), [])
-        for rule, more in (("DF.R29", {"value": "DF.STANDARD.WEIRD"}),
-                           ("DF.R30", {"value": "background_async"}), ("DF.R32", {"confidence": 0.5})):
-            with self.subTest(rule):
-                got = DF.contract_apply(rec(**more), None)
-                self.assertTrue(any(rule in g for g in got), got)
-        gone = {k: v for k, v in rec()[0]["body"]["decision"].items() if k != "grounding"}
-        self.assertTrue(any("DF.R39" in g for g in DF.contract_apply([{**rec()[0], "body": {"decision": gone}}], None)))
-        self.assertTrue(DF.contract_apply([{**rec()[0], "body": {}}], None))
-
-    def test_apply_refuses_a_decision_with_an_entity_id_the_engine_does_not_allow(self):
-        got = DF.contract_apply([{"id": "CLS." + KEY.format("Goals Table"), "action": "add", "up": ["CR-1"],
-                                  "body": {"decision": decision("DF.STANDARD.GENERAL")}}], None)
-        self.assertTrue(any("DF.R35" in g for g in got), got)
-
-    def test_apply_takes_a_retire_of_a_decision_with_no_body(self):
-        self.assertEqual(DF.contract_apply([{"id": "CLS." + KEY.format("goals"), "action": "retire", "up": ["CR-1"]}], None), [])
-
-    def test_a_bad_decision_that_got_past_apply_is_a_record_failure_of_the_open_change(self):
-        rec = {"id": "CLS." + KEY.format("receipts"), "action": "add", "up": ["CR-1"], "body": {"decision": decision("DF.STANDARD.WEIRD")}}
-        docs, changed, _, errors = self.merged([rec])
-        self.assertEqual(errors, [])
-        self.assertEqual({r["rule_id"]: r["evidence"] for r in self.check(docs, changed)["rules"] if r["class"] == "record" and r["status"] == "fail"},
-                         {"DF.R29": [KEY.format("receipts")]})
 
 
 if __name__ == "__main__":

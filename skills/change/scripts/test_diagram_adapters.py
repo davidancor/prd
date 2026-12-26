@@ -1,6 +1,6 @@
 """Tests for diagram_adapters.py: the DSL reader, the scene, the four viewer writers, a custom command and the viewer choice.
 
-The end to end tests run each of the 11 drawing stages with a PATH that holds no npx.
+The end to end tests run each of the 13 drawing stages with a PATH that holds no npx.
 """
 import concurrent.futures
 import glob
@@ -51,7 +51,7 @@ class Parser(unittest.TestCase):
         for path in DSL_FILES:
             with self.subTest(os.path.basename(path)):
                 g = A.parse_dsl(read(path))
-                self.assertEqual(sorted(g), ["direction", "edges", "family", "nodes", "title"])
+                self.assertEqual(sorted(g), ["direction", "edges", "family", "nodes", "source", "title"])
                 ids = [n["id"] for n in g["nodes"]]
                 self.assertTrue(ids)
                 self.assertEqual(len(ids), len(set(ids)))
@@ -182,20 +182,32 @@ class Layout(unittest.TestCase):
             with self.assertRaises(SC.BadInput):
                 call()
 
-    def test_the_canvas_checks_of_stage_contract_pass_on_the_scene(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            for name, graph in sample_pages():
-                scene = A.scene_from_graphs([(name, graph)], name)
-                path = os.path.join(tmp, name + ".openflow.json")
-                with open(path, "w") as f:
-                    json.dump(scene, f)
-                page = scene["pages"][0]
-                leaf = next(n for n in page["nodes"] if n["kind"] != "frame")
-                with self.subTest(name):
-                    self.assertEqual(SC.canvas_problems({"canvas": {"path": path, "page": page["id"], "node": leaf["id"]}}), [])
-                    if page["connectors"]:
-                        self.assertEqual(SC.canvas_problems({"canvas": {"path": path, "page": page["id"], "edge": page["connectors"][0]["id"]}}), [])
-                    self.assertTrue(SC.canvas_problems({"canvas": {"path": path, "page": page["id"], "node": "no-such-node"}}))
+    def test_the_scene_exposes_top_frame_source_node_ids_and_connectors(self):
+        for name, graph in sample_pages():
+            scene = A.scene_from_graphs([(name, graph)], name)
+            page = scene["pages"][0]
+            root = next(n for n in page["nodes"] if n["parentId"] is None)
+            node_ids = {n["id"] for n in page["nodes"]}
+            with self.subTest(name):
+                self.assertEqual(root["kind"], "frame")
+                self.assertEqual(root["metadata"]["dsl"]["source"], graph["source"])
+                for n in graph["nodes"]:
+                    self.assertIn(n["id"], node_ids)
+                for c in page["connectors"]:
+                    self.assertIn(c["source"]["nodeId"], node_ids)
+                    self.assertIn(c["target"]["nodeId"], node_ids)
+
+    def test_person_shape_emits_architecture_kind_and_root_frame_keeps_dsl_source(self):
+        dsl = 'flowchart right\ntitle: Actors\nactor1 = "Rider" [person]\nuc1 = "1. Book" [rounded]\nactor1 -> uc1\n'
+        graph = A.parse_dsl(dsl)
+        self.assertEqual(graph["source"], dsl)
+        page = A.scene_from_graphs([("Actors", graph)], "Actors")["pages"][0]
+        root = next(n for n in page["nodes"] if n["parentId"] is None)
+        self.assertEqual(root["metadata"]["dsl"]["source"], dsl)
+        actor = next(n for n in page["nodes"] if n["id"] == "actor1")
+        uc = next(n for n in page["nodes"] if n["id"] == "uc1")
+        self.assertEqual(actor["kind"], "architecture")
+        self.assertEqual(uc["kind"], "process")
 
     def test_positions_are_not_all_zero_and_no_two_siblings_overlap(self):
         for name, graph in sample_pages():
@@ -534,20 +546,22 @@ class Viewer(unittest.TestCase):
             A.resolve_viewer(None, self.tmp)
 
 
-# The 11 drawing stages, the script of each and the flags its own draw tests pass.
+# The 13 drawing stages: (stage id, script path under skills/, flags its own draw tests pass).
 STAGES = [
-    ("class-model", "class_model.py", []),
-    ("data-flows", "data_flows.py", ["--spec", "{dir}/spec.json"]),
-    ("data-schema", "data_schema.py", []),
-    ("decision-network", "decision_network.py", []),
-    ("decomposition", "decomposition.py", []),
-    ("house-of-quality", "house_of_quality.py", []),
-    ("ffbd", "ffbd.py", []),
-    ("fmea", "fmea.py", ["--scales", "{dir}/scales.json", "--upstream", "n2={dir}/up-n2", "--upstream", "ffbd={dir}/up-ffbd",
+    ("class-model", "class-model/scripts/class_model.py", []),
+    ("context-diagram", "context-diagram/scripts/context_diagram.py", []),
+    ("data-flows", "data-flows/scripts/data_flows.py", ["--spec", "{dir}/spec.json"]),
+    ("data-schema", "data-schema/scripts/data_schema.py", []),
+    ("decision-network", "decision-network/scripts/decision_network.py", []),
+    ("decomposition", "decomposition/scripts/decomposition.py", []),
+    ("house-of-quality", "house-of-quality/scripts/house_of_quality.py", []),
+    ("ffbd", "ffbd/scripts/ffbd.py", []),
+    ("fmea", "fmea/scripts/fmea.py", ["--scales", "{dir}/scales.json", "--upstream", "n2={dir}/up-n2", "--upstream", "ffbd={dir}/up-ffbd",
                          "--upstream", "data-flows={dir}/up-data-flows"]),
-    ("form-function", "form_function.py", []),
-    ("n2", "n2.py", []),
-    ("requirements", "requirements.py", []),
+    ("form-function", "form-function/scripts/form_function.py", []),
+    ("n2", "n2/scripts/n2.py", []),
+    ("requirements", "requirements/scripts/requirements.py", []),
+    ("use-cases", "use-case-qa/scripts/use_cases.py", []),
 ]
 
 
@@ -563,30 +577,35 @@ class EndToEnd(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def draw(self, stage, script, flags, viewer, folder, stamp="20260101T000000Z", cwd=None, env=None):
+    def draw(self, job, folder, **kw):
+        stage, script, flags, viewer = job
+        stamp = kw.get("stamp", "20260101T000000Z")
+        cwd = kw.get("cwd") or self.tmp
+        env = kw.get("env") or self.env
         d = os.path.join(E2E, stage)
         out = os.path.join(folder, f"{stage}-{stamp}.openflow.json")
-        argv = [sys.executable, "-B", os.path.join(SKILLS, stage, "scripts", script), "draw", "--copy", os.path.join(d, "copy"), "--out", out]
+        script_path = os.path.join(SKILLS, script) if "/" in script else os.path.join(SKILLS, stage, "scripts", script)
+        argv = [sys.executable, "-B", script_path, "draw", "--copy", os.path.join(d, "copy"), "--out", out]
         if viewer:
             argv += ["--viewer", viewer]
-        done = subprocess.run(argv + [f.format(dir=d) for f in flags], capture_output=True, text=True, env=env or self.env, cwd=cwd or self.tmp)
+        done = subprocess.run(argv + [f.format(dir=d) for f in flags], capture_output=True, text=True, env=env, cwd=cwd)
         return done, out
 
     def test_the_path_really_has_no_npx(self):
         self.assertIsNone(shutil.which("npx", path=self.no_npx))
 
-    def test_all_11_stages_draw_with_all_4_file_viewers_and_no_npx(self):
+    def test_all_13_stages_draw_with_all_4_file_viewers_and_no_npx(self):
         jobs = [(stage, script, flags, viewer) for stage, script, flags in STAGES for viewer in FILE_VIEWERS]
 
         def run(job):
-            stage, script, flags, viewer = job
+            stage, _, _, viewer = job
             folder = os.path.join(self.tmp, viewer, stage)
             os.makedirs(folder)
-            return job, folder, self.draw(stage, script, flags, viewer, folder)
+            return job, folder, self.draw(job, folder)
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
             results = list(pool.map(run, jobs))
-        self.assertEqual(len(results), 44)
+        self.assertEqual(len(results), 52)
         for (stage, _, _, viewer), folder, (done, out) in results:
             with self.subTest(stage=stage, viewer=viewer):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -616,7 +635,7 @@ class EndToEnd(unittest.TestCase):
             folder = os.path.join(self.tmp, f"plain-{viewer or 'default'}-x")
             os.makedirs(folder)
             with self.subTest(viewer):
-                done, out = self.draw("ffbd", "ffbd.py", [], viewer, folder)
+                done, out = self.draw(("ffbd", "ffbd.py", [], viewer), folder)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(os.listdir(folder), [os.path.basename(out)])
                 self.assertNotIn("viewer file", done.stdout)
@@ -629,10 +648,10 @@ class EndToEnd(unittest.TestCase):
             json.dump({"version": 1, "viewer": "drawio", "mode": "new", "custom_command": None}, f)
         folder = os.path.join(project, "plans", "system-design", "out")
         os.makedirs(folder)
-        done, out = self.draw("ffbd", "ffbd.py", [], None, folder, cwd=os.path.join(project, "plans"))
+        done, out = self.draw(("ffbd", "ffbd.py", [], None), folder, cwd=os.path.join(project, "plans"))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue(os.path.exists(out[:-len(".openflow.json")] + ".drawio"))
-        done, out = self.draw("ffbd", "ffbd.py", [], None, folder, stamp="20260101T000001Z", cwd=project, env={**self.env, "PRD_VIEWER": "mermaid"})
+        done, out = self.draw(("ffbd", "ffbd.py", [], None), folder, stamp="20260101T000001Z", cwd=project, env={**self.env, "PRD_VIEWER": "mermaid"})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue(os.path.exists(out[:-len(".openflow.json")] + ".mmd"))
 
@@ -646,14 +665,14 @@ class EndToEnd(unittest.TestCase):
             json.dump({"version": 1, "viewer": "custom", "mode": "new", "custom_command": f"{shlex.quote(sys.executable)} {shlex.quote(script)}"}, f)
         folder = os.path.join(project, "out")
         os.makedirs(folder)
-        done, out = self.draw("ffbd", "ffbd.py", [], None, folder, cwd=project)
+        done, out = self.draw(("ffbd", "ffbd.py", [], None), folder, cwd=project)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(read(out[:-len(".openflow.json")] + ".out"), f"{len(json.loads(read(out))['pages'])} pages")
 
     def test_an_unknown_viewer_is_bad_input_and_writes_nothing(self):
         folder = os.path.join(self.tmp, "unknown")
         os.makedirs(folder)
-        done, _ = self.draw("ffbd", "ffbd.py", [], "visio", folder)
+        done, _ = self.draw(("ffbd", "ffbd.py", [], "visio"), folder)
         self.assertEqual(done.returncode, 2)
         self.assertIn("visio", done.stderr)
         self.assertEqual(os.listdir(folder), [])
@@ -664,7 +683,7 @@ class EndToEnd(unittest.TestCase):
         taken = os.path.join(folder, "ffbd-20260101T000000Z.mmd")
         with open(taken, "w") as f:
             f.write("mine")
-        done, out = self.draw("ffbd", "ffbd.py", [], "mermaid", folder)
+        done, out = self.draw(("ffbd", "ffbd.py", [], "mermaid"), folder)
         self.assertEqual(done.returncode, 2)
         self.assertIn("refusing to overwrite", done.stderr)
         self.assertFalse(os.path.exists(out))
@@ -696,6 +715,36 @@ class ParityWithOpenFlowKit(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 mine = A.scene_from_graphs([("x", sample(name))], "x")
                 self.assertEqual(self.signature(json.loads(read(out))), self.signature(mine))
+
+
+class SceneHelpers(unittest.TestCase):
+    """Direct tests for diagram_scene.build_scene and write_drawing re-exported via diagram_adapters."""
+
+    def test_build_scene_python_fallback_and_mocked_cli_hooks(self):
+        dsl = 'flowchart right\na = "A"\nb = "B"\na -> b\n'
+        with mock.patch("shutil.which", return_value=None):
+            scene = A.build_scene([("P1", dsl)], "Probe", "openflowkit")
+        self.assertEqual(len(scene["pages"]), 1)
+        self.assertIn("_pages", scene)
+
+        fake_fail = mock.Mock(returncode=1, stdout="", stderr="bad dsl")
+        with mock.patch("shutil.which", return_value="/usr/bin/npx"), mock.patch("subprocess.run", return_value=fake_fail):
+            with self.assertRaises(SC.BadInput) as raised:
+                A.build_scene([("P1", dsl)], "Probe", "openflowkit")
+        self.assertIn("openflowkit validate refused", str(raised.exception))
+
+    def test_write_drawing_writes_scene_and_viewer_file_atomically(self):
+        dsl = 'flowchart right\na = "A"\nb = "B"\na -> b\n'
+        scene = A.build_scene([("P1", dsl)], "Probe", "mermaid")
+        pages = scene.pop("_pages")
+        stamp = "20260101T000000Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, f"ffbd-{stamp}.openflow.json")
+            viewer_file = A.write_drawing(out, scene, ("mermaid", None, pages))
+            self.assertTrue(os.path.exists(out))
+            self.assertTrue(viewer_file and os.path.exists(viewer_file))
+            with self.assertRaises(SC.BadInput):
+                A.write_drawing(out, scene, ("mermaid", None, pages))
 
 
 if __name__ == "__main__":

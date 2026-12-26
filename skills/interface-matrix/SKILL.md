@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and openpyxl for workbook export. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Interface matrix
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -47,8 +47,8 @@ Script paths are relative to this skill folder.
 4. Correct an upstream stage when a value is wrong there. Build again into a new folder.
 
 ```sh
-python3 scripts/interface_matrix.py build --upstream n2=<copy> --upstream form-function=<copy> --upstream data-flows=<copy> --upstream requirements=<copy> --upstream decision-network=<copy> --spec <spec.json> --subsystem-map <map.json> --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
-python3 scripts/interface_matrix.py export --copy <interface-specs file or copy> --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/interface_matrix.py" build --upstream n2=<copy> --upstream form-function=<copy> --upstream data-flows=<copy> --upstream requirements=<copy> --upstream decision-network=<copy> --spec <spec.json> --subsystem-map <map.json> --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/interface_matrix.py" export --copy <interface-specs file or copy> --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
 ```
 
 Run every script with `python3`, without `-I`. It needs `jsonschema` and `openpyxl`.
@@ -58,8 +58,8 @@ Run every script with `python3`, without `-I`. It needs `jsonschema` and `openpy
 `change` calls the script in the form of `skills/change/references/stage-contract.md`.
 
 ```sh
-python3 scripts/interface_matrix.py check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>... --subsystem-map <map.json> --workbook <xlsx> --markdown <md>
-python3 scripts/interface_matrix.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/interface_matrix.py" check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>... --subsystem-map <map.json> --workbook <xlsx> --markdown <md>
+python3 "<this skill's base directory>/scripts/interface_matrix.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
 ```
 
 The change record of an interface, an external interface or a chain carries the prefix `IM.`, as in `IM.IF-43`. The element in the file keeps `IF-43`. `n2` holds the same IDs, and `change` allows a record ID once in a change. `apply` refuses the bare form and names the prefixed one.
@@ -89,7 +89,7 @@ A chain with a hop that has no p95 time reads not known. Never write a number fo
 ## Tests
 
 ```sh
-python3 -m pytest skills/interface-matrix/scripts -q -p no:cacheprovider
+python3 -m pytest "<this skill's base directory>/scripts" -q -p no:cacheprovider
 ```
 
 The fixtures describe a made-up tool library. `scripts/fixtures/negative/` holds four hand-made patches. Each names the rule it must fail.

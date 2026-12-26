@@ -12,6 +12,7 @@ beside the other node. Every lane holds one path at a time, so two arrows never 
 """
 import collections
 import math
+import types
 
 import diagram_geometry as G
 
@@ -19,8 +20,8 @@ LANE, ROW_GAP, TOP, TITLE_HEIGHT = 16, 60, 70, 40
 BAND_GAP, INNER_GAP, EDGE_GAP, RUN_GAP, FRAME_TOP = 260, 50, 120, 30, 50
 TEXT_PADDING, PAGE_MARGIN = 40, 40
 ANCHOR_START, ANCHOR_SPAN = 0.15, 0.7
-SIZES = {"ellipse": (320, 110), "rect": (240, 64), "cylinder": (220, 90)}
-RATIOS = [step / 80 for step in range(4, 77)]
+SIZES = types.MappingProxyType({"ellipse": (320, 110), "rect": (240, 64), "cylinder": (220, 90)})
+RATIOS = tuple(step / 80 for step in range(4, 77))
 OUT = math.inf
 
 SOURCE, TARGET, BEND = 0, 1, 2

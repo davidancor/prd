@@ -9,7 +9,7 @@
       "n": 1,
       "id": "context-diagram",
       "skill": "prd:context-diagram",
-      "artifact": "OpenFlowKit canvas page holding the context diagram, saved *.openflow.json",
+      "artifact": "context-model.json",
       "script": "skills/context-diagram/scripts/context_diagram.py",
       "check_command": [
         "{python}",
@@ -20,14 +20,15 @@
         "--report",
         "{report}"
       ],
-      "drawing": false,
+      "drawing": true,
+      "drawing_check": true,
       "inputs": []
     },
     {
       "n": 2,
       "id": "use-cases",
       "skill": "prd:use-case-brainstorm, prd:use-case-relationships, prd:use-case-qa, prd:use-case-swarm",
-      "artifact": "OpenFlowKit use case frames, saved *.openflow.json. The saved canvas is the only source",
+      "artifact": "use-case-model.json",
       "script": "skills/use-case-qa/scripts/use_cases.py",
       "check_command": [
         "{python}",
@@ -38,7 +39,8 @@
         "--report",
         "{report}"
       ],
-      "drawing": false,
+      "drawing": true,
+      "drawing_check": true,
       "inputs": []
     },
     {
@@ -263,10 +265,10 @@
         "{report}"
       ],
       "drawing": true,
+      "drawing_check": true,
       "inputs": [
         "built-inventory",
-        "markdown",
-        "drawing"
+        "markdown"
       ]
     },
     {
@@ -307,12 +309,12 @@
         "{report}"
       ],
       "drawing": true,
+      "drawing_check": true,
       "inputs": [
         "built-inventory",
         "tooling",
         "dbml",
-        "markdown",
-        "drawing"
+        "markdown"
       ]
     },
     {
@@ -490,6 +492,11 @@
       "from": "context-diagram",
       "to": "data-flows",
       "class": "path"
+    },
+    {
+      "from": "use-cases",
+      "to": "data-flows",
+      "class": "inferred"
     },
     {
       "from": "context-diagram",
@@ -981,6 +988,69 @@
   "must_be_cited_by_note": "check.py T7. Every record a change adds at the key stage, with an ID that matches 'ids', must be cited by a record of the 'by' stage in the same change. Decisions such as DEC-100 sit in the requirements stage but are not requirements, so the pattern leaves them out.",
   "merge_targets_note": "merge.py. Where each record kind lands when a stage's baseline and deltas are merged into one copy. The forms of a target are listed at the top of scripts/merge.py. A record that matches no target is listed as not merged. A record of kind stage_effect lands in stage-effects.json of the copy. check.py T8 reads these targets to require whole bodies on revise and upsert. A stage with no entry here gets stage-files.json in its copy: its files with their hashes, and every record.",
   "merge_targets": {
+    "context-diagram": [
+      {
+        "artifact": "context-model.json",
+        "pointer": "/system",
+        "ids": "^SYS\\.(name|source)$",
+        "strip_prefix": "SYS.",
+        "mode": "map_key"
+      },
+      {
+        "artifact": "context-model.json",
+        "pointer": "/externals",
+        "id_key": "id",
+        "ids": "^CTX\\.[a-z0-9-]+$",
+        "strip_prefix": "CTX."
+      },
+      {
+        "artifact": "context-model.json",
+        "pointer": "/interactions",
+        "id_key": "id",
+        "ids": "^IFX\\.[a-z0-9-]+\\.[1-9]\\d*$"
+      },
+      {
+        "ids": "^EFF\\.context-diagram\\.",
+        "effects": true
+      }
+    ],
+    "use-cases": [
+      {
+        "artifact": "use-case-model.json",
+        "pointer": "/actors",
+        "id_key": "id",
+        "ids": "^ACT\\.[a-z][a-z0-9_-]*$",
+        "strip_prefix": "ACT."
+      },
+      {
+        "artifact": "use-case-model.json",
+        "pointer": "/use_cases",
+        "id_key": "id",
+        "ids": "^uc-\\d{2,3}$"
+      },
+      {
+        "artifact": "use-case-model.json",
+        "pointer": "/includes",
+        "id_key": "id",
+        "ids": "^I[1-9]\\d*$"
+      },
+      {
+        "artifact": "use-case-model.json",
+        "pointer": "/extends",
+        "id_key": "id",
+        "ids": "^E[1-9]\\d*$"
+      },
+      {
+        "artifact": "use-case-model.json",
+        "pointer": "/external_facts",
+        "id_key": "id",
+        "ids": "^FACT\\.[a-z][a-z0-9_-]*$"
+      },
+      {
+        "ids": "^EFF\\.use-cases\\.",
+        "effects": true
+      }
+    ],
     "data-flows": [
       {
         "artifact": "data-flows-v1*.json",

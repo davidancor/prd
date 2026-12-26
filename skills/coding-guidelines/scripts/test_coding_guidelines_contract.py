@@ -55,7 +55,8 @@ def parts(pointer):
     return [p.replace('~1', '/').replace('~0', '~') for p in pointer.split('/')[1:]]
 
 
-def edit(doc, op, pointer, value=None):
+def apply_edit(doc, spec):
+    op, pointer, value = spec['op'], spec['pointer'], spec.get('value')
     *head, last = parts(pointer)
     node = doc
     for p in head:
@@ -106,7 +107,7 @@ class Project:
     def apply(self, edits):
         for e in edits:
             name = AUTHORED if e['file'] == 'coding-guidelines' else CONFIG
-            self.edit(name, lambda d, e=e: edit(d, e['op'], e['pointer'], e.get('value')))
+            self.edit(name, lambda d, e=e: apply_edit(d, e))
 
     def own_upstream(self, stage, fn):
         """Copy one upstream folder into the temp folder and edit the copy."""
@@ -474,7 +475,9 @@ class ContractApply(unittest.TestCase):
     def setUp(self):
         self.doc = load(FIX / 'clean' / AUTHORED)
 
-    def record(self, rid, body, action='add', kind='rule'):
+    def record(self, rid, body, **opts):
+        action = opts.get('action', 'add')
+        kind = opts.get('kind', 'rule')
         return {'id': rid, 'action': action, 'kind': kind, 'up': ['CR-1', 'NFR-2'], 'body': body}
 
     def rule(self, **change):
@@ -486,7 +489,7 @@ class ContractApply(unittest.TestCase):
         records = [self.record('CG-14', self.rule()),
                    self.record('CGD-3', {'cites': [{'stage': 'fmea', 'id': 'FM.3'}], 'reason': 'A hardware failure.'}, kind='disposition'),
                    self.record('TOOL.formatter', {'tool': 'biome', 'version': '2.6.8', 'cites': [{'input': 'tooling', 'id': 'TL-1'}]}, kind='tool'),
-                   self.record('CG-4', self.rule(), 'revise'),
+                   self.record('CG-4', self.rule(), action='revise'),
                    {'id': 'CG-2', 'action': 'retire', 'up': ['CR-1']},
                    {'id': 'EFF.coding-guidelines.CR-1', 'action': 'add', 'kind': 'stage_effect', 'up': ['CR-1'], 'body': {'effect': 'none'}}]
         self.assertEqual(CG.contract_apply(records, None), [])

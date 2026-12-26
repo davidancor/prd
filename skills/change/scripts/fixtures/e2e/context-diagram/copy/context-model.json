@@ -1,0 +1,122 @@
+{
+  "_schema": "prd.context-model.v1",
+  "system": {
+    "name": "Bike shop",
+    "source": "shop-brief.md:1"
+  },
+  "externals": [
+    {
+      "id": "rider",
+      "name": "RIDER",
+      "kind": "person",
+      "source": "shop-brief.md:4"
+    },
+    {
+      "id": "mechanic",
+      "name": "MECHANIC",
+      "kind": "person",
+      "source": "shop-brief.md:6"
+    },
+    {
+      "id": "parts-supplier",
+      "name": "PARTS SUPPLIER",
+      "kind": "organization",
+      "source": "shop-brief.md:9"
+    },
+    {
+      "id": "payment-gateway",
+      "name": "PAYMENT GATEWAY",
+      "kind": "system",
+      "source": "shop-brief.md:12"
+    },
+    {
+      "id": "sms-provider",
+      "name": "SMS PROVIDER",
+      "kind": "system",
+      "source": "shop-brief.md:15"
+    },
+    {
+      "id": "tax-authority",
+      "name": "TAX AUTHORITY",
+      "kind": "regulator",
+      "source": "shop-brief.md:18"
+    },
+    {
+      "id": "parts-catalog",
+      "name": "PARTS CATALOG",
+      "kind": "data",
+      "source": "shop-brief.md:20"
+    },
+    {
+      "id": "fleet-account",
+      "name": "FLEET ACCOUNT",
+      "kind": "organization",
+      "source": "shop-brief.md:22"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "IFX.rider.1",
+      "external": "rider",
+      "label": "books a repair slot",
+      "dir": "in",
+      "source": "shop-brief.md:5"
+    },
+    {
+      "id": "IFX.rider.2",
+      "external": "rider",
+      "label": "receives repair status update",
+      "dir": "out",
+      "source": "shop-brief.md:5"
+    },
+    {
+      "id": "IFX.mechanic.1",
+      "external": "mechanic",
+      "label": "logs inspection notes",
+      "dir": "in",
+      "source": "shop-brief.md:7"
+    },
+    {
+      "id": "IFX.parts-supplier.1",
+      "external": "parts-supplier",
+      "label": "receives replacement part order",
+      "dir": "out",
+      "source": "shop-brief.md:10"
+    },
+    {
+      "id": "IFX.payment-gateway.1",
+      "external": "payment-gateway",
+      "label": "settles repair invoice charge",
+      "dir": "inout",
+      "source": "shop-brief.md:13"
+    },
+    {
+      "id": "IFX.sms-provider.1",
+      "external": "sms-provider",
+      "label": "delivers pickup notice sms",
+      "dir": "out",
+      "source": "shop-brief.md:16"
+    },
+    {
+      "id": "IFX.tax-authority.1",
+      "external": "tax-authority",
+      "label": "receives sales tax filing",
+      "dir": "out",
+      "source": "shop-brief.md:19"
+    },
+    {
+      "id": "IFX.parts-catalog.1",
+      "external": "parts-catalog",
+      "label": "provides part sku pricing",
+      "dir": "in",
+      "source": "shop-brief.md:21"
+    },
+    {
+      "id": "IFX.fleet-account.1",
+      "external": "fleet-account",
+      "label": "submits bulk service schedule",
+      "dir": "in",
+      "source": "shop-brief.md:23"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # API design
@@ -42,9 +42,9 @@ Script paths are relative to this skill folder. Each `<copy>` is the folder `mer
 4. Check the JSON with both exports and every project input. Read every failing rule. Fix the spec or the upstream stage, never the output files. Build again with a new stamp.
 
 ```sh
-python3 scripts/api_design.py build --spec <spec.json> --upstream <stage>=<copy>... [--built-handlers <file>] [--tooling <file>] --out-dir <plans> [--stamp <YYYYMMDDTHHMMSSZ>]
-python3 scripts/api_design.py check --copy <plans>/api-design-v1-<stamp>.json --report <report.json> --upstream <stage>=<copy>... --openapi <plans>/openapi-<stamp>.json --markdown <plans>/api-design-<stamp>.md [--built-handlers <file>] [--tooling <file>]
-python3 scripts/api_design.py export --copy <copy> --out-dir <plans> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/api_design.py" build --spec <spec.json> --upstream <stage>=<copy>... [--built-handlers <file>] [--tooling <file>] --out-dir <plans> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/api_design.py" check --copy <plans>/api-design-v1-<stamp>.json --report <report.json> --upstream <stage>=<copy>... --openapi <plans>/openapi-<stamp>.json --markdown <plans>/api-design-<stamp>.md [--built-handlers <file>] [--tooling <file>]
+python3 "<this skill's base directory>/scripts/api_design.py" export --copy <copy> --out-dir <plans> [--stamp <YYYYMMDDTHHMMSSZ>]
 ```
 
 When a build step cannot resolve what the spec names, the build writes nothing and prints the rule it serves. It never saves a default.
@@ -56,8 +56,8 @@ Run the scripts with `python3`, never with `-I`. The check needs `jsonschema` an
 `change` calls the script in the form of `skills/change/references/stage-contract.md`.
 
 ```sh
-python3 scripts/api_design.py check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>...
-python3 scripts/api_design.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/api_design.py" check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>...
+python3 "<this skill's base directory>/scripts/api_design.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
 ```
 
 - `draw` is not built and exits 2. The OpenAPI file and the markdown are the views of this stage.
@@ -86,7 +86,7 @@ Rules that need a reader, such as whether a summary says what the call does, are
 ## Tests
 
 ```sh
-python3 -m pytest skills/api-design/scripts -q -p no:cacheprovider
+python3 -m pytest "<this skill's base directory>/scripts" -q -p no:cacheprovider
 ```
 
 The fixtures are a made-up plant nursery: nine upstream copies, a spec, one built route, one tooling row and the design they build. `scripts/fixtures/negative/` holds seven hand-made patches. Each names the rule and the record it must fail.

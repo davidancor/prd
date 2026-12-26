@@ -41,7 +41,7 @@ def inputs(docs=None, inventory=True):
 
 def built(spec_doc=None, docs=None, inventory=True):
     up, inv, tooling = inputs(docs, inventory)
-    return DS.derive(spec_doc or spec(), up, inv, tooling, stamp='20261117T000000Z')
+    return DS.derive(spec_doc or spec(), up, DS.BuildOptions(inv=inv, tooling=tooling, stamp='20261117T000000Z'))
 
 
 def table(model, name):
@@ -52,14 +52,16 @@ def column(model, tname, cname):
     return next(c for c in table(model, tname)['columns'] if c['name'] == cname)
 
 
-def results(model, docs=None, inventory=True, **extra):
+def results(model, docs=None, **extra):
+    inventory = extra.pop('inventory', True)
     up, inv, tooling = inputs(docs, inventory)
-    return DS.evaluate(model, up, inv, tooling, **extra)
+    return DS.evaluate(model, up, DS.CheckInputs(inv=inv, tooling=tooling, **extra))
 
 
-def failing(model, rule, docs=None, inventory=True, **extra):
+def failing(model, rule, **extra):
     """The evidence texts of one rule. A rule that did not run raises."""
-    out = results(model, docs, inventory, **extra)[rule]
+    docs = extra.pop('docs', None)
+    out = results(model, docs, **extra)[rule]
     if isinstance(out, DS.NotRun):
         raise AssertionError(f'{rule} did not run: {out.reason}')
     return [text for _, text in out]
@@ -216,8 +218,10 @@ class Build(unittest.TestCase):
                          [('AS.02', ['booking_id']), ('AS.06', ['follow_up_id'])])
 
 
-def association(aid, frm, to, from_mult='*', to_mult='1', roles=('ref',)):
-    return {'id': aid, 'from': frm, 'to': to, 'from_mult': from_mult, 'to_mult': to_mult, 'kind': 'association', 'roles': list(roles),
+def association(aid, ends, **opts):
+    frm, to = ends
+    return {'id': aid, 'from': frm, 'to': to, 'from_mult': opts.get('from_mult', '*'),
+            'to_mult': opts.get('to_mult', '1'), 'kind': 'association', 'roles': list(opts.get('roles', ('ref',))),
             'flows': [], 'built_columns': [], 'use_cases': [], 'source': None, 'distinct_reason': None}
 
 
@@ -244,13 +248,13 @@ class IndexAndTypeDefects(unittest.TestCase):
 
     def test_a_value_object_column_takes_the_type_the_spec_names_for_the_engine(self):
         s, up, inv, tooling = bigquery_inputs('JSON')
-        m = DS.derive(s, up, inv, tooling, stamp='20261117T000000Z')
+        m = DS.derive(s, up, DS.BuildOptions(inv=inv, tooling=tooling, stamp='20261117T000000Z'))
         self.assertEqual(column(m, 'repairs', 'work_done')['sql_type'], 'JSON')
 
     def test_the_build_refuses_a_value_object_when_the_spec_names_no_type_for_it(self):
         s, up, inv, tooling = bigquery_inputs()
         with self.assertRaises(DS.BuildError) as e:
-            DS.derive(s, up, inv, tooling, stamp='20261117T000000Z')
+            DS.derive(s, up, DS.BuildOptions(inv=inv, tooling=tooling, stamp='20261117T000000Z'))
         self.assertEqual(e.exception.rule, 'DS.R12')
         self.assertIn('VO.01', str(e.exception))
 
@@ -268,7 +272,7 @@ class SpecFields(unittest.TestCase):
 
     def test_a_key_to_the_to_one_from_end_sits_on_the_to_table(self):
         docs = upstream_docs()
-        class_model(docs)['associations'].append(association('AS.06', 'CL.01', 'CL.03', from_mult='1', to_mult='*', roles=['repairs']))
+        class_model(docs)['associations'].append(association('AS.06', ('CL.01', 'CL.03'), from_mult='1', to_mult='*', roles=['repairs']))
         rep = table(built(docs=docs), 'repairs')
         self.assertEqual([(fk['association_ref'], fk['columns'], fk['references']['table']) for fk in rep['foreign_keys']],
                          [('AS.02', ['booking_id'], 'bookings'), ('AS.06', ['customer_id'], 'customers')])
@@ -356,7 +360,7 @@ class SpecFields(unittest.TestCase):
         s = spec()
         s['built_only_tables'] = {'price_list': {'serves': ['CL.04'], 'why': 'The invoice reads its prices here.'}}
         up, _, tooling = inputs()
-        t = table(DS.derive(s, up, DS.Inventory(inv), tooling, stamp='20261117T000000Z'), 'price_list')
+        t = table(DS.derive(s, up, DS.BuildOptions(inv=DS.Inventory(inv), tooling=tooling, stamp='20261117T000000Z')), 'price_list')
         self.assertEqual((t['id'], t['serves'], t['status'], t['primary_key'], [c['standard_rule'] for c in t['columns']]),
                          ('TB.06', ['CL.04'], 'built', ['code'], ['SR.10', 'SR.10']))
 
@@ -403,13 +407,13 @@ class Refusals(unittest.TestCase):
 
     def test_a_key_named_by_its_role_needs_a_role(self):
         docs = upstream_docs()
-        class_model(docs)['associations'].append(association('AS.06', 'CL.03', 'CL.02', to_mult='0..1', roles=[]))
+        class_model(docs)['associations'].append(association('AS.06', ('CL.03', 'CL.02'), to_mult='0..1', roles=[]))
         self.assertIn('AS.06', self.refused('DS.R22', docs=docs))
 
     def test_the_engine_comes_only_from_a_database_row(self):
         up, inv, _ = inputs()
         tooling = DS.Tooling({'rows': [{'id': 'TL-1', 'category': 'linter', 'product': 'biome'}]})
-        dbs = DS.derive(spec(), up, inv, tooling, stamp='20261117T000000Z')['databases']
+        dbs = DS.derive(spec(), up, DS.BuildOptions(inv=inv, tooling=tooling, stamp='20261117T000000Z'))['databases']
         self.assertEqual([(d['engine'], d['estimate']) for d in dbs], [(None, ['engine']), (None, ['engine'])])
 
     def test_the_spec_schema_is_checked_first(self):
@@ -561,14 +565,14 @@ class Rules(unittest.TestCase):
         inv['tables']['invoices']['constraints'].append({'text': 'unique (number, state)', 'line': 9})
         inv['tables']['invoices']['columns'][4]['rest'] = 'references repairs (id)'
         up, _, tooling = inputs()
-        out = DS.evaluate(m, up, DS.Inventory(inv), tooling)['DS.R20']
+        out = DS.evaluate(m, up, DS.CheckInputs(inv=DS.Inventory(inv), tooling=tooling))['DS.R20']
         self.assertEqual([t for _, t in out],
                          ['customers primary key (id) is built and the design holds (id, email)',
                           'invoices.number is not null in the built SQL and nullable in the design',
                           'invoices unique (number, state) is in the built SQL and not in the design',
                           'messages unique index messages_provider_ref is in the built SQL and not in the design'])
         table(m, 'invoices')['foreign_keys'] = []
-        out = DS.evaluate(m, up, DS.Inventory(inv), tooling)['DS.R20']
+        out = DS.evaluate(m, up, DS.CheckInputs(inv=DS.Inventory(inv), tooling=tooling))['DS.R20']
         self.assertIn('invoices key (work_order_id) to repairs is built and not in the design', [t for _, t in out])
 
     def test_r20_a_check_is_kept_only_by_the_whole_expression(self):

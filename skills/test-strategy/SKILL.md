@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Test strategy
@@ -65,8 +65,8 @@ Script paths are relative to this skill folder.
 7. Run the check with every upstream copy, the tooling input and the markdown. Fix each failing record, then build and check again.
 
 ```sh
-python3 scripts/test_strategy.py build --copy <test-strategy-v1-stamp.json> --out-dir <new folder>
-python3 scripts/test_strategy.py check --copy <copy> --report <report.json> --upstream requirements=<copy> --upstream use-cases=<copy> --upstream fmea=<copy> --upstream decision-network=<copy> --upstream n2=<copy> [--upstream interface-matrix=<copy>] [--upstream coding-guidelines=<copy>] [--upstream api-design=<copy>] --tooling <tooling.json> --markdown <built markdown>
+python3 "<this skill's base directory>/scripts/test_strategy.py" build --copy <test-strategy-v1-stamp.json> --out-dir <new folder>
+python3 "<this skill's base directory>/scripts/test_strategy.py" check --copy <copy> --report <report.json> --upstream requirements=<copy> --upstream use-cases=<copy> --upstream fmea=<copy> --upstream decision-network=<copy> --upstream n2=<copy> [--upstream interface-matrix=<copy>] [--upstream coding-guidelines=<copy>] [--upstream api-design=<copy>] --tooling <tooling.json> --markdown <built markdown>
 ```
 
 Run the scripts with the one Python that has `jsonschema`. Do not use `python3 -I` when `jsonschema` is a user-site install.
@@ -76,8 +76,8 @@ Run the scripts with the one Python that has `jsonschema`. Do not use `python3 -
 `change` calls the script in the form of `skills/change/references/stage-contract.md`.
 
 ```sh
-python3 scripts/test_strategy.py check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>... --tooling <file> --markdown <file>
-python3 scripts/test_strategy.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/test_strategy.py" check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>... --tooling <file> --markdown <file>
+python3 "<this skill's base directory>/scripts/test_strategy.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
 ```
 
 `references/stage-row-proposed.json` holds the stage row, the edges and the merge targets this stage needs in `stages.json`. Lane P adds them. Until then, `apply` refuses a bad record with exit 1, and stops on a good one with exit 2 and `unknown stage test-strategy`.
@@ -102,7 +102,7 @@ python3 scripts/test_strategy.py apply --manifest <manifest> --cr <CR-id> --reco
 ## Tests
 
 ```sh
-python3 -m pytest scripts -q -p no:cacheprovider
+python3 -m pytest "<this skill's base directory>/scripts" -q -p no:cacheprovider
 ```
 
 The fixtures in `scripts/fixtures/` are made by hand, for a made-up bakery app. `clean/` passes every rule. Each file in `negative/` changes the clean copy and fails one rule:

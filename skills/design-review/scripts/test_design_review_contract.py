@@ -40,9 +40,9 @@ class Report(unittest.TestCase):
     def test_the_report_names_the_script_and_the_files_of_the_standard(self):
         r, doc = T.check(self.tmp.name, T.GOOD, self.packet)
         self.assertEqual(doc['stage'], 'design-review')
-        self.assertEqual(doc['check_id'], SC.sha256_bytes(SCRIPT))
+        self.assertEqual(doc['check_id'], SC.compute_check_id(SCRIPT))
         names = sorted(Path(s['path']).name for s in doc['sources'])
-        self.assertEqual(names, sorted(DR.RULE_FILES + ['design-review.schema.json']))
+        self.assertEqual(names, sorted((*DR.RULE_FILES, 'design-review.schema.json')))
         for s in doc['sources']:
             self.assertEqual(s['sha256'], SC.sha256_bytes(SKILL / 'references' / Path(s['path']).name))
 

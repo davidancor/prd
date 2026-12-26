@@ -1,246 +1,334 @@
 #!/usr/bin/env python3
-"""Owning script of the context-diagram stage. The context diagram on the OpenFlowKit canvas is the source.
+"""Owning script of the context-diagram stage (prd.context-model.v1).
 
   context_diagram.py apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>
-  context_diagram.py check --copy <merged copy> --report <report.json>
+  context_diagram.py check --copy <merged copy> --report <report.json> [--drawing <scene.openflow.json>]
+  context_diagram.py draw  --copy <merged copy> --out context-diagram-<YYYYMMDDTHHMMSSZ>.openflow.json [--viewer <v>]
 
-The contract is in ../../change/references/stage-contract.md. The copy holds stage-files.json: the
-stage's canvas and every context record. No canvas is merged. The check opens each canvas a record names.
-
-Rules CTX.R01 to CTX.R34 come from the G-1 recon of the c1v standard. The id of each row
-is in RULES below. Rules CTX.C1 and CTX.C2 come from the stage contract. The comment above RULES lists the
-rows that have no rule and says why.
+The stage contract is in ../../change/references/stage-contract.md.
+Rules CTX.R01 to CTX.R34 come from the G-1 recon of the c1v standard; active rules are in
+RULES and rows without a rule are documented in NO_RULE.
 """
-import pathlib
+from __future__ import annotations
+
+from pathlib import Path
 import re
 import sys
+import types
+from typing import NamedTuple
 
-HERE = pathlib.Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "change" / "scripts"))
-sys.path.insert(0, str(HERE))
+import prd_scope_model as SM  # noqa: E402
+import rule_engine as RE  # noqa: E402
 import stage_contract as SC  # noqa: E402
-import scope_model as M  # noqa: E402
 
 STAGE, PREFIX = "context-diagram", "CTX"
-ID_PATTERN = r"^[A-Za-z][A-Za-z0-9.:>-]*$"  # an interface record is named for its edge: cr1:edge:core->mautic:1
-
-
-CATEGORIES = ("actor", "system", "environment", "infrastructure", "regulation", "service")
-DIRECTIONS = ("inbound", "outbound", "bidirectional")
-KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-# The catch-all labels of the c1v agent and the placeholder labels of its dry-run builder
-CATCH_ALLS = ("interacts with system", "interacts with the system", "interacts with", "boundary interface")
+ARTIFACT = "context-model-*.json"
+KEBAB_STR = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+KEBAB = re.compile(rf"^{KEBAB_STR}$")
+ID_PATTERN = (
+    rf"^(SYS\.(name|source)|CTX\.{KEBAB_STR}|IFX\.{KEBAB_STR}\.\d+|EFF\.context-diagram\..+)$"
+)
+CATCH_ALLS = (
+    "interacts with system",
+    "interacts with the system",
+    "interacts with",
+    "boundary interface",
+)
 GENERIC_ACTORS = ("users", "customers", "passengers", "people")
+DRAWING_REASON = "check needs --drawing <the drawing of this JSON>"
+CHECK_FLAGS = (("--drawing", {"default": None}),)
+
+NO_RULE = types.MappingProxyType({
+    "CTX.R01": "no rule: mermaidSyntax belongs to c1v's host wrapper, not prd.context-model.v1",
+    "CTX.R02": "no rule: validation belongs to c1v's host wrapper, not prd.context-model.v1",
+    "CTX.R03": "no rule: generatedAt belongs to c1v's host wrapper, not prd.context-model.v1",
+    "CTX.R04": "no rule: optional in the source schema",
+    "CTX.R05": "no rule: optional in the source schema",
+    "CTX.R06": "no rule: optional in the source schema",
+    "CTX.R14": "no rule: optional in the source schema",
+    "CTX.R27": "no rule: systemBoundaries.internal and systemBoundaries.external belong to c1v's host wrapper, not prd.context-model.v1",
+    "CTX.R28": "no rule: optional in the source schema",
+    "CTX.R29": "no rule: systemBoundaries.inScope belongs to c1v's host wrapper, not prd.context-model.v1",
+    "CTX.R30": "no rule: needs human judgment to tell an adjective from a thing",
+    "CTX.R31": "no rule: stakeholder_list belongs to c1v's host wrapper, not prd.context-model.v1",
+    "CTX.R32": "no rule: optional in the source schema",
+    "CTX.R33": "no rule: optional in the source schema",
+    "CTX.R34": "no rule: optional in the source schema",
+})
+
+VISUAL_RULES = types.MappingProxyType({
+    "CTX.R15": "stage",
+    "CTX.R16": "record",
+    "CTX.R21": "record",
+    "CTX.R22": "stage",
+    "CTX.R26": "record",
+})
 
 
-def no_data_file(field):
-    return [f"no data file: the canvas holds no {field}"]
+class _CheckCtx(NamedTuple):
+    model: SM.ContextModel
+    visual: dict[str, list[str]] | None
 
 
-def is_text(v):
-    return isinstance(v, str) and bool(v.strip())
+def _is_text(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
 
 
-def r01(m):
-    return no_data_file("mermaidSyntax")
+def _ext_id(ext: dict, idx: int) -> str:
+    eid = ext.get("id")
+    return eid if _is_text(eid) else f"/externals/{idx}"
 
 
-def r02(m):
-    return no_data_file("validation")
+def _it_id(interaction: dict, idx: int) -> str:
+    for key in ("id", "external_id"):
+        val = interaction.get(key)
+        if _is_text(val):
+            return val
+    return f"/interactions/{idx}"
 
 
-def r03(m):
-    return no_data_file("generatedAt")
+def _load_model(docs: dict, copy_path: str | None = None) -> SM.ContextModel:
+    if copy_path and Path(copy_path).is_file():
+        doc = next(iter(docs.values()))
+    else:
+        doc = SC.one_doc(docs, ARTIFACT)
+    if not isinstance(doc, dict):
+        raise SC.BadInput("context model must be a JSON object")
+    try:
+        return SM.ContextModel.from_dict(doc)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise SC.BadInput(f"unreadable context model: {exc}") from exc
 
 
-def r07(m):
-    return [e.evidence for e in m.elements if not is_text(e.id)]
+def r07(model: SM.ContextModel) -> list[str]:
+    return [f"/externals/{i}" for i, e in enumerate(model.externals) if not _is_text(e.get("id"))]
 
 
-def r08(m):
-    return [e.evidence for e in m.elements if not (isinstance(e.id, str) and KEBAB.match(e.id) and len(e.id) <= 40)]
+def r08(model: SM.ContextModel) -> list[str]:
+    return [
+        _ext_id(e, i)
+        for i, e in enumerate(model.externals)
+        if not (isinstance(e.get("id"), str) and KEBAB.match(e["id"]) and len(e["id"]) <= 40)
+    ]
 
 
-def r09(m):
-    return [e.evidence for e in m.elements if not is_text(e.fields.get("name"))]
+def r09(model: SM.ContextModel) -> list[str]:
+    return [_ext_id(e, i) for i, e in enumerate(model.externals) if not _is_text(e.get("name"))]
 
 
-def r10(m):
-    return [e.evidence for e in m.elements if e.fields.get("category") not in CATEGORIES]
+def r10(model: SM.ContextModel) -> list[str]:
+    return [
+        _ext_id(e, i)
+        for i, e in enumerate(model.externals)
+        if e.get("kind") not in SM.EXTERNAL_KINDS
+    ]
 
 
-def r11(m):
-    return [e.evidence for e in m.elements
-            if not (isinstance(e.fields.get("interactions"), list) and len(e.fields["interactions"]) >= 1)]
+def r11(model: SM.ContextModel) -> list[str]:
+    return [
+        _ext_id(e, i)
+        for i, e in enumerate(model.externals)
+        if not (_is_text(e.get("id")) and len(model.interactions_for(e["id"])) >= 1)
+    ]
 
 
-def _interaction_rule(field, valid):
-    def rule(m):
-        lists = [e for e in m.elements if isinstance(e.fields.get("interactions"), list) and e.fields["interactions"]]
-        if not lists:
-            return M.NotRun("CTX.R11 blocks it: no element holds an interactions array, so no interaction has a "
-                            f"{field} to read")
-        return [e.evidence for e in lists
-                if not all(isinstance(i, dict) and valid(i.get(field)) for i in e.fields["interactions"])]
-    return rule
+def r12(model: SM.ContextModel) -> list[str]:
+    if not model.interactions:
+        raise RE.NotRun("CTX.R11 blocks it: no interactions exist to check for labels")
+    return [
+        _it_id(it, i)
+        for i, it in enumerate(model.interactions)
+        if not _is_text(it.get("label"))
+    ]
 
 
-r12 = _interaction_rule("label", is_text)
-r13 = _interaction_rule("direction", lambda v: v in DIRECTIONS)
+def r13(model: SM.ContextModel) -> list[str]:
+    if not model.interactions:
+        raise RE.NotRun("CTX.R11 blocks it: no interactions exist to check for directions")
+    return [
+        _it_id(it, i)
+        for i, it in enumerate(model.interactions)
+        if it.get("dir") not in SM.INTERACTION_DIRS
+    ]
 
 
-def r15(m):
-    if not m.systems:
-        return M.NotRun("no system frame is drawn on any listed page, so the boundary cannot be counted")
-    out = []
-    for s in m.systems:
-        if len(s["boxes"]) > 1:
-            out.append(f"{s['frame']}: {len(s['boxes'])} boxes inside the system boundary, the source allows 1")
-    for page in {id(s["page"]): s["page"] for s in m.systems}.values():
-        frames = [s["frame"] for s in m.systems if s["page"] is page]
-        if len(frames) > 1:
-            out.append(f"{page.id}: {len(frames)} system frames on one page, the source allows 1")
-    return out
+def r17(model: SM.ContextModel) -> list[str]:
+    return [
+        _ext_id(e, i)
+        for i, e in enumerate(model.externals)
+        if not (_is_text(e.get("id")) and 1 <= len(model.interactions_for(e["id"])) <= 3)
+    ]
 
 
-def r16(m):
-    out = []
-    for e in m.elements:
-        if e.page is None or e.node not in e.page.nodes:
-            continue
-        frame = M.where(e.record)[3] if e.record else None
-        groups = e.page.groups(frame) or e.page.groups()
-        if e.page.inside(e.node, groups):
-            out.append(e.evidence)
-    return out
+def r18(model: SM.ContextModel) -> list[str]:
+    bad = []
+    for i, it in enumerate(model.interactions):
+        lbl = it.get("label")
+        if isinstance(lbl, str) and (lbl != lbl.lower() or len(lbl) > 60):
+            bad.append(_it_id(it, i))
+    return bad
 
 
-def r17(m):
-    count = {}
-    for i in m.interactions:
-        count[i.element.id] = count.get(i.element.id, 0) + 1
-    return [e.evidence for e in m.elements if not 1 <= count.get(e.id, 0) <= 3]
-
-
-def r18(m):
-    return [i.key for i in m.interactions if any(t != t.lower() or len(t) > 60 for t in i.texts)]
-
-
-def r19(m):
-    n = len(m.elements)
+def r19(model: SM.ContextModel) -> list[str]:
+    n = len(model.externals)
     return [] if 6 <= n <= 20 else [f"{n} external elements, the source allows 6 to 20"]
 
 
-def r20(m):
-    return [i.key for i in m.interactions if any(t.strip().lower() in CATCH_ALLS for t in i.texts)]
+def r20(model: SM.ContextModel) -> list[str]:
+    bad = []
+    for i, it in enumerate(model.interactions):
+        lbl = it.get("label")
+        if isinstance(lbl, str) and lbl.strip().lower() in CATCH_ALLS:
+            bad.append(_it_id(it, i))
+    return bad
 
 
-def r21(m):
-    return [e.evidence for e in m.elements if not (e.name.strip() and e.name == e.name.upper())]
+def r23(model: SM.ContextModel) -> list[str]:
+    names: dict[str, list[str]] = {}
+    for i, e in enumerate(model.externals):
+        name = e.get("name")
+        if isinstance(name, str) and name.strip():
+            names.setdefault(name.strip().lower(), []).append(_ext_id(e, i))
+    errs = [f"duplicate name {n}: {', '.join(ids)}" for n, ids in names.items() if len(ids) > 1]
+    errs.extend(f"duplicate interaction id {iid}" for iid in model.duplicate_interaction_ids)
+    return errs
 
 
-def r22(m):
-    if not m.systems:
-        return ["no system frame is drawn on any listed page"]
-    out = []
-    for s in m.systems:
-        label = s["label"].strip() or (s["page"].label(s["boxes"][0]) if len(s["boxes"]) == 1 else "")
-        if label.strip().lower() != M.SYSTEM_LABEL:
-            out.append(f"{s['frame']}: label {label!r}, the source label is THE SYSTEM")
-    return out
+def r24(model: SM.ContextModel) -> list[str]:
+    kinds = {e.get("kind") for e in model.externals if e.get("kind") in SM.EXTERNAL_KINDS}
+    return [] if len(kinds) >= 3 else [f"{len(kinds)} kinds, the source recommends 3 or more"]
 
 
-def r23(m):
-    names = {}
-    for e in m.elements:
-        if e.name.strip():
-            names.setdefault(e.name.strip().lower(), []).append(e.evidence)
-    return [f"duplicate name {n}: {', '.join(ids)}" for n, ids in names.items() if len(ids) > 1]
+def r25(model: SM.ContextModel) -> list[str]:
+    if not any(e.get("kind") in SM.EXTERNAL_KINDS for e in model.externals):
+        raise RE.NotRun("CTX.R10 blocks it: no external carries a valid kind")
+    return [
+        _ext_id(e, i)
+        for i, e in enumerate(model.externals)
+        if e.get("kind") == "person"
+        and isinstance(e.get("name"), str)
+        and e["name"].strip().lower() in GENERIC_ACTORS
+    ]
 
 
-def r24(m):
-    n = len({e.fields.get("category") for e in m.elements if e.fields.get("category") in CATEGORIES})
-    return [] if n >= 3 else [f"{n} categories, the source recommends 3 or more"]
+JSON_RULE_FNS = types.MappingProxyType({
+    "CTX.R07": r07,
+    "CTX.R08": r08,
+    "CTX.R09": r09,
+    "CTX.R10": r10,
+    "CTX.R11": r11,
+    "CTX.R12": r12,
+    "CTX.R13": r13,
+    "CTX.R17": r17,
+    "CTX.R18": r18,
+    "CTX.R19": r19,
+    "CTX.R20": r20,
+    "CTX.R23": r23,
+    "CTX.R24": r24,
+    "CTX.R25": r25,
+})
+
+RULES = types.MappingProxyType({
+    "CTX.R07": "record",
+    "CTX.R08": "record",
+    "CTX.R09": "record",
+    "CTX.R10": "record",
+    "CTX.R11": "record",
+    "CTX.R12": "record",
+    "CTX.R13": "record",
+    "CTX.R15": "stage",
+    "CTX.R16": "record",
+    "CTX.R17": "record",
+    "CTX.R18": "record",
+    "CTX.R19": "stage",
+    "CTX.R20": "record",
+    "CTX.R21": "record",
+    "CTX.R22": "stage",
+    "CTX.R23": "stage",
+    "CTX.R24": "stage",
+    "CTX.R25": "record",
+    "CTX.R26": "record",
+})
 
 
-def r25(m):
-    if not any(e.fields.get("category") in CATEGORIES for e in m.elements):
-        return M.NotRun("CTX.R10 blocks it: no element carries a category, so no actor can be picked out")
-    return [e.evidence for e in m.elements
-            if e.fields.get("category") == "actor" and e.name.strip().lower() in GENERIC_ACTORS]
+def _make_rule_check(rid: str):
+    if rid in JSON_RULE_FNS:
+        fn = JSON_RULE_FNS[rid]
+        return lambda ctx: SC.uniq(fn(ctx.model))
+
+    def _check_visual(ctx: _CheckCtx) -> list[str]:
+        if ctx.visual is None:
+            raise RE.NotRun(DRAWING_REASON)
+        return SC.uniq(ctx.visual.get(rid, []))
+
+    return _check_visual
 
 
-def r26(m):
-    out = []
-    for e in m.elements:
-        n = e.page.nodes.get(e.node) if e.page else None
-        if n is None:
-            continue
-        a = n.get("appearance") or {}
-        square = (n.get("content") or {}).get("shape") == "rectangle"
-        black_white = M.colour(a.get("fill"), M.BLACK + M.WHITE) and M.colour(a.get("stroke"), M.BLACK + M.WHITE) \
-            and M.colour(a.get("textColor"), M.BLACK + M.WHITE)
-        if not (square and black_white):
-            out.append(e.evidence)
-    return out
+RULE_SPECS = tuple(
+    RE.RuleSpec(rule_id=rid, scope=scope, guide_row=rid, check=_make_rule_check(rid))
+    for rid, scope in RULES.items()
+)
 
 
-def r27(m):
-    return no_data_file("systemBoundaries.internal and systemBoundaries.external")
-
-
-def r29(m):
-    return no_data_file("systemBoundaries.inScope")
-
-
-def r31(m):
-    return no_data_file("stakeholder_list")
-
-
-# Every row of the G-1 recon that has a rule. A row is (number, class, function).
-# Rows with no rule: R04, R05, R06 (optional), R14 (optional), R28 (optional),
-# R30 (needs a human to tell an adjective from a thing), R32, R33 and R34 (optional in the source schemas).
-RULES = [
-    (1, "stage", r01),
-    (2, "stage", r02),
-    (3, "stage", r03),
-    (7, "record", r07),
-    (8, "record", r08),
-    (9, "record", r09),
-    (10, "record", r10),
-    (11, "record", r11),
-    (12, "record", r12),
-    (13, "record", r13),
-    (15, "stage", r15),
-    (16, "record", r16),
-    (17, "record", r17),
-    (18, "record", r18),
-    (19, "stage", r19),
-    (20, "record", r20),
-    (21, "record", r21),
-    (22, "stage", r22),
-    (23, "stage", r23),
-    (24, "stage", r24),
-    (25, "record", r25),
-    (26, "record", r26),
-    (27, "stage", r27),
-    (29, "stage", r29),
-    (31, "stage", r31),
-]
-
-
-def more_rules(args, report, files):
-    cv = M.Canvases()
+def _visual_findings(drawing_path: str | None, model: SM.ContextModel, copy_path: str) -> dict[str, list[str]] | None:
+    if not drawing_path:
+        return None
     try:
-        model = M.context_model(files, cv)
-        M.run_table(report, PREFIX, RULES, model)
-    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as e:
-        raise SC.BadInput(f"the copy has a shape the checks cannot read: {type(e).__name__} {e}")
+        scene = SM.load_scene(drawing_path)
+        findings = SM.inspect_context_scene(scene, model)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise SC.BadInput(f"drawing {drawing_path} cannot be checked: {exc}") from exc
+    src_sha = scene.get("source_sha256")
+    if src_sha is not None and str(src_sha).strip():
+        want_sha = SC.copy_sha256(copy_path)
+        if str(src_sha).strip() != want_sha:
+            findings["CTX.R15"].append(
+                f"drawing source_sha256 {str(src_sha).strip()} does not match copy_sha256 {want_sha}"
+            )
+    return findings
 
 
-def main(argv=None):
-    return SC.canvas_stage(STAGE, PREFIX, sys.argv[1:] if argv is None else argv, ID_PATTERN, script=__file__,
-                           more_rules=more_rules)
+def contract_apply(records: list[dict], args: object) -> list[str]:
+    return SC.record_shape_problems(records, ID_PATTERN)
+
+
+def contract_check(args: object, report: SC.Report) -> None:
+    model = _load_model(args.docs, args.copy)
+    ctx = _CheckCtx(model=model, visual=_visual_findings(args.drawing, model, args.copy))
+    RE.run_rules(report, RULE_SPECS, ctx)
+
+
+def contract_draw(args: object) -> dict:
+    model = _load_model(args.docs, args.copy)
+    try:
+        diagrams = model.to_ofk_diagrams()
+    except (KeyError, TypeError, ValueError) as exc:
+        raise SC.BadInput(f"context model cannot be drawn: {exc}") from exc
+    sys_name = str(model.system.get("name") or "").strip()
+    title = f"Context diagram, {sys_name}" if sys_name else "Context diagram"
+    return SC.scene_from_ofk(diagrams, title)
+
+
+def _other_commands(argv: list[str]) -> int:
+    print(f"{STAGE} has only the stage contract commands: apply, check and draw", file=sys.stderr)
+    return SC.BAD_INPUT
+
+
+SPEC = SC.StageSpec(
+    stage=STAGE,
+    script=__file__,
+    apply=contract_apply,
+    check=contract_check,
+    draw=contract_draw,
+    other_commands=_other_commands,
+    check_flags=CHECK_FLAGS,
+)
+
+
+def main(argv: list[str] | None = None) -> int:
+    return SC.run(SPEC, argv)
 
 
 if __name__ == "__main__":

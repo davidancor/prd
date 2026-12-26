@@ -14,30 +14,50 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import links as L  # noqa: E402
 
+READABLE_EXTS = (".json", ".md", ".html", ".txt", ".py", ".csv")
 
-def main():
+
+def _collect_readable(outputs, file_list):
+    files = [
+        os.path.join(root, name)
+        for folder in outputs
+        for root, _, names in os.walk(folder)
+        for name in names
+    ]
+    if file_list:
+        with open(file_list, encoding="utf-8") as fh:
+            files.extend(line.strip() for line in fh if line.strip())
+    return [path for path in files if path.endswith(READABLE_EXTS) and os.path.isfile(path)]
+
+
+def _checkpoint_hits(paths):
+    hits = []
+    for path in paths:
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            if re.search(r"checkpoint", fh.read(), re.I):
+                hits.append(path)
+    return hits
+
+
+def _parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--outputs", action="append", default=[])
     ap.add_argument("--files", help="text file listing the arm's new files, one path per line")
-    args = ap.parse_args()
-    m = L.load_manifest(args.manifest)
-    changed = [a["path"] for s in m["stages"] for a in s["artifacts"] if L.artifact_hash(a) != a["sha256"]]
-    files = []
-    for d in args.outputs:
-        for r, _, fs in os.walk(d):
-            files += [os.path.join(r, f) for f in fs]
-    if args.files:
-        files += [l.strip() for l in open(args.files) if l.strip()]
-    readable = [f for f in files if f.endswith((".json", ".md", ".html", ".txt", ".py", ".csv")) and os.path.isfile(f)]
-    hits = []
-    for f in readable:
-        with open(f, errors="ignore") as fh:
-            if re.search(r"checkpoint", fh.read(), re.I):
-                hits.append(f)
-    out = {"A19_baseline_unchanged": {"passed": not changed, "evidence": changed or "all pinned hashes equal"},
-           "A20_no_checkpoint_word": {"passed": bool(readable) and not hits,
-                                      "evidence": hits or (f"{len(readable)} files scanned" if readable else "no readable output file")}}
+    return ap.parse_args()
+
+
+def main():
+    args = _parse_args()
+    manifest = L.load_manifest(args.manifest)
+    changed = [a["path"] for s in manifest["stages"] for a in s["artifacts"] if L.artifact_hash(a) != a["sha256"]]
+    readable = _collect_readable(args.outputs, args.files)
+    hits = _checkpoint_hits(readable)
+    a20_ev = hits or (f"{len(readable)} files scanned" if readable else "no readable output file")
+    out = {
+        "A19_baseline_unchanged": {"passed": not changed, "evidence": changed or "all pinned hashes equal"},
+        "A20_no_checkpoint_word": {"passed": bool(readable) and not hits, "evidence": a20_ev},
+    }
     print(json.dumps(out, indent=1))
 
 

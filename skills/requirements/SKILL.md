@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Requirements, constants and budgets
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -39,7 +39,7 @@ Preserve the previous package and source files.
 3. Derive quality constraints and trace every risk and build control to requirements or an explicit scope disposition.
 4. Read [constants and budgets](references/constants-budgets.md). Define required parameters and calculations without inventing accepted values.
 5. On a revision, read [applying decisions and source changes](references/updates.md). Preserve identities and record scoped changes.
-6. Validate source references, coverage, ID continuity, dependencies, arithmetic and consistency across all output tables. For a fresh package, run `scripts/requirements.py check --package <folder>` as [the extraction contract](references/extraction.md) describes.
+6. Validate source references, coverage, ID continuity, dependencies, arithmetic and consistency across all output tables. For a fresh package, run `python3 "<this skill's base directory>/scripts/requirements.py" check --package <folder>` as [the extraction contract](references/extraction.md) describes.
 7. Hand the package to an independent reader, as the same file describes. Record the read in `verification.json`. Rows that no reader covered stay a gap.
 
 Do not require a new approval merely to perform an update already authorized by the user.
@@ -64,7 +64,7 @@ Use the project's existing HTML workflow when a reader is requested.
 Run [the shared source checker](../../scripts/check-evidence.py):
 
 ```sh
-python3 <plugin>/scripts/check-evidence.py source-manifest.json evidence.json
+python3 "<this skill's base directory>/../../scripts/check-evidence.py" source-manifest.json evidence.json
 ```
 
 The manifest uses `sources: [{path, sha256}]`.
@@ -87,9 +87,9 @@ Do not proceed to form-function mapping or implementation unless the task includ
 The contract is `../change/references/stage-contract.md`. The owning script is `scripts/requirements.py`. It has `apply`, `check` and `draw`.
 
 ```sh
-python3 scripts/requirements.py apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>
-python3 scripts/requirements.py check --copy <merged copy> --report <report.json> --upstream data-flows=<copy> --upstream use-case-behavior=<copy>
-python3 scripts/requirements.py draw  --copy <merged copy> --out requirements-<stamp>.openflow.json
+python3 "<this skill's base directory>/scripts/requirements.py" apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/requirements.py" check --copy <merged copy> --report <report.json> --upstream data-flows=<copy> --upstream use-case-behavior=<copy>
+python3 "<this skill's base directory>/scripts/requirements.py" draw  --copy <merged copy> --out requirements-<stamp>.openflow.json
 ```
 
 - A fresh package uses the rows of `references/extraction.md` (`id`, `statement`, `acceptance_check`) and `check --package` judges them. A record added to an existing design in a change is written in the c1v module-2 shape: `req_id`, `text`, `requirement_class` and the fields of `references/sources.md`. `apply` refuses a change record in the fresh-package shape and names each missing c1v field. Each record also has its up-links to behavior, failure mode or interface records.

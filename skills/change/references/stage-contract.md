@@ -72,7 +72,7 @@ Schema: `references/stage-report.schema.json`, `prd.stage-report.v1`. One entry 
 | `out_of_scope` | Only on a rule with status `out_of_scope`: the `section`, `reason` and `owner` the copy gave. |
 | `evidence` | Record IDs or JSON pointers that prove the status. |
 
-The report also holds `check_id`, the sha256 of the owning script, and `sources`, the files of the standard the check read with their pinned commit and hash.
+The report also holds `check_id`, the closure sha256 computed by `stage_contract.compute_check_id` over the owning script, its non-test sibling `.py` files, the change-kernel `.py` modules, and any pinned schema files declared on `StageSpec.schema_files`, and `sources`, the files of the standard the check read with their pinned commit and hash.
 
 ### Sections out of scope
 

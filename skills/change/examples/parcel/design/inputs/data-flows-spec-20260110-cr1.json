@@ -3,8 +3,8 @@
  "produced_by": "parcel team",
  "output_path": "system-design/module-1/data_flows.v1.json",
  "upstream": {
-  "scope_tree": "parcel-design-2026-01-10.openflow.json",
-  "context_diagram": "parcel-design-2026-01-10.openflow.json"
+  "scope_tree": "use-case-model.json",
+  "context_diagram": "context-model.json"
  },
  "processes": [
   {

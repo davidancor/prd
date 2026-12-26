@@ -1,0 +1,124 @@
+{
+ "schema": "prd.context-model.v1",
+ "system": {
+  "name": "Parcel service",
+  "source": "pilot brief, 2026-01-10"
+ },
+ "externals": [
+  {
+   "id": "sender",
+   "name": "Sender",
+   "kind": "organization",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "recipient",
+   "name": "Recipient",
+   "kind": "person",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "depot-staff",
+   "name": "Depot staff",
+   "kind": "person",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "courier",
+   "name": "Courier",
+   "kind": "person",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "city-address-register",
+   "name": "City address register",
+   "kind": "data",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "bank-clearing",
+   "name": "Bank clearing system",
+   "kind": "system",
+   "source": "pilot brief, 2026-01-10"
+  }
+ ],
+ "interactions": [
+  {
+   "id": "IFX.sender.1",
+   "external_id": "sender",
+   "label": "hands over a parcel and an address",
+   "dir": "in",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.sender.2",
+   "external_id": "sender",
+   "label": "sends an invoice",
+   "dir": "out",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.recipient.1",
+   "external_id": "recipient",
+   "label": "sends a delivery notice",
+   "dir": "out",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.recipient.2",
+   "external_id": "recipient",
+   "label": "signs for the parcel",
+   "dir": "in",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.depot-staff.1",
+   "external_id": "depot-staff",
+   "label": "scans parcel and prints label",
+   "dir": "in",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.depot-staff.2",
+   "external_id": "depot-staff",
+   "label": "flags damaged parcel for hold",
+   "dir": "in",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.courier.1",
+   "external_id": "courier",
+   "label": "receives assigned delivery route",
+   "dir": "out",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.courier.2",
+   "external_id": "courier",
+   "label": "submits proof of delivery",
+   "dir": "in",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.city-address-register.1",
+   "external_id": "city-address-register",
+   "label": "checks delivery address",
+   "dir": "out",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.city-address-register.2",
+   "external_id": "city-address-register",
+   "label": "returns address validity",
+   "dir": "in",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "IFX.bank-clearing.1",
+   "external_id": "bank-clearing",
+   "label": "reports settled invoice payment",
+   "dir": "in",
+   "source": "pilot brief, 2026-01-10"
+  }
+ ]
+}

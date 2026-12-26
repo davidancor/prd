@@ -21,6 +21,7 @@ PYTHON = sys.executable
 sys.path.insert(0, str(SKILL / 'scripts'))
 sys.path.insert(0, str(CHANGE_SCRIPTS))
 import stage_contract as SC  # noqa: E402
+import fmea as F  # noqa: E402
 from test_fmea import fill  # noqa: E402
 
 
@@ -113,7 +114,14 @@ class Project:
         (folder / 'merge-provenance.json').write_text(json.dumps({'_schema': 'prd.change-merge.v1', 'stage': 'fmea', 'change_records': list(changed), 'applied': [], 'sources': []}))
         return folder
 
-    def check(self, spec=None, changed=(), scales=True, rulings=None, upstream=True, python=None, flags=(), folder=None, residual=True):
+    def check(self, spec=None, changed=(), **opts):
+        scales = opts.get('scales', True)
+        rulings = opts.get('rulings')
+        upstream = opts.get('upstream', True)
+        python = opts.get('python')
+        flags = opts.get('flags', ())
+        folder = opts.get('folder')
+        residual = opts.get('residual', True)
         spec = copy.deepcopy(self.spec) if spec is None else spec
         folder = folder or self.copy_of(spec, changed, residual)
         self.count += 1
@@ -177,7 +185,7 @@ class ContractCheck(unittest.TestCase):
         self.assertEqual(report['sources'][0]['path'], 'skills/fmea/references/fmea-early.schema.json')
         self.assertEqual(report['sources'][0]['commit'], 'cfa37cd79d778854d2f3af6edaef6958569cffed')
         self.assertEqual(report['sources'][0]['sha256'], '9022d4c9cd523dee3229956f01c21956a4ffbaddd1e5285445c50b2b33b2ca55')
-        self.assertEqual(report['check_id'], SC.sha256_bytes(SCRIPT))
+        self.assertEqual(report['check_id'], SC.compute_check_id(SCRIPT, F.SPEC.schema_files))
 
     def test_check_opens_no_path_pinned_in_the_spec(self):
         spec = copy.deepcopy(self.p.spec)
@@ -494,7 +502,6 @@ class ContractApply(unittest.TestCase):
 
     def setUp(self):
         from test_change import Fixture
-        import links as L
         self.tmp = Path(tempfile.mkdtemp(prefix='fmea-apply-'))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         f = Fixture(str(self.tmp))

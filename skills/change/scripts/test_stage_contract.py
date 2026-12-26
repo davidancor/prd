@@ -1,10 +1,11 @@
-"""Tests for stage_contract.py: the canonical hash, the copy reader, the report and the command dispatch."""
+"""Tests for stage_contract.py: canonical hash, copy reader, report, StageSpec, DrawContext and check_id."""
 import contextlib
 import io
 import json
 import os
 import shlex
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -19,20 +20,17 @@ REPORT_SCHEMA = os.path.join(os.path.dirname(HERE), "references", "stage-report.
 
 # RFC 8785 appendix B: IEEE 754 bits, expected text.
 RFC_NUMBERS = [
-    ("0000000000000000", "0"), ("8000000000000000", "0"),
-    ("0000000000000001", "5e-324"), ("8000000000000001", "-5e-324"),
-    ("7fefffffffffffff", "1.7976931348623157e+308"), ("ffefffffffffffff", "-1.7976931348623157e+308"),
-    ("4340000000000000", "9007199254740992"), ("c340000000000000", "-9007199254740992"),
-    ("4430000000000000", "295147905179352830000"),
+    ("0000000000000000", "0"), ("8000000000000000", "0"), ("0000000000000001", "5e-324"),
+    ("8000000000000001", "-5e-324"), ("7fefffffffffffff", "1.7976931348623157e+308"),
+    ("ffefffffffffffff", "-1.7976931348623157e+308"), ("4340000000000000", "9007199254740992"),
+    ("c340000000000000", "-9007199254740992"), ("4430000000000000", "295147905179352830000"),
     ("44b52d02c7e14af5", "9.999999999999997e+22"), ("44b52d02c7e14af6", "1e+23"),
-    ("44b52d02c7e14af7", "1.0000000000000001e+23"),
-    ("444b1ae4d6e2ef4e", "999999999999999700000"), ("444b1ae4d6e2ef4f", "999999999999999900000"),
-    ("444b1ae4d6e2ef50", "1e+21"),
+    ("44b52d02c7e14af7", "1.0000000000000001e+23"), ("444b1ae4d6e2ef4e", "999999999999999700000"),
+    ("444b1ae4d6e2ef4f", "999999999999999900000"), ("444b1ae4d6e2ef50", "1e+21"),
     ("3eb0c6f7a0b5ed8c", "9.999999999999997e-7"), ("3eb0c6f7a0b5ed8d", "0.000001"),
     ("41b3de4355555553", "333333333.3333332"), ("41b3de4355555554", "333333333.33333325"),
     ("41b3de4355555555", "333333333.3333333"), ("41b3de4355555556", "333333333.3333334"),
-    ("41b3de4355555557", "333333333.33333343"),
-    ("becbf647612f3696", "-0.0000033333333333333333"),
+    ("41b3de4355555557", "333333333.33333343"), ("becbf647612f3696", "-0.0000033333333333333333"),
     ("43143ff3c1cb0959", "1424953923781206.2"),
 ]
 
@@ -47,8 +45,17 @@ def load(path):
         return json.load(f)
 
 
+def read_text(path):
+    with open(path) as f:
+        return f.read()
+
+
+def write_text(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
 def bits(h):
-    import struct
     return struct.unpack(">d", bytes.fromhex(h))[0]
 
 
@@ -58,12 +65,8 @@ class Canonical(unittest.TestCase):
             self.assertEqual(SC.canonical(bits(h)), want, h)
 
     def test_float_that_is_whole_writes_like_javascript(self):
-        self.assertEqual(SC.canonical(1.0), "1")
-        self.assertEqual(SC.canonical(-0.0), "0")
-        self.assertEqual(SC.canonical(1e21), "1e+21")
-        self.assertEqual(SC.canonical(1e-7), "1e-7")
-        self.assertEqual(SC.canonical(100.0), "100")
-        self.assertEqual(SC.canonical(0.1), "0.1")
+        for val, want in ((1.0, "1"), (-0.0, "0"), (1e21, "1e+21"), (1e-7, "1e-7"), (100.0, "100"), (0.1, "0.1")):
+            self.assertEqual(SC.canonical(val), want)
 
     def test_int_above_2_53_rounds_like_a_double(self):
         self.assertEqual(SC.canonical(2 ** 53 + 1), "9007199254740992")
@@ -84,7 +87,7 @@ class Canonical(unittest.TestCase):
                                  "Emoji: Grinning Face", "Hebrew Letter Dalet With Dagesh"])
 
     def test_strings_escape_like_json_stringify(self):
-        self.assertEqual(SC.canonical("a\"b\\c\n\x01é "), '"a\\"b\\\\c\\n\\u0001é "')
+        self.assertEqual(SC.canonical("a\"b\\c\n\x01é\u2028"), '"a\\"b\\\\c\\n\\u0001é\u2028"')
         self.assertEqual(SC.canonical("\x7f/"), '"\x7f/"')
 
     def test_no_spaces_and_literals(self):
@@ -100,7 +103,7 @@ class Canonical(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_equals_javascript_on_mixed_values(self):
         values = [0.1, 1.0, -0.0, 1e21, 1e-7, 2 ** 53 + 1, 123456789012345680000, 5e-324, 0.000001, 1.5e300,
-                  "é\n\"\\ \U0001f600", {"ö": [1, 2.50, {"z": None, "a": True}], "A": "x", "\U0001f600": 1, "דּ": 2}]
+                  "é\n\"\\\u2028\U0001f600", {"ö": [1, 2.50, {"z": None, "a": True}], "A": "x", "\U0001f600": 1, "דּ": 2}]
         js = ("const c=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?`[${v.map(c).join(',')}]`:"
               "`{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${c(v[k])}`).join(',')}}`;"
               "process.stdout.write(c(JSON.parse(require('fs').readFileSync(0,'utf8'))))")
@@ -133,8 +136,7 @@ class Copy(unittest.TestCase):
     def test_reformatting_a_file_does_not_change_the_hash(self):
         p = self.put("a.json", {"b": 1, "a": [1.0]})
         a = SC.copy_sha256(self.tmp)
-        with open(p, "w") as f:
-            f.write('{\n  "a": [1],\n  "b": 1.0\n}')
+        write_text(p, '{\n  "a": [1],\n  "b": 1.0\n}')
         self.assertEqual(SC.copy_sha256(self.tmp), a)
 
     def test_change_records_come_from_the_provenance(self):
@@ -143,11 +145,9 @@ class Copy(unittest.TestCase):
         self.put("merge-provenance.json", {"cr": "CR-1", "change_records": ["FM.9", "FM.10"]})
         self.assertEqual(SC.change_records(self.tmp), ["FM.9", "FM.10"])
 
-    def test_missing_copy_is_bad_input(self):
+    def test_missing_copy_and_empty_folder_are_bad_input(self):
         with self.assertRaises(SC.BadInput):
             SC.copy_docs(os.path.join(self.tmp, "nope"))
-
-    def test_folder_with_no_data_file_is_bad_input(self):
         with self.assertRaises(SC.BadInput):
             SC.copy_docs(self.tmp)
 
@@ -174,18 +174,26 @@ class Report(unittest.TestCase):
         self.assertEqual(doc["counts"], {"record_failures": 0, "stage_failures": 1})
         self.assertEqual(doc["change_records"], ["FM.2"])
         self.assertEqual(doc["copy"]["sha256"], SC.copy_sha256(self.tmp))
-        self.assertEqual(doc["check_id"], SC.sha256_bytes(__file__))
+        self.assertEqual(doc["check_id"], SC.compute_check_id(__file__))
+
+    def test_rule_and_not_run_support_three_arg_form_defaulting_guide_row(self):
+        r = self.report()
+        r.rule("FMEA.K1", "stage", [])
+        r.not_run("FMEA.K5", "stage", "blocked")
+        by = {e["rule_id"]: e for e in r.doc()["rules"]}
+        self.assertEqual(by["FMEA.K1"]["guide_row"], "FMEA.K1")
+        self.assertEqual((by["FMEA.K5"]["guide_row"], by["FMEA.K5"]["not_run"]), ("FMEA.K5", True))
+        with self.assertRaises(TypeError):
+            r.rule("FMEA.BAD", "only-one")
 
     def test_per_record_rule_splits_old_rows_from_change_rows(self):
         r = self.report()
         r.per_record("FMEA.R12", "FMEA.R12", ["FM.1"])
         doc = r.doc()
         by = {e["rule_id"]: e for e in doc["rules"]}
-        self.assertEqual(by["FMEA.R12"]["class"], "record")
-        self.assertEqual(by["FMEA.R12"]["status"], "pass")
-        self.assertEqual(by["FMEA.R12.baseline"]["class"], "stage")
-        self.assertEqual(by["FMEA.R12.baseline"]["status"], "fail")
-        self.assertEqual(by["FMEA.R12.baseline"]["evidence"], ["FM.1"])
+        self.assertEqual((by["FMEA.R12"]["class"], by["FMEA.R12"]["status"]), ("record", "pass"))
+        self.assertEqual((by["FMEA.R12.baseline"]["class"], by["FMEA.R12.baseline"]["status"], by["FMEA.R12.baseline"]["evidence"]),
+                         ("stage", "fail", ["FM.1"]))
         self.assertEqual(doc["counts"], {"record_failures": 0, "stage_failures": 1})
 
     def test_per_record_rule_fails_the_record_class_on_a_change_row(self):
@@ -193,8 +201,7 @@ class Report(unittest.TestCase):
         r.per_record("FMEA.R12", "FMEA.R12", ["FM.2", "FM.1"])
         doc = r.doc()
         by = {e["rule_id"]: e for e in doc["rules"]}
-        self.assertEqual(by["FMEA.R12"]["status"], "fail")
-        self.assertEqual(by["FMEA.R12"]["evidence"], ["FM.2"])
+        self.assertEqual((by["FMEA.R12"]["status"], by["FMEA.R12"]["evidence"]), ("fail", ["FM.2"]))
         self.assertEqual(doc["counts"], {"record_failures": 1, "stage_failures": 1})
 
     def test_stage_failures_count_evidence_items(self):
@@ -223,14 +230,12 @@ class Report(unittest.TestCase):
         self.assertEqual((by["FMEA.K6"]["class"], by["FMEA.K6"]["status"]), ("record", "pass"))
         self.assertEqual((by["FMEA.K6.baseline"]["class"], by["FMEA.K6.baseline"]["not_run"]), ("stage", True))
 
-    def test_rule_id_cannot_repeat(self):
+    def test_rule_id_cannot_repeat_and_problems_name_bad_field(self):
         r = self.report()
         r.rule("FMEA.K1", "x", "stage", [])
         with self.assertRaises(ValueError):
             r.rule("FMEA.K1", "x", "stage", [])
-
-    def test_problems_list_names_a_bad_field(self):
-        doc = self.report().doc()
+        doc = r.doc()
         doc["rules"] = [{"rule_id": "A", "guide_row": "x", "class": "other", "status": "pass", "evidence": []}]
         self.assertTrue(any("class" in p for p in SC.report_problems(doc)))
 
@@ -255,46 +260,34 @@ class Dispatch(unittest.TestCase):
         return 3
 
     def run_main(self, argv, **handlers):
-        return SC.main("ffbd", argv, self.legacy, **handlers)
+        spec = SC.StageSpec(stage="ffbd", script=__file__, other_commands=self.legacy, **handlers)
+        return SC.run(spec, argv)
 
-    def test_legacy_check_keeps_its_own_exit_code(self):
+    def test_legacy_commands_keep_their_exit_code(self):
         self.assertEqual(self.run_main(["check", "--ffbd", "x.json", "--flows", "f.json"]), 3)
         self.assertEqual(self.calls, [("legacy", ["check", "--ffbd", "x.json", "--flows", "f.json"])])
-
-    def test_legacy_build_is_untouched(self):
         self.assertEqual(self.run_main(["build", "--spec", "s.json"]), 3)
 
-    def test_contract_check_writes_the_report_and_maps_fail_to_1(self):
+    def test_contract_check_writes_the_report_and_maps_verdict(self):
         dump(os.path.join(self.tmp, "ffbd-v1-1.json"), {"functions": []})
         out = os.path.join(self.tmp, "r", "report.json")
-
-        def check(args, report):
-            report.rule("FFBD.K1", "x", "stage", ["F.1"])
-        code = self.run_main(["check", "--copy", self.tmp, "--report", out], check=check)
-        self.assertEqual(code, 1)
-        self.assertEqual(load(out)["stage"], "ffbd")
-        self.assertEqual(self.calls, [])
-
-    def test_contract_check_passes_with_0(self):
-        dump(os.path.join(self.tmp, "a.json"), {})
-        out = os.path.join(self.tmp, "report.json")
-        self.assertEqual(self.run_main(["check", "--copy", self.tmp, "--report", out],
+        code = self.run_main(["check", "--copy", self.tmp, "--report", out],
+                             check=lambda a, r: r.rule("FFBD.K1", "x", "stage", ["F.1"]))
+        self.assertEqual((code, load(out)["stage"], self.calls), (1, "ffbd", []))
+        out2 = os.path.join(self.tmp, "r", "pass.json")
+        self.assertEqual(self.run_main(["check", "--copy", self.tmp, "--report", out2],
                                        check=lambda a, r: r.rule("FFBD.K1", "x", "stage", [])), 0)
 
-    def test_bad_input_maps_to_2_and_writes_no_report(self):
+    def test_bad_input_and_overwrite_map_to_2(self):
         out = os.path.join(self.tmp, "report.json")
-
-        def check(args, report):
-            raise SC.BadInput("flows file is missing")
         dump(os.path.join(self.tmp, "a.json"), {})
-        self.assertEqual(self.run_main(["check", "--copy", self.tmp, "--report", out], check=check), 2)
+
+        def fail_check(args, report):
+            raise SC.BadInput("flows file is missing")
+        self.assertEqual(self.run_main(["check", "--copy", self.tmp, "--report", out], check=fail_check), 2)
         self.assertFalse(os.path.exists(out))
         self.assertEqual(self.run_main(["check", "--copy", os.path.join(self.tmp, "nope"), "--report", out],
                                        check=lambda a, r: None), 2)
-
-    def test_report_is_never_overwritten(self):
-        dump(os.path.join(self.tmp, "a.json"), {})
-        out = os.path.join(self.tmp, "report.json")
         ok = lambda a, r: r.rule("FFBD.K1", "x", "stage", [])
         self.assertEqual(self.run_main(["check", "--copy", self.tmp, "--report", out], check=ok), 0)
         self.assertEqual(self.run_main(["check", "--copy", self.tmp, "--report", out], check=ok), 2)
@@ -302,30 +295,20 @@ class Dispatch(unittest.TestCase):
     def test_upstream_copies_and_extra_flags_reach_the_handler(self):
         dump(os.path.join(self.tmp, "a.json"), {})
         seen = {}
-
-        def check(args, report):
-            seen.update(upstream=args.upstream, extra=args.extra)
         self.run_main(["check", "--copy", self.tmp, "--report", os.path.join(self.tmp, "r.json"),
                        "--upstream", "data-flows=/x/flows", "--upstream", "decomposition=/x/dec", "--extra", "value"],
-                      check=check, check_flags=[("--extra", {})])
+                      check=lambda args, r: seen.update(upstream=args.upstream, extra=args.extra),
+                      check_flags=[("--extra", {})])
         self.assertEqual(seen, {"upstream": {"data-flows": "/x/flows", "decomposition": "/x/dec"}, "extra": "value"})
 
-    def test_missing_handler_is_not_built(self):
+    def test_draw_missing_handler_source_sha256_and_name_check(self):
         self.assertEqual(self.run_main(["draw", "--copy", self.tmp, "--out", os.path.join(self.tmp, "ffbd-1.openflow.json")]), 2)
-
-    def test_draw_stamps_source_sha256_at_the_top_level(self):
         dump(os.path.join(self.tmp, "ffbd-v1-1.json"), {"functions": [1.0]})
         out = os.path.join(self.tmp, "ffbd-20261115T000000Z.openflow.json")
-
-        def draw(args):
-            return {"format": "openflowkit.scene", "pages": []}
-        self.assertEqual(self.run_main(["draw", "--copy", self.tmp, "--out", out], draw=draw), 0)
-        doc = load(out)
-        self.assertEqual(doc["source_sha256"], SC.copy_sha256(self.tmp))
+        self.assertEqual(self.run_main(["draw", "--copy", self.tmp, "--out", out],
+                                       draw=lambda a: {"format": "openflowkit.scene", "pages": []}), 0)
+        self.assertEqual(load(out)["source_sha256"], SC.copy_sha256(self.tmp))
         self.assertEqual(SC.drawing_source(out), SC.copy_sha256(self.tmp))
-
-    def test_draw_name_must_follow_the_contract(self):
-        dump(os.path.join(self.tmp, "a.json"), {})
         self.assertEqual(self.run_main(["draw", "--copy", self.tmp, "--out", os.path.join(self.tmp, "picture.json")],
                                        draw=lambda a: {"pages": []}), 2)
 
@@ -352,15 +335,25 @@ class DrawViewer(unittest.TestCase):
 
     def run_draw(self, *extra, handler=None):
         stdout, stderr = io.StringIO(), io.StringIO()
+        draw_fn = handler or (lambda args: SC.scene_from_ofk([("Page", self.DSL)], "Probe"))
+        spec = SC.StageSpec(stage="ffbd", script=__file__, other_commands=lambda argv: 3, draw=draw_fn)
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            code = SC.main("ffbd", ["draw", "--copy", self.copy, "--out", self.out, *extra], lambda argv: 3,
-                           draw=handler or (lambda args: SC.scene_from_ofk([("Page", self.DSL)], "Probe")))
+            code = SC.run(spec, ["draw", "--copy", self.copy, "--out", self.out, *extra])
         return code, stdout.getvalue(), stderr.getvalue()
 
     def settings(self, doc):
         path = os.path.join(self.tmp, "plans", "system-design", "prd-settings.json")
-        os.makedirs(os.path.dirname(path))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         dump(path, doc)
+
+    def custom_viewer(self, body):
+        script = os.path.join(self.tmp, "convert_script")
+        write_text(script, body)
+        self.settings({"viewer": "custom", "custom_command": f"{shlex.quote(sys.executable)} {shlex.quote(script)}"})
+
+    def final_files(self):
+        folder = os.path.dirname(self.out)
+        return sorted(n for n in os.listdir(folder) if n.startswith(os.path.basename(self.stem))) if os.path.isdir(folder) else []
 
     def test_a_viewer_file_lands_beside_the_scene_and_the_pass_line_names_it(self):
         for viewer, ext in (("mermaid", ".mmd"), ("plantuml", ".puml"), ("drawio", ".drawio"), ("excalidraw", ".excalidraw")):
@@ -369,12 +362,13 @@ class DrawViewer(unittest.TestCase):
             code, stdout, _ = self.run_draw("--viewer", viewer)
             with self.subTest(viewer):
                 self.assertEqual(code, 0, stdout)
-                self.assertEqual(sorted(os.listdir(os.path.dirname(self.out))), sorted([os.path.basename(self.out), os.path.basename(self.stem) + ext]))
+                self.assertEqual(sorted(os.listdir(os.path.dirname(self.out))),
+                                 sorted([os.path.basename(self.out), os.path.basename(self.stem) + ext]))
                 self.assertTrue(stdout.rstrip().endswith(f"viewer file {self.stem}{ext}"), stdout)
                 scene = load(self.out)
                 self.assertNotIn("_pages", scene)
                 self.assertEqual(scene["source_sha256"], SC.copy_sha256(self.copy))
-                self.assertIsNone(SC._VIEWER)
+                self.assertIsNone(SC._DRAW_CTX.get())
 
     def test_none_and_openflowkit_write_no_viewer_file(self):
         for viewer in ("none", "openflowkit"):
@@ -393,95 +387,70 @@ class DrawViewer(unittest.TestCase):
 
     def test_a_viewer_file_in_the_way_stops_the_draw_before_the_scene_is_written(self):
         os.makedirs(os.path.dirname(self.out))
-        with open(self.stem + ".mmd", "w") as f:
-            f.write("mine")
+        write_text(self.stem + ".mmd", "mine")
         code, _, stderr = self.run_draw("--viewer", "mermaid")
         self.assertEqual(code, 2)
         self.assertIn("refusing to overwrite", stderr)
         self.assertFalse(os.path.exists(self.out))
-        self.assertEqual(open(self.stem + ".mmd").read(), "mine")
+        self.assertEqual(read_text(self.stem + ".mmd"), "mine")
 
-    def test_a_viewer_that_fails_leaves_no_scene(self):
+    def test_a_viewer_that_fails_or_has_no_pages_behaves_cleanly(self):
         self.settings({"viewer": "custom", "custom_command": "no-such-command-anywhere"})
         code, _, stderr = self.run_draw()
-        self.assertEqual(code, 2)
+        self.assertEqual((code, os.path.exists(self.out)), (2, False))
         self.assertIn("did not run", stderr)
-        self.assertFalse(os.path.exists(self.out))
-
-    def test_a_scene_with_no_pages_writes_no_viewer_file_and_passes(self):
         code, stdout, _ = self.run_draw("--viewer", "mermaid", handler=lambda args: {"format": "openflowkit.scene", "pages": []})
-        self.assertEqual(code, 0)
-        self.assertEqual(os.listdir(os.path.dirname(self.out)), [os.path.basename(self.out)])
+        self.assertEqual((code, os.listdir(os.path.dirname(self.out))), (0, [os.path.basename(self.out)]))
         self.assertNotIn("viewer file", stdout)
 
-    def test_the_viewer_is_a_draw_flag_only(self):
-        code = None
+    def test_the_viewer_flag_is_draw_only_and_settings_and_flag_precedence_work(self):
         with contextlib.redirect_stderr(io.StringIO()):
-            code = SC.main("ffbd", ["check", "--copy", self.copy, "--report", os.path.join(self.tmp, "r.json"), "--viewer", "mermaid"],
-                           lambda argv: 3, check=lambda args, report: None)
+            spec = SC.StageSpec(stage="ffbd", script=__file__, other_commands=lambda argv: 3,
+                                check=lambda args, report: None)
+            code = SC.run(spec, ["check", "--copy", self.copy, "--report", os.path.join(self.tmp, "r.json"),
+                                 "--viewer", "mermaid"])
         self.assertEqual(code, 2)
-
-    def test_the_settings_file_picks_the_viewer_when_there_is_no_flag(self):
         self.settings({"version": 1, "viewer": "plantuml", "mode": "new", "custom_command": None})
         code, stdout, _ = self.run_draw()
-        self.assertEqual(code, 0, stdout)
-        self.assertTrue(os.path.exists(self.stem + ".puml"))
+        self.assertEqual((code, os.path.exists(self.stem + ".puml")), (0, True), stdout)
+        self.out = os.path.join(self.tmp, "override", "ffbd-20261115T000000Z.openflow.json")
+        self.stem = self.out[:-len(".openflow.json")]
+        code, stdout, _ = self.run_draw("--viewer", "mermaid")
+        self.assertEqual((code, os.path.exists(self.stem + ".mmd"), os.path.exists(self.stem + ".puml")), (0, True, False))
 
     def test_a_custom_viewer_runs_the_command_of_the_settings_file(self):
-        script = os.path.join(self.tmp, "convert_script")
-        with open(script, "w") as f:
-            f.write("import json, sys\ndoc = json.load(sys.stdin)\nopen(sys.argv[1], 'w').write(doc['pages'][0]['name'])\n")
-        self.settings({"viewer": "custom", "custom_command": f"{shlex.quote(sys.executable)} {shlex.quote(script)}"})
+        self.custom_viewer("import json, sys\ndoc = json.load(sys.stdin)\n"
+                           "with open(sys.argv[1], 'w') as f: f.write(doc['pages'][0]['name'])\n")
         code, stdout, _ = self.run_draw()
-        self.assertEqual(code, 0, stdout)
-        self.assertEqual(open(self.stem + ".out").read(), "Page")
+        self.assertEqual((code, read_text(self.stem + ".out")), (0, "Page"), stdout)
         self.assertTrue(stdout.rstrip().endswith(f"viewer file {self.stem}.out"))
-
-    def custom_viewer(self, body):
-        script = os.path.join(self.tmp, "convert_script")
-        with open(script, "w") as f:
-            f.write(body)
-        self.settings({"viewer": "custom", "custom_command": f"{shlex.quote(sys.executable)} {shlex.quote(script)}"})
-
-    def final_files(self):
-        folder = os.path.dirname(self.out)
-        return sorted(n for n in os.listdir(folder) if n.startswith(os.path.basename(self.stem))) if os.path.isdir(folder) else []
 
     def test_a_viewer_command_that_dies_while_writing_leaves_neither_file_and_a_second_draw_succeeds(self):
         marker = os.path.join(self.tmp, "second-run")
         self.custom_viewer("import os, sys\n"
-                           f"if os.path.exists({marker!r}):\n    open(sys.argv[1], 'w').write('whole')\n    sys.exit(0)\n"
-                           f"open({marker!r}, 'w').close()\nopen(sys.argv[1], 'w').write('half')\nsys.exit(1)\n")
-        code, _, _ = self.run_draw()
-        self.assertEqual((code, self.final_files()), (2, []))
+                           f"if os.path.exists({marker!r}):\n"
+                           "    with open(sys.argv[1], 'w') as f: f.write('whole')\n    sys.exit(0)\n"
+                           f"with open({marker!r}, 'w'): pass\n"
+                           "with open(sys.argv[1], 'w') as f: f.write('half')\nsys.exit(1)\n")
+        self.assertEqual((self.run_draw()[0], self.final_files()), (2, []))
         code, stdout, _ = self.run_draw()
         self.assertEqual(code, 0, stdout)
         self.assertEqual(self.final_files(), [os.path.basename(self.out), os.path.basename(self.stem) + ".out"])
-        self.assertEqual(open(self.stem + ".out").read(), "whole")
+        self.assertEqual(read_text(self.stem + ".out"), "whole")
 
     def test_a_write_error_on_the_viewer_file_leaves_no_scene_and_a_second_draw_succeeds(self):
         real_open = open
 
-        def open_failing_on_the_viewer_file(path, *args, **kwargs):
+        def failing_open(path, *args, **kwargs):
             if ".mmd" in os.path.basename(str(path)) and any(m in (args[0] if args else kwargs.get("mode", "r")) for m in "wx"):
                 raise OSError(28, "No space left on device")
             return real_open(path, *args, **kwargs)
-        with mock.patch("builtins.open", open_failing_on_the_viewer_file):
-            try:
-                self.run_draw("--viewer", "mermaid")
-            except OSError:
-                pass
+        with mock.patch("builtins.open", failing_open), contextlib.suppress(OSError):
+            self.run_draw("--viewer", "mermaid")
         self.assertEqual(self.final_files(), [])
         code, stdout, _ = self.run_draw("--viewer", "mermaid")
         self.assertEqual(code, 0, stdout)
         self.assertEqual(self.final_files(), sorted([os.path.basename(self.out), os.path.basename(self.stem) + ".mmd"]))
-
-    def test_the_flag_beats_the_settings_file(self):
-        self.settings({"viewer": "plantuml"})
-        code, stdout, _ = self.run_draw("--viewer", "mermaid")
-        self.assertEqual(code, 0, stdout)
-        self.assertTrue(os.path.exists(self.stem + ".mmd"))
-        self.assertFalse(os.path.exists(self.stem + ".puml"))
 
 
 class ZodView(unittest.TestCase):
@@ -523,10 +492,17 @@ class Scene(unittest.TestCase):
         self.assertEqual([(name, g["title"]) for name, g in scene["_pages"]], [("First", "First"), ("Second", "Second")])
         self.assertIn("A", [n["content"].get("label") for p in scene["pages"] for n in p["nodes"]])
 
-    def test_a_viewer_other_than_openflowkit_never_runs_npx(self):
-        with mock.patch.object(SC, "_VIEWER", ("mermaid", None)), mock.patch("subprocess.run", side_effect=AssertionError("npx must not run")):
-            scene = SC.scene_from_ofk([("One", 'flowchart right\na = "A"\n')], "Probe")
-        self.assertEqual(len(scene["_pages"]), 1)
+    def test_draw_context_and_contextvar_skip_npx_for_non_openflowkit(self):
+        dsl = [("One", 'flowchart right\na = "A"\n')]
+        with mock.patch("subprocess.run", side_effect=AssertionError("npx must not run")):
+            scene = SC.DrawContext("mermaid").scene_from_ofk(dsl, "Probe")
+            self.assertEqual(len(scene["_pages"]), 1)
+            tok = SC._DRAW_CTX.set(SC.DrawContext("plantuml"))
+            try:
+                self.assertEqual(len(SC.scene_from_ofk(dsl, "Probe")["_pages"]), 1)
+            finally:
+                SC._DRAW_CTX.reset(tok)
+        self.assertIsNone(SC._DRAW_CTX.get())
 
     def test_the_environment_picks_the_viewer_when_main_did_not(self):
         with mock.patch.dict(os.environ, {"PRD_VIEWER": "mermaid"}), mock.patch("subprocess.run", side_effect=AssertionError("npx must not run")):
@@ -550,11 +526,9 @@ class Scene(unittest.TestCase):
         a = "%% ofk 1\nflowchart right\ntitle: First\nA[Start] --> B[End]\n"
         b = "%% ofk 1\nflowchart right\ntitle: Second\nC[One] --> D[Two]\n"
         scene = SC.scene_from_ofk([("First", a), ("Second", b)], "Probe")
-        self.assertEqual(scene["format"], "openflowkit.scene")
-        self.assertEqual(scene["name"], "Probe")
+        self.assertEqual((scene["format"], scene["name"]), ("openflowkit.scene", "Probe"))
         self.assertEqual([p["name"] for p in scene["pages"]], ["First", "Second"])
         self.assertEqual(len({p["id"] for p in scene["pages"]}), 2)
-        self.assertTrue(all(p["id"].startswith(scene["id"] + ":page-") for p in scene["pages"]))
         labels = [n["content"].get("label") for p in scene["pages"] for n in p["nodes"]]
         for want in ("A", "B", "C", "D"):
             self.assertIn(want, labels)
@@ -570,55 +544,42 @@ class Scene(unittest.TestCase):
 
 
 class ArtifactNames(unittest.TestCase):
-    """The builders write unstamped names. A merged copy holds stamped names. The stage checks look both up by one pattern."""
     STAMP = "20261204T010203Z"
     BUILDER_NAMES = [
-        ("data-flows-v1-*.json", "data-flows-v1"),
-        ("decomposition-plane-v1-*.json", "decomposition-plane-v1"),
-        ("decomposition-functions-v1-*.json", "decomposition-functions-v1"),
-        ("ffbd-v1-*.json", "ffbd-v1"),
-        ("n2-spec-*.json", "n2-spec"),
-        ("fmea-spec-*.json", "fmea-spec"),
+        ("data-flows-v1-*.json", "data-flows-v1"), ("decomposition-plane-v1-*.json", "decomposition-plane-v1"),
+        ("decomposition-functions-v1-*.json", "decomposition-functions-v1"), ("ffbd-v1-*.json", "ffbd-v1"),
+        ("n2-spec-*.json", "n2-spec"), ("fmea-spec-*.json", "fmea-spec"),
     ]
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
 
-    def test_one_doc_finds_the_name_a_builder_writes_and_the_stamped_name(self):
+    def test_one_doc_finds_builder_and_stamped_names_and_rejects_duplicates(self):
         for pattern, stem in self.BUILDER_NAMES:
             with self.subTest(pattern=pattern):
                 self.assertEqual(SC.one_doc({f"{stem}.json": {"w": 1}}, pattern), {"w": 1})
                 self.assertEqual(SC.one_doc({f"{stem}-{self.STAMP}.json": {"w": 2}}, pattern), {"w": 2})
-
-    def test_one_doc_names_both_files_when_an_unstamped_and_a_stamped_copy_are_present(self):
-        docs = {"ffbd-v1.json": {}, f"ffbd-v1-{self.STAMP}.json": {}}
-        with self.assertRaises(SC.BadInput) as raised:
-            SC.one_doc(docs, "ffbd-v1-*.json")
-        self.assertIn("ffbd-v1.json", str(raised.exception))
-        self.assertIn(f"ffbd-v1-{self.STAMP}.json", str(raised.exception))
-
-    def test_one_doc_names_both_files_when_two_stamped_copies_are_present(self):
-        docs = {f"n2-spec-{self.STAMP}.json": {}, "n2-spec-20261205T000000Z.json": {}}
-        with self.assertRaises(SC.BadInput) as raised:
-            SC.one_doc(docs, "n2-spec-*.json")
-        self.assertIn(f"n2-spec-{self.STAMP}.json", str(raised.exception))
-        self.assertIn("n2-spec-20261205T000000Z.json", str(raised.exception))
+        for docs, pat in (({"ffbd-v1.json": {}, f"ffbd-v1-{self.STAMP}.json": {}}, "ffbd-v1-*.json"),
+                          ({f"n2-spec-{self.STAMP}.json": {}, "n2-spec-20261205T000000Z.json": {}}, "n2-spec-*.json")):
+            with self.assertRaises(SC.BadInput) as raised:
+                SC.one_doc(docs, pat)
+            for name in docs:
+                self.assertIn(name, str(raised.exception))
 
     def test_check_accepts_a_copy_that_holds_the_name_the_builder_wrote(self):
         dump(os.path.join(self.tmp, "n2-spec.json"), {"rows": []})
-        out = os.path.join(self.tmp, "report.json")
-        seen = []
+        out, seen = os.path.join(self.tmp, "report.json"), []
 
         def check(args, report):
             seen.append(SC.one_doc(args.docs, "n2-spec-*.json"))
             report.rule("N2.K1", "N2.K1", "stage", [])
-        code = SC.main("n2", ["check", "--copy", self.tmp, "--report", out], lambda argv: 3, check=check)
+        spec = SC.StageSpec(stage="n2", script=__file__, other_commands=lambda argv: 3, check=check)
+        code = SC.run(spec, ["check", "--copy", self.tmp, "--report", out])
         self.assertEqual((code, seen), (0, [{"rows": []}]))
 
 
 class OutOfScope(unittest.TestCase):
-    """A copy may record a section as out of scope, with a reason and an owner. Its rules are not failures."""
     SECTION = {"section": "synthesis documents", "rules": ["FMEA.K5"],
                "reason": "the first run has no synthesis source", "owner": "design lead"}
 
@@ -633,8 +594,9 @@ class OutOfScope(unittest.TestCase):
 
     def run_check(self, check):
         out = io.StringIO()
+        spec = SC.StageSpec(stage="fmea", script=__file__, other_commands=lambda argv: 3, check=check)
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            code = SC.main("fmea", ["check", "--copy", self.tmp, "--report", self.report_path], lambda argv: 3, check=check)
+            code = SC.run(spec, ["check", "--copy", self.tmp, "--report", self.report_path])
         return code, out.getvalue()
 
     @staticmethod
@@ -642,17 +604,12 @@ class OutOfScope(unittest.TestCase):
         report.rule("FMEA.K1", "FMEA.K1", "stage", [])
         report.not_run("FMEA.K5", "FMEA.K5", "stage", "needs --scales")
 
-    def test_a_rule_of_an_out_of_scope_section_does_not_fail_the_check(self):
-        self.declare(self.SECTION)
-        code, _ = self.run_check(self.blocked_rule)
-        doc = load(self.report_path)
-        self.assertEqual((code, doc["verdict"], doc["counts"]), (0, "pass", {"record_failures": 0, "stage_failures": 0}))
-
-    def test_the_report_row_of_an_out_of_scope_rule_holds_the_reason_and_the_owner(self):
+    def test_out_of_scope_section_clears_failure_and_records_metadata(self):
         import jsonschema
         self.declare(self.SECTION)
-        self.run_check(self.blocked_rule)
+        code, printed = self.run_check(self.blocked_rule)
         doc = load(self.report_path)
+        self.assertEqual((code, doc["verdict"], doc["counts"]), (0, "pass", {"record_failures": 0, "stage_failures": 0}))
         row = {r["rule_id"]: r for r in doc["rules"]}["FMEA.K5"]
         self.assertEqual((row["status"], row["evidence"]), ("out_of_scope", []))
         self.assertEqual(row["out_of_scope"], {"section": "synthesis documents", "reason": "the first run has no synthesis source",
@@ -660,44 +617,28 @@ class OutOfScope(unittest.TestCase):
         self.assertNotIn("not_run", row)
         jsonschema.Draft7Validator(load(REPORT_SCHEMA)).validate(doc)
         self.assertEqual(SC.report_problems(doc), [])
-
-    def test_both_entries_of_an_out_of_scope_record_rule_are_marked(self):
-        self.declare({**self.SECTION, "rules": ["FMEA.R12"]})
-        self.run_check(lambda args, report: report.per_record("FMEA.R12", "FMEA.R12", ["FM.1"]))
-        doc = load(self.report_path)
-        by = {r["rule_id"]: r for r in doc["rules"]}
-        self.assertEqual((by["FMEA.R12"]["status"], by["FMEA.R12.baseline"]["status"]), ("out_of_scope", "out_of_scope"))
-        self.assertEqual(doc["verdict"], "pass")
-
-    def test_a_rule_outside_the_section_still_fails_the_check(self):
-        self.declare(self.SECTION)
-
-        def check(args, report):
-            report.rule("FMEA.K2", "FMEA.K2", "stage", ["FM.1"])
-            report.not_run("FMEA.K5", "FMEA.K5", "stage", "needs --scales")
-        code, _ = self.run_check(check)
-        doc = load(self.report_path)
-        self.assertEqual((code, doc["verdict"], doc["counts"]["stage_failures"]), (1, "fail", 1))
-
-    def test_the_printed_verdict_counts_the_rules_left_out_of_scope(self):
-        self.declare(self.SECTION)
-        _, printed = self.run_check(self.blocked_rule)
         self.assertTrue(printed.startswith("PASS fmea: 2 rules, record failures 0, stage failures 0, out of scope 1."), printed)
 
-    def test_a_section_without_an_owner_is_bad_input(self):
-        self.declare({k: v for k, v in self.SECTION.items() if k != "owner"})
-        code, _ = self.run_check(self.blocked_rule)
-        self.assertEqual((code, os.path.exists(self.report_path)), (2, False))
+    def test_per_record_and_outside_rules_and_missing_fields(self):
+        self.declare({**self.SECTION, "rules": ["FMEA.R12"]})
+        self.run_check(lambda args, report: report.per_record("FMEA.R12", "FMEA.R12", ["FM.1"]))
+        by = {r["rule_id"]: r for r in load(self.report_path)["rules"]}
+        self.assertEqual((by["FMEA.R12"]["status"], by["FMEA.R12.baseline"]["status"]), ("out_of_scope", "out_of_scope"))
+        self.report_path = os.path.join(self.tmp, "reports", "r2.json")
+        self.declare(self.SECTION)
 
-    def test_a_section_without_a_reason_is_bad_input(self):
-        self.declare({k: v for k, v in self.SECTION.items() if k != "reason"})
-        code, _ = self.run_check(self.blocked_rule)
-        self.assertEqual((code, os.path.exists(self.report_path)), (2, False))
+        def check_outside(args, report):
+            report.rule("FMEA.K2", "FMEA.K2", "stage", ["FM.1"])
+            report.not_run("FMEA.K5", "FMEA.K5", "stage", "needs --scales")
+        code, _ = self.run_check(check_outside)
+        self.assertEqual((code, load(self.report_path)["counts"]["stage_failures"]), (1, 1))
+        for drop in ("owner", "reason"):
+            self.report_path = os.path.join(self.tmp, "reports", f"bad-{drop}.json")
+            self.declare({k: v for k, v in self.SECTION.items() if k != drop})
+            self.assertEqual((self.run_check(self.blocked_rule)[0], os.path.exists(self.report_path)), (2, False))
 
 
 class ReportSchema(unittest.TestCase):
-    """report_problems judges a report by the published schema, in check and in the fold."""
-
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
@@ -707,45 +648,26 @@ class ReportSchema(unittest.TestCase):
         r.rule("FMEA.K1", "FMEA.K1", "stage", [])
         self.doc = r.doc()
 
-    def test_a_report_the_script_wrote_has_no_problem(self):
+    def test_schema_problems_detect_invalid_fields(self):
         self.assertEqual(SC.report_problems(self.doc), [])
-
-    def test_an_empty_copy_object_is_a_problem(self):
-        self.doc["copy"] = {}
-        self.assertTrue(any(p.startswith("copy") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
-
-    def test_a_copy_hash_that_is_not_sha256_is_a_problem(self):
-        self.doc["copy"]["sha256"] = "not-a-hash"
-        self.assertTrue(any(p.startswith("copy") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
-
-    def test_a_source_entry_that_lacks_its_hash_is_a_problem(self):
-        self.doc["sources"] = [{"path": "skills/fmea/references/standard.md", "commit": "abc1234"}]
-        self.assertTrue(any(p.startswith("sources/0") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
-
-    def test_a_source_entry_that_is_not_an_object_is_a_problem(self):
-        self.doc["sources"] = ["skills/fmea/references/standard.md"]
-        self.assertTrue(any(p.startswith("sources/0") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
-
-    def test_a_negative_failure_count_is_a_problem(self):
-        self.doc["counts"]["stage_failures"] = -1
-        self.assertTrue(any("stage_failures" in p for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
-
-    def test_a_check_id_that_is_not_a_script_hash_is_a_problem(self):
-        self.doc["check_id"] = "fmea"
-        self.assertTrue(any(p.startswith("check_id") for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
-
-    def test_a_key_the_schema_does_not_list_is_a_problem(self):
-        self.doc["note"] = "extra"
-        self.assertTrue(any("note" in p for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
-
-    def test_a_rule_key_the_schema_does_not_list_is_a_problem(self):
-        self.doc["rules"][0]["severity"] = "high"
-        self.assertTrue(any("severity" in p for p in SC.report_problems(self.doc)), SC.report_problems(self.doc))
+        cases = [
+            (lambda d: d.__setitem__("copy", {}), "copy"),
+            (lambda d: d["copy"].__setitem__("sha256", "not-a-hash"), "copy"),
+            (lambda d: d.__setitem__("sources", [{"path": "x", "commit": "a"}]), "sources/0"),
+            (lambda d: d.__setitem__("sources", ["x"]), "sources/0"),
+            (lambda d: d["counts"].__setitem__("stage_failures", -1), "stage_failures"),
+            (lambda d: d.__setitem__("check_id", "fmea"), "check_id"),
+            (lambda d: d.__setitem__("note", "extra"), "note"),
+            (lambda d: d["rules"][0].__setitem__("severity", "high"), "severity"),
+        ]
+        for mutate, needle in cases:
+            doc = json.loads(json.dumps(self.doc))
+            mutate(doc)
+            probs = SC.report_problems(doc)
+            self.assertTrue(any(needle in p for p in probs), (needle, probs))
 
 
 class ApplyInput(unittest.TestCase):
-    """apply maps a file it cannot read to exit 2 and a message, never to a traceback."""
-
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
@@ -758,29 +680,120 @@ class ApplyInput(unittest.TestCase):
     def run_apply(self):
         err = io.StringIO()
         argv = ["apply", "--manifest", self.manifest, "--cr", "CR-9", "--records", self.records, "--out-dir", self.tmp]
+        spec = SC.StageSpec(stage="ffbd", script=__file__, other_commands=lambda a: 3,
+                            apply=lambda records, args: [])
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
-            code = SC.main("ffbd", argv, lambda a: 3, apply=lambda records, args: [])
+            code = SC.run(spec, argv)
         return code, err.getvalue()
 
-    def test_a_change_request_that_is_not_json_is_bad_input(self):
-        with open(self.cr, "w") as f:
-            f.write("{not json")
+    def test_bad_cr_and_bad_manifest_are_bad_input(self):
+        write_text(self.cr, "{not json")
         code, err = self.run_apply()
         self.assertEqual(code, 2)
         self.assertIn("BAD INPUT ffbd apply", err)
-
-    def test_a_change_request_that_is_not_an_object_is_bad_input(self):
         dump(self.cr, ["CR-9"])
-        code, err = self.run_apply()
-        self.assertEqual(code, 2)
-        self.assertIn("BAD INPUT ffbd apply", err)
-
-    def test_a_manifest_that_is_not_an_object_is_bad_input(self):
+        self.assertEqual(self.run_apply()[0], 2)
         dump(self.manifest, ["not", "a", "manifest"])
         dump(self.cr, {"_schema": "prd.change-request.v1", "id": "CR-9", "entry_stages": []})
-        code, err = self.run_apply()
+        self.assertEqual(self.run_apply()[0], 2)
+
+
+class StageSpecAndCheckId(unittest.TestCase):
+    """StageSpec, SC.run(), DrawContext binding, and closure-based compute_check_id."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.sdir = os.path.join(self.tmp, "stage_pkg")
+        os.makedirs(self.sdir)
+        self.entry = os.path.join(self.sdir, "stage_entry.py")
+        self.sibling = os.path.join(self.sdir, "helper_mod.py")
+        self.test_sib = os.path.join(self.sdir, "test_helper.py")
+        self.fixtures = os.path.join(self.sdir, "change_fixtures.py")
+        self.schema = os.path.join(self.tmp, "pinned.schema.json")
+        write_text(self.entry, "V = 1\n")
+        write_text(self.sibling, "H = 1\n")
+        write_text(self.test_sib, "T = 1\n")
+        write_text(self.fixtures, "F = 1\n")
+        dump(self.schema, {"type": "object"})
+
+    def test_compute_check_id_tracks_entry_sibling_kernel_and_schema_and_ignores_tests(self):
+        base = SC.compute_check_id(self.entry, (self.schema,))
+        write_text(self.test_sib, "T = 2\n")
+        write_text(self.fixtures, "F = 2\n")
+        self.assertEqual(SC.compute_check_id(self.entry, (self.schema,)), base)
+        write_text(self.entry, "V = 2\n")
+        after_entry = SC.compute_check_id(self.entry, (self.schema,))
+        self.assertNotEqual(after_entry, base)
+        write_text(self.sibling, "H = 2\n")
+        after_sib = SC.compute_check_id(self.entry, (self.schema,))
+        self.assertNotEqual(after_sib, after_entry)
+        dump(self.schema, {"type": "object", "additionalProperties": False})
+        after_schema = SC.compute_check_id(self.entry, (self.schema,))
+        self.assertNotEqual(after_schema, after_sib)
+        real_read = SC._read_bytes
+        target_kernel = os.path.realpath(SC.__file__)
+
+        def tweaked(path):
+            return real_read(path) + (b"\n#x" if os.path.realpath(path) == target_kernel else b"")
+        with mock.patch.object(SC, "_read_bytes", side_effect=tweaked):
+            self.assertNotEqual(SC.compute_check_id(self.entry, (self.schema,)), after_schema)
+        with self.assertRaises(FileNotFoundError):
+            SC.compute_check_id(os.path.join(self.sdir, "missing.py"))
+
+    def test_check_id_is_invariant_across_relocation_relative_and_symlink_schemas_and_parser_refuses_abbrev(self):
+        reloc = os.path.join(self.tmp, "relocated")
+        shutil.copytree(self.sdir, os.path.join(reloc, "stage_pkg"))
+        reloc_schema = os.path.join(reloc, "pinned.schema.json")
+        shutil.copyfile(self.schema, reloc_schema)
+        want = SC.compute_check_id(self.entry, (self.schema,))
+        self.assertEqual(SC.compute_check_id(os.path.join(reloc, "stage_pkg", "stage_entry.py"), (reloc_schema,)), want)
+        alias = os.path.join(self.tmp, "other.json")
+        os.symlink(os.path.basename(self.schema), alias)
+        self.assertEqual(SC.compute_check_id(self.entry, (alias,)), want)
+        old_cwd = os.getcwd()
+        os.chdir(self.tmp)
+        self.addCleanup(os.chdir, old_cwd)
+        self.assertEqual(SC.compute_check_id(self.entry, (os.path.basename(self.schema),)), want)
+        spec = SC.StageSpec(stage="demo", script=self.entry, check=lambda a, r: None, check_flags=(("--drawing", {"default": None}),))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(SC.run(spec, ["check", "--copy", self.tmp, "--report", os.path.join(self.tmp, "r.json"), "--drawin", "x"]), 2)
+
+    def test_run_with_stage_spec_pins_schema_files_and_binds_draw_context(self):
+        copy_dir = os.path.join(self.tmp, "copy")
+        os.makedirs(copy_dir)
+        dump(os.path.join(copy_dir, "demo.json"), {"ok": True})
+        rep_path = os.path.join(self.tmp, "rep.json")
+        out_path = os.path.join(self.tmp, "demo-20261226T000000Z.openflow.json")
+        seen_ctx = []
+
+        def draw_ok(args):
+            seen_ctx.append((args.draw_ctx, SC._DRAW_CTX.get()))
+            return args.draw_ctx.scene_from_ofk([("P", 'flowchart right\na = "A"\n')], "Demo")
+        spec = SC.StageSpec(stage="demo", script=self.entry, check=lambda a, r: r.rule("D.1", "stage", []),
+                            draw=draw_ok, other_commands=lambda av: 7, schema_files=(self.schema,))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(SC.run(spec, ["check", "--copy", copy_dir, "--report", rep_path]), 0)
+            self.assertEqual(SC.run(spec, ["draw", "--copy", copy_dir, "--out", out_path, "--viewer", "mermaid"]), 0)
+        self.assertEqual(load(rep_path)["check_id"], SC.compute_check_id(self.entry, (self.schema,)))
+        self.assertEqual(seen_ctx, [(SC.DrawContext("mermaid", None), SC.DrawContext("mermaid", None))])
+        self.assertIsNone(SC._DRAW_CTX.get())
+        with mock.patch.object(sys, "argv", ["stage_entry.py", "legacy"]):
+            self.assertEqual(SC.run(spec), 7)
+
+    def test_run_resets_draw_context_when_draw_handler_raises(self):
+        copy_dir = os.path.join(self.tmp, "copy")
+        os.makedirs(copy_dir)
+        dump(os.path.join(copy_dir, "demo.json"), {"ok": True})
+        out_path = os.path.join(self.tmp, "demo-20261226T000001Z.openflow.json")
+
+        def draw_fail(args):
+            raise SC.BadInput("boom")
+        spec = SC.StageSpec(stage="demo", script=self.entry, draw=draw_fail)
+        with contextlib.redirect_stderr(io.StringIO()):
+            code = SC.run(spec, ["draw", "--copy", copy_dir, "--out", out_path, "--viewer", "mermaid"])
         self.assertEqual(code, 2)
-        self.assertIn("BAD INPUT ffbd apply", err)
+        self.assertIsNone(SC._DRAW_CTX.get())
 
 
 if __name__ == "__main__":

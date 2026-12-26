@@ -5,10 +5,10 @@
  "requested_by": "The parcel pilot team: a class model of the parcel, delivery, route and invoice records.",
  "spec_sha256": "7dbda5efd4953c1d6a58d0954f371a9791e4c3946bc3033ca440ffe4ee3e4956",
  "upstream": {
-  "data-flows": "f07c258d87e7eacabaaa4737daf98c735a8c9e31e5eec1123e31481e3f2b4171",
+  "data-flows": "44af52e5d079573a3d79560dadc3a10e9fe11c71e3e4af651c4b4fd43a60e9f3",
   "decomposition": "0ba425a7156102a9b5ffb7af34e2938122576c3af67f47486358973558f054ac",
-  "ffbd": "fcde330c944d29329200c9c399b4a51c929d372847963e7641dba85548f0a593",
-  "use-cases": "da35e6aaf4b5f8ca080cec7079b80e5b39ed76e444a0749acd55ca17c8e1ccda",
+  "ffbd": "4a6e378faf50c0f9852756633f681cad17142cfbfb65e325b2156f9df0a9e129",
+  "use-cases": "ceb8e0d71c382adc94e9be0c8bb149d0fe48130fb45044fb2ecc80e7f0365851",
   "use-case-behavior": "faf87cff44f5884b1c982b8a51a275d14387f057ed3e5ed54d942f341bfd0922"
  },
  "built_inventory": null,

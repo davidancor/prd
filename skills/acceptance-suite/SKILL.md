@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Acceptance suite
@@ -56,8 +56,8 @@ Script paths are relative to this skill folder.
 6. Hand the built folder to a reader that did not write the rows. For each test row it asks: does the pass condition hold one condition, can an observer run or read it, does it promise nothing that removes a remainder of its source, and does it say what the cited record says. Check each finding against the source, apply the ones that hold, and add `reviews: [{kind: "independent", row_ids, tests}]` to the JSON. `row_ids` lists every test row the reader read, changed or not. `tests` names `one_obligation`, `observer_check`, `no_promise_away` and `faithful`. `AS.R9` fails each row that no such review covers. The author of a row cannot do this pass.
 
 ```sh
-python3 scripts/acceptance_suite.py build --copy <acceptance-suite-v1-stamp.json> --out-dir <new folder>
-python3 scripts/acceptance_suite.py check --copy <copy> --report <report.json> --upstream requirements=<copy> --upstream n2=<copy> --upstream test-strategy=<copy> [--upstream interface-matrix=<copy>] [--upstream api-design=<copy>] --markdown <built markdown>
+python3 "<this skill's base directory>/scripts/acceptance_suite.py" build --copy <acceptance-suite-v1-stamp.json> --out-dir <new folder>
+python3 "<this skill's base directory>/scripts/acceptance_suite.py" check --copy <copy> --report <report.json> --upstream requirements=<copy> --upstream n2=<copy> --upstream test-strategy=<copy> [--upstream interface-matrix=<copy>] [--upstream api-design=<copy>] --markdown <built markdown>
 ```
 
 Run the scripts with the one Python that has `jsonschema`. Do not use `python3 -I` when `jsonschema` is a user-site install.
@@ -67,8 +67,8 @@ Run the scripts with the one Python that has `jsonschema`. Do not use `python3 -
 `change` calls the script in the form of `skills/change/references/stage-contract.md`.
 
 ```sh
-python3 scripts/acceptance_suite.py check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>... --markdown <file>
-python3 scripts/acceptance_suite.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/acceptance_suite.py" check --copy <merged copy> --report <report.json> --upstream <stage>=<copy>... --markdown <file>
+python3 "<this skill's base directory>/scripts/acceptance_suite.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
 ```
 
 `references/stage-row-proposed.json` holds the stage row, the edges and the merge targets this stage needs in `stages.json`.
@@ -95,7 +95,7 @@ The change record of a disposition carries the prefix `ACC.`, as in `ACC.TD-5`. 
 ## Tests
 
 ```sh
-python3 -m pytest scripts -q -p no:cacheprovider
+python3 -m pytest "<this skill's base directory>/scripts" -q -p no:cacheprovider
 ```
 
 The fixtures in `scripts/fixtures/` are made by hand, for a made-up bakery app. `clean/` passes every rule. Its test-strategy copy is the clean file of that stage. Each file in `negative/` changes the clean copy and fails one rule:

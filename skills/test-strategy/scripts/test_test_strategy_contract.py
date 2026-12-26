@@ -57,7 +57,8 @@ def parts(pointer):
     return [p.replace('~1', '/').replace('~0', '~') for p in pointer.split('/')[1:]]
 
 
-def edit(doc, op, pointer, value=None):
+def apply_edit(doc, spec):
+    op, pointer, value = spec['op'], spec['pointer'], spec.get('value')
     *head, last = parts(pointer)
     node = doc
     for p in head:
@@ -104,7 +105,7 @@ class Project:
 
     def apply(self, edits):
         for e in edits:
-            self.edit(lambda d, e=e: edit(d, e['op'], e['pointer'], e.get('value')))
+            self.edit(lambda d, e=e: apply_edit(d, e))
 
     def own_upstream(self, stage, fn):
         """Copy one upstream folder into the temp folder and edit the copy."""
@@ -508,7 +509,9 @@ class ContractApply(unittest.TestCase):
     def setUp(self):
         self.doc = load(FIX / 'clean' / AUTHORED)
 
-    def record(self, rid, body, action='add', kind='flow'):
+    def record(self, rid, body, **opts):
+        action = opts.get('action', 'add')
+        kind = opts.get('kind', 'flow')
         return {'id': rid, 'action': action, 'kind': kind, 'up': ['CR-1', 'NFR-4'], 'body': body}
 
     def body(self, key, i, **change):
@@ -521,7 +524,7 @@ class ContractApply(unittest.TestCase):
                    self.record('TL-5', self.body('levels', 0), kind='level'),
                    self.record('TF-4', self.body('flows', 0)),
                    self.record('TD-5', self.body('dispositions', 0), kind='disposition'),
-                   self.record('TF-2', self.body('flows', 1), 'revise'),
+                   self.record('TF-2', self.body('flows', 1), action='revise'),
                    {'id': 'TF-3', 'action': 'retire', 'up': ['CR-1']},
                    {'id': 'EFF.test-strategy.CR-1', 'action': 'add', 'kind': 'stage_effect', 'up': ['CR-1'], 'body': {'effect': 'none'}}]
         self.assertEqual(TS.contract_apply(records, None), [])
@@ -697,6 +700,41 @@ class Draw(unittest.TestCase):
             self.assertEqual(done.returncode, 2)
             self.assertIn('draw is not built', done.stderr)
             self.assertFalse(out.exists())
+
+
+class UseCaseModelCitationFitness(Case):
+    def _use_model_upstream(self):
+        uc_dir = Path(self.tmp) / 'up-use-case-model'
+        uc_dir.mkdir(exist_ok=True)
+        model = {
+            'actors': [
+                {'id': 'actor1', 'name': 'Baker', 'kind': 'human'},
+                {'id': 'sender', 'name': 'Sender', 'kind': 'human'},
+                {'id': 'a-sender', 'name': 'Alt Sender', 'kind': 'human'},
+            ],
+            'use_cases': [
+                {'id': '1', 'actor': 'actor1', 'goal': 'counts the stock at closing'},
+                {'id': '2', 'actor': 'sender', 'goal': 'imports a supplier price list'},
+            ],
+            'includes': [{'id': 'I1', 'name': 'Validate list', 'included_by': ['1']}],
+            'extends': [{'id': 'E1', 'condition': 'Missing price', 'extends': ['1']}],
+        }
+        dump(uc_dir / 'use-case-model.json', model)
+        self.p.up['use-cases'] = uc_dir
+
+    def test_all_six_base_uc_spellings_resolve_against_use_case_model(self):
+        self._use_model_upstream()
+        for spelling in ('1', 'uc-01', 'UC01', 'UC1', 'UC-1', 'uc01'):
+            with self.subTest(spelling=spelling):
+                self.p.edit(lambda d, s=spelling: d['flows'][0]['cites'][0].update(id=s))
+                self.fails_only(set())
+
+    def test_include_extend_and_actor_ids_are_rejected_as_use_case_cites(self):
+        self._use_model_upstream()
+        for bad in ('I1', 'E1', 'actor1', 'sender', 'a-sender'):
+            with self.subTest(bad=bad):
+                self.p.edit(lambda d, b=bad: d['flows'][0]['cites'][0].update(id=b))
+                self.fails_one('TS.R1', ['TF-1'])
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@
   },
   "upstream_release": {
     "path": "decision-network-20260110.json",
-    "sha256": "27a5ecd1e9682041378a0acba34cb8b059817bae93990711850a087bb2df1533"
+    "sha256": "463564543a7026dc3428af0b291bb3b679563cd22875ae9284d51e0b64bfbe02"
   },
   "_winning_concept": "ARCH-1: city register lookup, signature on the handheld, daily route plan, invoice per parcel",
   "produced_at": "2026-01-10",
@@ -29,7 +29,7 @@
         "full_attribute": "The parcel arrives in the promised window",
         "short_name": "Arrives in window",
         "relative_importance": 0.35,
-        "direction_of_change": "↑",
+        "direction_of_change": "\u2191",
         "nfr_refs": [
           "NFR.03",
           "NFR.04"
@@ -41,7 +41,7 @@
         "full_attribute": "The recipient knows when the parcel comes",
         "short_name": "Knows delivery time",
         "relative_importance": 0.25,
-        "direction_of_change": "↑",
+        "direction_of_change": "\u2191",
         "nfr_refs": [
           "NFR.01"
         ],
@@ -52,7 +52,7 @@
         "full_attribute": "The sender gets a correct invoice",
         "short_name": "Correct invoice",
         "relative_importance": 0.25,
-        "direction_of_change": "↑",
+        "direction_of_change": "\u2191",
         "nfr_refs": [
           "NFR.06",
           "NFR.02"
@@ -64,7 +64,7 @@
         "full_attribute": "A damaged parcel is never delivered",
         "short_name": "No damaged delivery",
         "relative_importance": 0.15,
-        "direction_of_change": "↑",
+        "direction_of_change": "\u2191",
         "nfr_refs": [
           "NFR.03"
         ],
@@ -85,7 +85,7 @@
         "ec_id": 1,
         "name": "On-time delivery rate",
         "unit": "percent",
-        "direction_of_change": "↑",
+        "direction_of_change": "\u2191",
         "derivation": {
           "kind": "decision-node",
           "decision_node_id": "DN.03",
@@ -102,7 +102,7 @@
         "ec_id": 2,
         "name": "Address check accuracy",
         "unit": "percent",
-        "direction_of_change": "↑",
+        "direction_of_change": "\u2191",
         "derivation": {
           "kind": "decision-node",
           "decision_node_id": "DN.01",
@@ -119,7 +119,7 @@
         "ec_id": 3,
         "name": "Notice lead time",
         "unit": "minutes",
-        "direction_of_change": "↓",
+        "direction_of_change": "\u2193",
         "derivation": {
           "kind": "constant",
           "constant_name": "NOTICE_LEAD_MINUTES"
@@ -135,7 +135,7 @@
         "ec_id": 4,
         "name": "Invoice error rate",
         "unit": "percent",
-        "direction_of_change": "↓",
+        "direction_of_change": "\u2193",
         "derivation": {
           "kind": "decision-node",
           "decision_node_id": "DN.04",
@@ -152,7 +152,7 @@
         "ec_id": 5,
         "name": "Proof of delivery capture time",
         "unit": "seconds",
-        "direction_of_change": "↓",
+        "direction_of_change": "\u2193",
         "derivation": {
           "kind": "decision-node",
           "decision_node_id": "DN.02",

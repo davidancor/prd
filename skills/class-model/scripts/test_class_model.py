@@ -37,21 +37,23 @@ def spec():
 
 def built(spec_doc=None, docs=None, inventory=True):
     up, inv = shop(docs, inventory)
-    return CM.derive(spec_doc or spec(), up, inv, stamp='20261117T000000Z')
+    return CM.derive(spec_doc or spec(), up, CM.BuildOptions(inv=inv, stamp='20261117T000000Z'))
 
 
 def klass(model, cid):
     return next(c for c in model['classes'] if c['id'] == cid)
 
 
-def results(model, docs=None, inventory=True, **extra):
+def results(model, docs=None, **extra):
+    inventory = extra.pop('inventory', True)
     up, inv = shop(docs, inventory)
-    return CM.evaluate(model, up, inv, **extra)
+    return CM.evaluate(model, up, CM.CheckInputs(inv=inv, **extra))
 
 
-def failing(model, rule, docs=None, inventory=True, **extra):
+def failing(model, rule, **extra):
     """The evidence texts of one rule. A rule that did not run raises."""
-    out = results(model, docs, inventory, **extra)[rule]
+    docs = extra.pop('docs', None)
+    out = results(model, docs, **extra)[rule]
     if isinstance(out, CM.NotRun):
         raise AssertionError(f'{rule} did not run: {out.reason}')
     return [text for _, text in out]
@@ -348,7 +350,7 @@ class Rules(unittest.TestCase):
     def test_r17_every_writer_flow_of_a_class_has_a_decomposition_function(self):
         docs = upstream_docs()
         docs['decomposition']['decomposition-functions-v1-shop.json']['functions'][3]['flows'] = ['DE.07']
-        self.assertEqual(failing(built(), 'CM.R17', docs), ['CL.04 writer flow DE.06 has no decomposition function'])
+        self.assertEqual(failing(built(), 'CM.R17', docs=docs), ['CL.04 writer flow DE.06 has no decomposition function'])
 
     def test_r18_an_operation_has_conditions_from_a_behavior_that_exists(self):
         m = mutate(lambda m: klass(m, 'CL.03')['operations'][0].update(behavior='b-uc99', precondition=None))
@@ -480,6 +482,48 @@ class Robust(unittest.TestCase):
         self.assertFalse(isinstance(out['CM.R20'], CM.NotRun))
         self.assertTrue(out['CM.R20'])
         self.assertEqual(out['CM.R14'], [])
+
+
+class UseCaseCitationFitness(unittest.TestCase):
+    def _model_upstream_dir(self, tmp):
+        uc_dir = Path(tmp) / 'use-cases'
+        uc_dir.mkdir()
+        model = {
+            'actors': [{'id': 'actor1', 'name': 'Customer', 'kind': 'human'}],
+            'use_cases': [
+                {'id': '1', 'actor': 'actor1', 'goal': 'book a repair'},
+                {'id': '2', 'actor': 'actor1', 'goal': 'record work'},
+                {'id': '3', 'actor': 'actor1', 'goal': 'pay invoice'},
+            ],
+            'includes': [{'id': 'I1', 'name': 'Check slot', 'included_by': ['1']}],
+            'extends': [{'id': 'E1', 'condition': 'Declined', 'extends': ['1']}],
+        }
+        (uc_dir / 'use-case-model.json').write_text(json.dumps(model))
+        return uc_dir
+
+    def test_uc_key_maps_six_base_spellings_and_rejects_non_base_tokens(self):
+        want = CM.UcRef('uc', 1)
+        for spelling in ('1', 'uc-01', 'UC01', 'UC1', 'UC-1', 'uc01'):
+            with self.subTest(spelling=spelling):
+                self.assertEqual(CM.uc_key(spelling), want)
+        for bad in ('I1', 'E1', 'actor1', 'sender', 'a-sender'):
+            with self.subTest(bad=bad):
+                self.assertIsNone(CM.uc_key(bad))
+
+    def test_r3_accepts_six_base_spellings_and_rejects_non_base_from_use_case_model(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {s: str(SHOP / 'upstream' / s) for s in STAGES}
+            paths['use-cases'] = str(self._model_upstream_dir(tmp))
+            up = CM.Upstream.from_copies(paths)
+            inv = CM.Inventory(read(SHOP / 'built-inventory-shop.json'))
+            for spelling in ('1', 'uc-01', 'UC01', 'UC1', 'UC-1', 'uc01'):
+                m = mutate(lambda d, s=spelling: klass(d, 'CL.01').update(use_cases=[s]))
+                self.assertEqual(CM.evaluate(m, up, inv)['CM.R3'], [], spelling)
+            for bad in ('I1', 'E1', 'actor1'):
+                m = mutate(lambda d, b=bad: klass(d, 'CL.01').update(use_cases=[b]))
+                out = [t for _, t in CM.evaluate(m, up, inv)['CM.R3']]
+                self.assertEqual(out, [f'CL.01 cites use case {bad}, which the use cases lack'])
 
 
 if __name__ == '__main__':

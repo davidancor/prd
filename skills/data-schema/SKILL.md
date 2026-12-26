@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema. Node and npx for DBML parsing. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Data schema
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -39,9 +39,9 @@ Script paths are relative to this skill folder. Each `<copy>` is the folder `mer
 5. Draw the JSON, then check again with the drawing.
 
 ```sh
-python3 scripts/data_schema.py build --spec <spec.json> --upstream class-model=<copy> --upstream requirements=<copy> --upstream fmea=<copy> --upstream decision-network=<copy> --upstream form-function=<copy> --tooling <tooling.json> [--built-inventory <inventory.json>] --out-dir <plans>
-python3 scripts/data_schema.py check --copy <plans>/data-schema-v1-<stamp>.json --report <report.json> --upstream <stage>=<copy>... --tooling <tooling.json> [--built-inventory <inventory.json>] --dbml <plans>/data-schema-<stamp>.dbml --markdown <plans>/data-schema-<stamp>.md [--drawing <drawing>]
-python3 scripts/data_schema.py draw --copy <plans>/data-schema-v1-<stamp>.json --out <plans>/data-schema-<YYYYMMDDTHHMMSSZ>.openflow.json
+python3 "<this skill's base directory>/scripts/data_schema.py" build --spec <spec.json> --upstream class-model=<copy> --upstream requirements=<copy> --upstream fmea=<copy> --upstream decision-network=<copy> --upstream form-function=<copy> --tooling <tooling.json> [--built-inventory <inventory.json>] --out-dir <plans>
+python3 "<this skill's base directory>/scripts/data_schema.py" check --copy <plans>/data-schema-v1-<stamp>.json --report <report.json> --upstream <stage>=<copy>... --tooling <tooling.json> [--built-inventory <inventory.json>] --dbml <plans>/data-schema-<stamp>.dbml --markdown <plans>/data-schema-<stamp>.md [--drawing <drawing>]
+python3 "<this skill's base directory>/scripts/data_schema.py" draw --copy <plans>/data-schema-v1-<stamp>.json --out <plans>/data-schema-<YYYYMMDDTHHMMSSZ>.openflow.json
 ```
 
 When a build step cannot resolve what the spec names, the build writes nothing and prints the rule it serves. It never saves a default. A value with no source stays empty and is marked Estimate.
@@ -53,9 +53,9 @@ Run the scripts with `python3`, never with `-I`. The check needs `jsonschema` an
 `change` calls the script in the form of `skills/change/references/stage-contract.md`.
 
 ```sh
-python3 scripts/data_schema.py check --copy <merged copy> --report <report.json> --upstream class-model=<copy> --upstream requirements=<copy> --upstream fmea=<copy> --upstream decision-network=<copy> --upstream form-function=<copy>
-python3 scripts/data_schema.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
-python3 scripts/data_schema.py draw --copy <merged copy> --out data-schema-<YYYYMMDDTHHMMSSZ>.openflow.json
+python3 "<this skill's base directory>/scripts/data_schema.py" check --copy <merged copy> --report <report.json> --upstream class-model=<copy> --upstream requirements=<copy> --upstream fmea=<copy> --upstream decision-network=<copy> --upstream form-function=<copy>
+python3 "<this skill's base directory>/scripts/data_schema.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/data_schema.py" draw --copy <merged copy> --out data-schema-<YYYYMMDDTHHMMSSZ>.openflow.json
 ```
 
 The project inputs of the check are `built-inventory`, `tooling`, `dbml`, `markdown` and `drawing`. The export rules do not run without the export files.
@@ -95,7 +95,7 @@ Rules that need a reader, such as whether two tables record one event, are not i
 ## Tests
 
 ```sh
-python3 -m pytest scripts -q -p no:cacheprovider
+python3 -m pytest "<this skill's base directory>/scripts" -q -p no:cacheprovider
 ```
 
 The fixtures are a made-up bike repair shop: five upstream copies, a built inventory, a tooling input, a spec and the schema it builds. `scripts/fixtures/negative/` holds six hand-made negatives that each fail one rule.

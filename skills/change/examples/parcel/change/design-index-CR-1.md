@@ -4,8 +4,8 @@ This index lists the files of each stage after CR-1 is folded. Paths are relativ
 
 | Stage | Files after CR-1 |
 |---|---|
-| context-diagram | `design/parcel-design-2026-01-10.openflow.json` page 1, and the delta. CR-1 draws on `change/parcel-change-CR-1-2026-01-12.openflow.json`. |
-| use-cases | `design/parcel-design-2026-01-10.openflow.json` pages 2 and 3, and the delta. UC04 is drawn on the change canvas. |
+| context-diagram | `design/context-model.json`, and the delta. |
+| use-cases | `design/use-case-model.json`, and the delta. |
 | data-flows | `design/data-flows-v1-2026-01-10.json`, `design/data-flows-runtime-envelope-2026-01-10.json`, and the delta. |
 | decomposition | `change/regenerated/decomposition-plane-v1-2026-01-20.json` in place of the baseline plane, `design/decomposition-functions-v1-2026-01-10.json`, and the delta. |
 | ffbd | `design/ffbd-v1-2026-01-10.json`, and the delta. |

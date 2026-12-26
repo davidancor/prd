@@ -4,15 +4,57 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prd-skills"
-version = "0.15.0"
+version = "0.16.0"
 description = "Systems-engineering agent skills and stage validation tools"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name = "David Ancor"}]
 dependencies = ["jsonschema>=4.18", "openpyxl>=3.1"]
 
+[project.urls]
+Homepage = "https://c1v.ai"
+Repository = "https://github.com/davidancor/prd"
+
 [project.optional-dependencies]
-dev = ["pytest>=7", "PyYAML>=6", "tomli>=2; python_version < '3.11'"]
+dev = [
+    "pytest>=7",
+    "PyYAML>=6",
+    "tomli>=2; python_version < '3.11'",
+    "ruff>=0.8",
+    "coverage>=7.6",
+]
 
 [tool.setuptools]
 packages = []
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+extend-exclude = ["plans"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-branches = 10
+max-returns = 6
+max-statements = 30
+
+[tool.ruff.lint.per-file-ignores]
+"**/test_[!s]*.py" = ["PLR0913", "PLR0915"]
+"**/test_s[!t]*.py" = ["PLR0913", "PLR0915"]
+"**/test_st[!r]*.py" = ["PLR0913", "PLR0915"]
+"**/test_str[!a]*.py" = ["PLR0913", "PLR0915"]
+"**/test_stra[!t]*.py" = ["PLR0913", "PLR0915"]
+"**/test_strat[!e]*.py" = ["PLR0913", "PLR0915"]
+"**/test_strate[!g]*.py" = ["PLR0913", "PLR0915"]
+"**/test_strateg[!y]*.py" = ["PLR0913", "PLR0915"]
+"**/test_strategy?*.py" = ["PLR0913", "PLR0915"]
+
+[tool.coverage.run]
+branch = true
+patch = ["subprocess"]

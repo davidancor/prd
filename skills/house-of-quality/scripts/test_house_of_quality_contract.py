@@ -1,7 +1,7 @@
-"""Tests for house_of_quality.py in the stage contract form. Run: /usr/local/bin/python3 test_house_of_quality_contract.py
+"""Tests for house_of_quality.py in the stage contract form (core rules, not-run, record class, containers).
 
-One small clean copy in c1v hoq.v1 shape passes every rule. Each rule then has one test that breaks the copy in the one way
-the rule forbids. The tests read no file outside this repository and pass from any checkout path.
+Run: /usr/local/bin/python3 test_house_of_quality_contract.py
+Detailed rule, apply, draw, and fold tests live in test_house_of_quality_details.py.
 """
 import copy
 import glob
@@ -45,8 +45,7 @@ def dump(path, doc):
         f.write("\n")
 
 
-def clean_hoq():
-    """3 PCs, 5 ECs, 2 competitors. Written in hoq.v1 shape, plus the fields the method note and the engine rules read."""
+def _clean_hoq_rows():
     pcs = [{"pc_id": f"PC.0{i}", "full_attribute": f"The system shall keep goal {i} within its limit.",
             "short_name": f"Goal {i} limit", "relative_importance": w, "direction_of_change": UP[0],
             "nfr_refs": [f"NFR.0{i}"], "derivation_note": f"NFR.0{i} anchors this row, so the weight is {w}."}
@@ -65,17 +64,23 @@ def clean_hoq():
     back = [{"pc_id": f"PC.0{p}", "a_low": 2, "a_high": 4, "a_target": 3, "competitor_ratings": {"C.1": 5, "C.2": 2},
              "rationale": f"Customers rate row {p} on the 1 to 5 scale."} for p in (1, 2, 3)]
     base = [{"ec_id": n, "competitor_values": {"C.1": "120 ms Est.", "C.2": "N/A"}} for n in range(1, 6)]
+    return pcs, ecs, rows, nonzero, targets, back, base
+
+
+def clean_hoq():
+    """3 PCs, 5 ECs, 2 competitors. Written in hoq.v1 shape, plus the fields the method note and the engine rules read."""
+    pcs_, ecs_, rows, nonzero, targets, back, base = _clean_hoq_rows()
     return {
         "_schema": "module-6.hoq.v1", "_output_path": "hoq.v1.json",
         "_upstream_refs": {"nfrs": "nfrs.v2.json", "constants": "constants.v2.json",
                            "decision_network": "decision-network.json", "kb_8_atlas_root": "atlas/"},
         "_winning_concept": "A, the first architecture", "produced_at": "2026-11-15", "produced_by": "test", "system_name": "Parcel shop",
         "metadata": {"project_title": "Parcel shop", "developed_by": "test", "last_updated": "2026-11-15"},
-        "customer_requirements": {"_phase": "module-6.phase-1.customer-requirements.v1", "rows": pcs,
-                                  "weights_check": {"sum": sum(r["relative_importance"] for r in pcs), "passes": True, "tolerance": 0.001}},
-        "engineering_characteristics": {"_phase": "module-6.phase-2.engineering-characteristics.v1", "rows": ecs},
+        "customer_requirements": {"_phase": "module-6.phase-1.customer-requirements.v1", "rows": pcs_,
+                                  "weights_check": {"sum": sum(r["relative_importance"] for r in pcs_), "passes": True, "tolerance": 0.001}},
+        "engineering_characteristics": {"_phase": "module-6.phase-2.engineering-characteristics.v1", "rows": ecs_},
         "relationship_matrix": {
-            "_phase": "module-6.phase-3.relationship-matrix.v1", "pc_order": [r["pc_id"] for r in pcs], "ec_order": [1, 2, 3, 4, 5],
+            "_phase": "module-6.phase-3.relationship-matrix.v1", "pc_order": [r["pc_id"] for r in pcs_], "ec_order": [1, 2, 3, 4, 5],
             "rows": rows, "sparsity_floor_pct": 25, "flagged_ec_no_pc": [],
             "stats": {"total_cells": 15, "nonzero_cells": 6, "sparsity_pct": 60, "meets_sparsity_threshold": True,
                       "rows_without_nonzero": [], "cols_without_nonzero": []},
@@ -116,7 +121,10 @@ class Tmp(unittest.TestCase):
 
 
 class Contract(Tmp):
-    def make_copy(self, d=None, up=None, change_records=(), with_up=True):
+    def make_copy(self, d=None, **opts):
+        up = opts.get("up")
+        change_records = opts.get("change_records", ())
+        with_up = opts.get("with_up", True)
         self.n += 1
         cp, upc = self.path(f"copy{self.n}"), self.path(f"up{self.n}")
         dump(os.path.join(cp, COPY_NAME), d if d is not None else clean_hoq())
@@ -134,8 +142,8 @@ class Contract(Tmp):
         code, so, se = run(*args)
         return code, (load(report) if os.path.exists(report) else None), so, se
 
-    def report_of(self, d=None, up=None, change_records=(), with_up=True):
-        cp, upc = self.make_copy(d, up, change_records, with_up)
+    def report_of(self, d=None, **opts):
+        cp, upc = self.make_copy(d, **opts)
         code, rep, so, se = self.check(cp, upc)
         self.assertIn(code, (0, 1), so + se)
         return rep
@@ -154,8 +162,6 @@ class Contract(Tmp):
         by = {r["rule_id"]: r for r in rep["rules"]}
         return any(by[i].get("not_run") for i in (rid, rid + ".baseline") if i in by)
 
-
-# One mutation per rule. Each breaks the clean copy in the one way the rule forbids.
 
 def pcs(d):
     return d["customer_requirements"]["rows"]
@@ -289,7 +295,7 @@ def m_no_scenarios(d):
 
 
 def m_loose_tolerance(d):
-    pcs(d)[0]["relative_importance"] = 0.52  # sum 1.02
+    pcs(d)[0]["relative_importance"] = 0.52
     d["customer_requirements"]["weights_check"].update(tolerance=0.05, sum=1.02)
 
 
@@ -430,7 +436,7 @@ class CleanCopyTests(Contract):
         pcs(d)[0]["short_name"] = "x"
         rep = self.report_of(d)
         failing = {r["rule_id"].replace(".baseline", "") for r in rep["rules"] if r["status"] == "fail"}
-        self.assertEqual(failing, {"HOQ.R012", "HOQ.R071"})  # R071 fails when any rule of hoqV1Schema fails
+        self.assertEqual(failing, {"HOQ.R012", "HOQ.R071"})
 
     def test_unknown_keys_are_ignored_everywhere(self):
         d = clean_hoq()
@@ -511,7 +517,8 @@ class CleanCopyTests(Contract):
 class NotRunTests(Contract):
     """A rule that cannot be judged is a failing stage rule marked not_run, with the reason as its one evidence item."""
 
-    def check_not_run(self, mutate, rid, reason, **kw):
+    def check_not_run(self, mutate, expect, **kw):
+        rid, reason = expect
         d = clean_hoq()
         mutate(d)
         rep = self.report_of(d, **kw)
@@ -522,10 +529,10 @@ class NotRunTests(Contract):
         return rep
 
     def test_the_declared_sum_missing_blocks_r019(self):
-        self.check_not_run(lambda d: d["customer_requirements"]["weights_check"].pop("sum"), "HOQ.R019", "weights_check.sum is missing")
+        self.check_not_run(lambda d: d["customer_requirements"]["weights_check"].pop("sum"), ("HOQ.R019", "weights_check.sum is missing"))
 
     def test_missing_matrix_rows_block_r036(self):
-        self.check_not_run(drop(("relationship_matrix", "rows")), "HOQ.R036", "rows or pc_order is missing")
+        self.check_not_run(drop(("relationship_matrix", "rows")), ("HOQ.R036", "rows or pc_order is missing"))
 
     def test_missing_stats_block_r039_r040_and_r053(self):
         d = clean_hoq()
@@ -540,7 +547,7 @@ class NotRunTests(Contract):
             for p in d["roof_correlations"]["pairs"]:
                 for k in ("pair_key", "symbol"):
                     del p[k]
-        rep = self.check_not_run(strip, "HOQ.R049", "no roof pair holds the fields")
+        rep = self.check_not_run(strip, ("HOQ.R049", "no roof pair holds the fields"))
         self.assertTrue(self.not_run(rep, "HOQ.R052"))
 
     def test_back_porch_rows_without_ratings_block_r064(self):
@@ -548,10 +555,10 @@ class NotRunTests(Contract):
             for b in cb(d)["back_porch"]:
                 for k in ("a_low", "a_high", "a_target"):
                     del b[k]
-        self.check_not_run(strip, "HOQ.R064", "no back porch row holds the fields")
+        self.check_not_run(strip, ("HOQ.R064", "no back porch row holds the fields"))
 
     def test_no_competitors_block_r067(self):
-        self.check_not_run(drop(("competitive_benchmarks", "competitors")), "HOQ.R067", "no competitors list")
+        self.check_not_run(drop(("competitive_benchmarks", "competitors")), ("HOQ.R067", "no competitors list"))
 
     def test_missing_engine_inputs_block_r091_to_r093(self):
         d = clean_hoq()
@@ -599,11 +606,11 @@ class RecordClassTests(Contract):
         rep = self.report_of(d, change_records=["PC.02"])
         by = self.rules(rep)
         self.assertEqual((by["HOQ.R011"]["status"], by["HOQ.R011.baseline"]["evidence"]), ("pass", ["PC.01"]))
-        self.assertEqual(rep["counts"], {"record_failures": 0, "stage_failures": 2})  # R011.baseline and R071
+        self.assertEqual(rep["counts"], {"record_failures": 0, "stage_failures": 2})
         rep = self.report_of(d, change_records=["PC.01"])
         by = self.rules(rep)
         self.assertEqual((by["HOQ.R011"]["class"], by["HOQ.R011"]["evidence"], by["HOQ.R011.baseline"]["evidence"]), ("record", ["PC.01"], []))
-        self.assertEqual(rep["counts"], {"record_failures": 1, "stage_failures": 1})  # R011 and R071
+        self.assertEqual(rep["counts"], {"record_failures": 1, "stage_failures": 1})
 
     def test_an_ec_is_named_the_way_the_change_names_it(self):
         d = clean_hoq()
@@ -666,16 +673,16 @@ class ContainerTests(Contract):
     def test_the_merge_container_is_judged_with_the_c1v_field_names(self):
         rep = self.report_of(self.older_shape(), change_records=["PC.18", "EC.27"])
         by = self.rules(rep)
-        self.assertEqual(by["HOQ.R010"]["status"], "pass")  # pc_id matches PC.N
-        self.assertEqual(by["HOQ.R011"]["evidence"], ["PC.18"])  # criterion is not full_attribute
-        self.assertEqual(by["HOQ.R014"]["evidence"], ["PC.18"])  # up is not the arrow
+        self.assertEqual(by["HOQ.R010"]["status"], "pass")
+        self.assertEqual(by["HOQ.R011"]["evidence"], ["PC.18"])
+        self.assertEqual(by["HOQ.R014"]["evidence"], ["PC.18"])
         self.assertEqual(by["HOQ.R026"]["evidence"], ["EC.27"])
         self.assertEqual(by["HOQ.R055.baseline"]["evidence"], ["TGT.DN.19.EC.28"])
 
     def test_a_value_outside_the_scale_in_the_merge_container_fails_the_scale_rule(self):
         rep = self.report_of(self.older_shape(), change_records=["REL.PC.18.EC.29"])
         self.assertEqual(self.rules(rep)["HOQ.R030"]["evidence"], ["REL.PC.18.EC.29"])
-        self.assertEqual(self.rules(rep)["HOQ.R101"]["evidence"], ["REL.PC.18.EC.29"])  # basis is not rationale
+        self.assertEqual(self.rules(rep)["HOQ.R101"]["evidence"], ["REL.PC.18.EC.29"])
 
     def test_a_missing_matrix_rows_container_fails_r031_and_blocks_the_refinements(self):
         rep = self.report_of(self.older_shape())
@@ -696,872 +703,6 @@ class ContainerTests(Contract):
         by = self.rules(self.report_of(d))
         for rid in ("HOQ.R011", "HOQ.R012", "HOQ.R016"):
             self.assertEqual(by[rid + ".baseline"]["evidence"], ["PC.01"], rid)
-
-
-class RuleDetailTests(Contract):
-    def test_weights_sum_counts_every_row(self):
-        d = clean_hoq()
-        del pcs(d)[0]["relative_importance"]
-        by = self.rules(self.report_of(d))
-        self.assertIn("PC.01: no relative_importance", by["HOQ.R018"]["evidence"][0])
-
-    def test_the_weights_tolerance_comes_from_weights_check(self):
-        d = clean_hoq()
-        pcs(d)[0]["relative_importance"] = 0.498
-        d["customer_requirements"]["weights_check"]["sum"] = sum(r["relative_importance"] for r in pcs(d))
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R018"))
-        d["customer_requirements"]["weights_check"]["tolerance"] = 0.01
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R018"))
-
-    def test_the_direction_is_the_arrow_or_target(self):
-        d = clean_hoq()
-        for v in ("↑", "↓", "target"):
-            pcs(d)[0]["direction_of_change"] = v
-            self.assertFalse(self.failed(self.report_of(d), "HOQ.R014"), v)
-        pcs(d)[0]["direction_of_change"] = "up"
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R014"))
-
-    def test_absent_defaults_pass_and_a_present_bad_value_fails(self):
-        d = clean_hoq()
-        for k in ("sparsity_floor_pct", "flagged_ec_no_pc"):
-            del rm(d)[k]
-        del d["roof_correlations"]["stats"]["tradeoffs_flagged_for_design_targets"]
-        rep = self.report_of(d)
-        for rid in ("HOQ.R033", "HOQ.R034", "HOQ.R050"):
-            self.assertFalse(self.failed(rep, rid), rid)
-        rm(d)["sparsity_floor_pct"] = -1
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R033"))
-
-    def test_the_floor_decides_the_expected_threshold_flag(self):
-        d = clean_hoq()
-        rm(d)["sparsity_floor_pct"] = 50  # 6 of 15 cells is 40 percent, so the flag must be False
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R040"))
-        rm(d)["stats"]["meets_sparsity_threshold"] = False
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R040"))
-
-    def test_a_flagged_ec_with_no_cell_is_covered(self):
-        d = clean_hoq()
-        m_col_empty(d)
-        rm(d)["flagged_ec_no_pc"] = [{"ec_id": 2, "rationale": "Compliance only, no PC drives it."}]
-        rm(d)["stats"].update(nonzero_cells=5, sparsity_pct=66.67, cols_without_nonzero=[2])
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R037"))
-
-    def test_a_relationship_value_must_be_in_the_scale(self):
-        for v, bad in ((-2, False), (0, False), (2, False), (3, True), (1.5, True), ("1", True), (True, True)):
-            d = clean_hoq()
-            rm(d)["rows"][0]["cells"]["EC2"] = v
-            self.assertEqual(self.failed(self.report_of(d), "HOQ.R030"), bad, v)
-
-    def test_the_roof_symbol_maps_to_its_integer(self):
-        for sym, val, bad in (("++", 2, False), ("+", 1, False), ("0", 0, False), ("-", -1, False), ("--", -2, False), ("+", 2, True), ("--", -1, True)):
-            d = clean_hoq()
-            d["roof_correlations"]["pairs"][0].update(symbol=sym, integer_value=val)
-            self.assertEqual(self.failed(self.report_of(d), "HOQ.R049"), bad, (sym, val))
-
-    def test_a_roof_density_outside_10_to_15_percent_fails_and_the_edges_pass(self):
-        d = clean_hoq()
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R102"))  # 1 of 10 is 10 percent
-        d["roof_correlations"]["pairs"] = []
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R102"))
-
-    def test_a_nonzero_roof_pair_needs_a_rationale_for_r102(self):
-        d = clean_hoq()
-        d["roof_correlations"]["pairs"][0]["rationale"] = ""
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R102"))
-
-    def test_the_matrix_is_sparse_means_more_than_half_zero(self):
-        d = clean_hoq()
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R100"))  # 9 of 15 are zero
-        rm(d)["rows"][0]["cells"].update(EC2=1)  # 8 of 15 are zero, still more than half
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R100"))
-        rm(d)["rows"][0]["cells"].update(EC3=1)  # 7 of 15 are zero, below half
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R100"))
-
-    def test_target_may_be_a_number_or_a_string_and_constant_ref_may_be_null(self):
-        d = clean_hoq()
-        rows = d["target_values"]["rows"]
-        rows[0]["target"], rows[1]["target"], rows[2]["target"] = 5, "ordinal 3", True
-        rep = self.report_of(d)
-        self.assertEqual(self.rules(rep)["HOQ.R055.baseline"]["evidence"], ["TGT.EC.3"])
-        rows[0]["constant_ref"] = "lower"
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R059.baseline"]["evidence"], ["TGT.EC.1"])
-
-    def test_back_porch_target_must_lie_between_low_and_high(self):
-        for low, high, target, bad in ((2, 4, 2, False), (2, 4, 4, False), (2, 4, 5, True), (2, 4, 1, True), (4, 2, 3, True)):
-            d = clean_hoq()
-            cb(d)["back_porch"][0].update(a_low=low, a_high=high, a_target=target)
-            self.assertEqual(self.failed(self.report_of(d), "HOQ.R064"), bad, (low, high, target))
-
-    def test_two_competitors_must_be_rated_on_every_pc(self):
-        d = clean_hoq()
-        del cb(d)["back_porch"][2]["competitor_ratings"]["C.1"]
-        by = self.rules(self.report_of(d))
-        self.assertIn("C.1 is not rated on PC.03", by["HOQ.R096"]["evidence"])
-        self.assertIn("1 competitors are rated on every", by["HOQ.R096"]["evidence"][-1])
-
-    def test_a_pc_with_no_back_porch_row_is_unrated_by_every_competitor(self):
-        d = clean_hoq()
-        cb(d)["back_porch"] = cb(d)["back_porch"][:2]
-        ev = self.rules(self.report_of(d))["HOQ.R096"]["evidence"]
-        self.assertEqual(ev[:2], ["C.1 is not rated on PC.03", "C.2 is not rated on PC.03"])
-
-    def test_the_weighted_score_needs_a_number_for_every_column(self):
-        d = clean_hoq()
-        del cb(d)["weighted_performance_score"]["C.2"]
-        by = self.rules(self.report_of(d))
-        self.assertEqual(by["HOQ.R095"]["evidence"], ["weighted_performance_score has no number for C.2"])
-        cb(d)["weighted_performance_score"] = None
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R095"]["evidence"], ["weighted_performance_score is null"])
-
-    def test_the_weighted_score_may_sit_under_benchmarks_where_the_design_keeps_it(self):
-        d = clean_hoq()
-        d["benchmarks"] = {"weighted_performance_score": cb(d).pop("weighted_performance_score")}
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R095"))
-
-    def test_imputed_importance_adds_up(self):
-        d = clean_hoq()
-        ecs(d)[0]["importance"] = {"positive": 0.1, "negative": 0.2, "total": 0.3}
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R104"))  # 0.1 + 0.2 equals 0.3 within float error
-        ecs(d)[0]["importance"]["total"] = 0.31
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R104"))
-
-    def test_an_ec_with_no_cell_is_an_orphan_even_when_it_is_not_on_ec_order(self):
-        d = clean_hoq()
-        ecs(d).append(dict(ecs(d)[0], ec_id=6, name="Sixth measure"))
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R083.baseline"]["evidence"], ["EC.6"])
-        rm(d)["nonzero_cells"].append({"pc_id": "PC.01", "ec_id": "EC.6", "value": 1, "rationale": "A cell for the sixth."})
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R083"))
-
-    def test_a_pc_outside_pc_order_is_judged_by_r083_and_not_by_r038(self):
-        d = clean_hoq()
-        pcs(d).append(dict(pcs(d)[0], pc_id="PC.04"))
-        rep = self.report_of(d)
-        self.assertEqual(self.rules(rep)["HOQ.R083.baseline"]["evidence"], ["PC.04"])
-        self.assertFalse(self.failed(rep, "HOQ.R038"))
-
-    def test_each_competitor_needs_a_rating_on_every_pc(self):
-        d = clean_hoq()
-        cb(d)["back_porch"] = cb(d)["back_porch"][:2]  # PC.03 has no back porch row
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R084.baseline"]["evidence"], ["C.1", "C.2"])
-
-    def test_the_weight_tolerance_of_r085_is_0_001_whatever_weights_check_declares(self):
-        d = clean_hoq()
-        m_loose_tolerance(d)
-        rep = self.report_of(d)
-        self.assertFalse(self.failed(rep, "HOQ.R018"))  # R018 reads the declared 0.05
-        self.assertTrue(self.failed(rep, "HOQ.R085"))
-        self.assertIn("tolerance 0.001", self.rules(rep)["HOQ.R085"]["evidence"][0])
-
-    def test_merge_keys_are_unique_for_cells_pairs_and_competitor_names(self):
-        d = clean_hoq()
-        m_dup_cell_record(d)
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R088.baseline"]["evidence"], ["REL.PC.01.EC.1"])
-        d = clean_hoq()
-        d["roof_correlations"]["pairs"].append({"i": 4, "j": 1, "integer_value": 0, "rationale": "Same pair, reversed."})
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R088.baseline"]["evidence"], ["EC1_EC4", "EC4_EC1"])
-        d = clean_hoq()
-        rm(d)["rows"].append(copy.deepcopy(rm(d)["rows"][0]))
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R088.baseline"]["evidence"], ["PC.01"])
-
-    def test_the_hardest_ecs_include_ties_at_the_cut(self):
-        d = clean_hoq()
-        for r in d["target_values"]["rows"]:
-            r["technical_difficulty"] = 5
-        d["contingencies"] = [{"id": "W1", "ec_ids": [1, 2, 3]}, {"id": "W2", "ec_ids": [1]}]
-        by = self.rules(self.report_of(d))
-        self.assertEqual(sorted(by["HOQ.R111"]["evidence"]), ["EC.4 is among the hardest and no scenario names it", "EC.5 is among the hardest and no scenario names it"])
-
-    def test_difficulty_may_sit_on_the_ec_row(self):
-        d = clean_hoq()
-        for r in d["target_values"]["rows"]:
-            del r["technical_difficulty"]
-        for i, e in enumerate(ecs(d)):
-            e["technical_difficulty"] = 5 - i
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R111"))
-
-    def test_the_reevaluation_documents_old_new_and_reason_for_each_change(self):
-        d = clean_hoq()
-        d["reevaluation"]["changes"] = [{"cell": "PC.01 x EC.1", "old_value": 1, "new_value": 2, "reason": "Cheap and easy."}]
-        self.assertFalse(self.failed(self.report_of(d), "HOQ.R108"))
-        del d["reevaluation"]["changes"][0]["new_value"]
-        self.assertTrue(self.failed(self.report_of(d), "HOQ.R108"))
-
-    def test_competitor_values_are_filled_or_marked_na(self):
-        d = clean_hoq()
-        cb(d)["basement_competitors"][0]["competitor_values"].pop("C.2")
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R106.baseline"]["evidence"], ["BASE.EC.1"])
-
-    def test_the_engine_decision_trees_give_the_values_of_m6_qfd_json(self):
-        cases = (("PC.LATENCY", {"user_type": "enterprise_app", "flow_class": "user_facing_sync"}, 4),
-                 ("PC.LATENCY", {"user_type": "x", "flow_class": "background_async"}, 2),
-                 ("PC.LATENCY", {"user_type": "x", "flow_class": "y"}, 3),
-                 ("PC.SECURITY", {"data_sensitivity": "none", "regulatory_refs": ["PCI-DSS"]}, 5),
-                 ("PC.SECURITY", {"data_sensitivity": "phi", "regulatory_refs": []}, 4),
-                 ("PC.SECURITY", {"data_sensitivity": "none", "regulatory_refs": []}, 3),
-                 ("PC.COST", {"scale_tier": "high", "user_type": "enterprise_app"}, 2),
-                 ("PC.COST", {"scale_tier": "high", "user_type": "consumer_app"}, 3))
-        rule = {"PC.LATENCY": "HOQ.R091", "PC.SECURITY": "HOQ.R092", "PC.COST": "HOQ.R093"}
-        for key, inputs, want in cases:
-            d = clean_hoq()
-            d["engine_inputs"].update(inputs)
-            d["customer_priorities"][key] = want
-            self.assertFalse(self.failed(self.report_of(d), rule[key]), (key, inputs, want))
-            d["customer_priorities"][key] = want + 1 if want < 5 else 4
-            self.assertTrue(self.failed(self.report_of(d), rule[key]), (key, inputs, want))
-
-    def test_the_priority_scale_is_the_one_the_engine_names(self):
-        d = clean_hoq()
-        d["customer_priorities"]["PC.COST"] = 6
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R090"]["evidence"], ["/customer_priorities/PC.COST"])
-
-    def test_pc_refs_must_resolve_in_the_upstream_requirements(self):
-        up = clean_upstream()
-        up["requirement_allocations"] = [{"id": "NFR.77"}]
-        d = clean_hoq()
-        pcs(d)[0]["nfr_refs"] = ["NFR.77"]
-        self.assertFalse(self.failed(self.report_of(d, up=up), "HOQ.R114"))
-        pcs(d)[0]["nfr_refs"] = ["NFR.78"]
-        self.assertIn("PC.01: NFR.78", self.rules(self.report_of(d, up=up))["HOQ.R114"]["evidence"][0])
-
-    def test_an_ec_must_not_duplicate_a_pc_name(self):
-        d = clean_hoq()
-        ecs(d)[0]["name"] = "  GOAL 1 limit "
-        self.assertEqual(self.rules(self.report_of(d))["HOQ.R099.baseline"]["evidence"], ["EC.1"])
-
-    def test_r071_names_how_many_schema_rules_fail(self):
-        d = clean_hoq()
-        pcs(d)[0]["short_name"] = "x"
-        ev = self.rules(self.report_of(d))["HOQ.R071"]["evidence"]
-        self.assertEqual(len(ev), 1)
-        self.assertIn("1 of 70 rules do not pass, first HOQ.R012", ev[0])
-
-    def test_a_matrix_cell_outside_ec_order_fails_the_parse_rule(self):
-        d = clean_hoq()
-        rm(d)["rows"][0]["cells"]["EC9"] = 0
-        self.assertIn("REL.PC.01.EC.9 is outside ec_order", self.rules(self.report_of(d))["HOQ.R071"]["evidence"])
-
-
-    def test_a_repeated_ec_in_ec_order_is_rejected_as_an_axis_error_and_not_counted_as_a_cell(self):
-        d = clean_hoq()
-        rm(d)["ec_order"].append(1)
-        rep = self.report_of(d)
-        self.assertTrue(self.failed(rep, "HOQ.R032"))
-        self.assertFalse(self.failed(rep, "HOQ.R039"), self.rules(rep)["HOQ.R039"])
-
-    def test_a_repeated_pc_in_pc_order_is_rejected_as_an_axis_error(self):
-        d = clean_hoq()
-        rm(d)["pc_order"].append("PC.01")
-        rep = self.report_of(d)
-        self.assertTrue(self.failed(rep, "HOQ.R032"))
-
-
-class BadInputTests(Contract):
-    def test_a_copy_without_the_house_of_quality_file_exits_2(self):
-        cp, up = self.make_copy()
-        os.rename(os.path.join(cp, COPY_NAME), os.path.join(cp, "other.json"))
-        code, rep, so, se = self.check(cp, up)
-        self.assertEqual(code, 2)
-        self.assertIsNone(rep)
-
-    def test_an_upstream_copy_without_a_decision_network_file_exits_2(self):
-        cp, up = self.make_copy()
-        os.rename(os.path.join(up, UP_NAME), os.path.join(up, "other.json"))
-        self.assertEqual(self.check(cp, up)[0], 2)
-
-    def test_a_file_that_is_not_an_object_exits_2(self):
-        cp, up = self.make_copy(d=[1, 2])
-        code, rep, so, se = self.check(cp, up)
-        self.assertEqual(code, 2)
-        self.assertIsNone(rep)
-
-    def test_an_existing_report_is_never_overwritten(self):
-        cp, up = self.make_copy()
-        report = self.path("taken.json")
-        with open(report, "w") as f:
-            f.write("keep")
-        code, so, se = run("check", "--copy", cp, "--report", report, "--upstream", f"decision-network={up}")
-        self.assertEqual(code, 2)
-        with open(report) as f:
-            self.assertEqual(f.read(), "keep")
-
-    def test_the_script_has_no_older_command(self):
-        code, so, se = run("build")
-        self.assertEqual(code, 2)
-        self.assertIn("only the stage contract commands", se)
-
-    def test_a_check_without_the_upstream_flag_still_runs(self):
-        cp, _ = self.make_copy()
-        code, rep, so, se = self.check(cp)
-        self.assertEqual(code, 1)
-        self.assertTrue(self.not_run(rep, "HOQ.R114"))
-
-
-class ApplyTests(Tmp):
-    """apply writes a delta only when every record fits. It needs the change fixture of skills/change."""
-
-    @classmethod
-    def setUpClass(cls):
-        from test_change import Fixture
-        cls.Fixture = Fixture
-
-    def setUp(self):
-        super().setUp()
-        f = self.Fixture(self.tmp)
-        f.cr["entry_stages"] = ["house-of-quality"]
-        self.manifest = self.path("change-links-fix-20261114T000000Z.json")
-        dump(self.manifest, f.manifest)
-        dump(self.path("change-request-CR-1-20261114T000000Z.json"), f.cr)
-
-    def apply(self, records):
-        dump(self.path("records.json"), records)
-        return run("apply", "--manifest", self.manifest, "--cr", "CR-1", "--records", self.path("records.json"), "--out-dir", self.tmp)
-
-    def deltas(self):
-        return glob.glob(self.path("change-delta-house-of-quality-CR-1-*.json"))
-
-    @staticmethod
-    def rec(rid, kind, body, up=("CR-1", "DN.01")):
-        return {"id": rid, "action": "add", "kind": kind, "up": list(up), "body": body}
-
-    def pc(self, rid="PC.04", **body):
-        b = {k: v for k, v in clean_hoq()["customer_requirements"]["rows"][0].items() if k != "pc_id"}
-        b.update(body)
-        return self.rec(rid, "performance_criterion", b)
-
-    def ec(self, rid="EC.6", **body):
-        b = {k: v for k, v in clean_hoq()["engineering_characteristics"]["rows"][0].items() if k != "ec_id"}
-        b.update(body)
-        return self.rec(rid, "engineering_characteristic", b)
-
-    def rel(self, rid="REL.PC.01.EC.2", **body):
-        b = {"pc_id": "PC.01", "ec_id": 2, "value": 1, "rationale": "Checks add work on the request path."}
-        b.update(body)
-        return self.rec(rid, "relationship", b)
-
-    def tgt(self, rid="TGT.DN.07.EC.1", **body):
-        b = {**clean_hoq()["target_values"]["rows"][0], "decision_node_id": "DN.07"}
-        b.update(body)
-        return self.rec(rid, "architecture_target", b)
-
-    def test_good_records_of_every_kind_write_a_delta_and_ignore_extra_fields(self):
-        recs = [self.pc(extra="x"), self.ec(), self.ec("7"), self.rel(), self.tgt(),
-                self.rec("INT-06", "interpretation", {"interpretation": "free text"}),
-                self.rec("EFF.hoq.CR-1", "stage_effect", {"effect": "none"}, up=("CR-1",))]
-        code, so, se = self.apply(recs)
-        self.assertEqual(code, 0, so + se)
-        self.assertEqual(len(self.deltas()), 1)
-        self.assertEqual([r["id"] for r in load(self.deltas()[0])["records"]][:2], ["PC.04", "EC.6"])
-
-    def test_a_pc_without_a_c1v_field_is_refused_and_names_the_rule(self):
-        rec = self.pc()
-        del rec["body"]["full_attribute"]
-        code, so, _ = self.apply([rec])
-        self.assertEqual(code, 1)
-        self.assertIn("PC.04: HOQ.R011 field full_attribute", so)
-        self.assertEqual(self.deltas(), [])
-
-    def test_a_record_that_uses_the_design_names_is_refused(self):
-        rec = self.pc()
-        rec["body"]["criterion"] = rec["body"].pop("full_attribute")
-        rec["body"]["direction_of_change"] = "up"
-        code, so, _ = self.apply([rec])
-        self.assertEqual(code, 1)
-        self.assertIn("HOQ.R011", so)
-        self.assertIn("HOQ.R014", so)
-
-    def test_an_ec_without_a_derivation_or_importance_is_refused(self):
-        rec = self.ec()
-        del rec["body"]["derivation"]
-        del rec["body"]["importance"]
-        code, so, _ = self.apply([rec])
-        self.assertEqual(code, 1)
-        self.assertIn("EC.6: HOQ.R026", so)
-        self.assertIn("EC.6: HOQ.R103", so)
-
-    def test_a_relationship_value_of_9_or_a_missing_rationale_is_refused(self):
-        code, so, _ = self.apply([self.rel(value=9)])
-        self.assertEqual(code, 1)
-        self.assertIn("HOQ.R030", so)
-        rec = self.rel()
-        del rec["body"]["rationale"]
-        code, so, _ = self.apply([rec])
-        self.assertEqual(code, 1)
-        self.assertIn("HOQ.R101", so)
-
-    def test_a_target_with_a_text_ec_id_is_refused(self):
-        code, so, _ = self.apply([self.tgt(ec_id="EC.1")])
-        self.assertEqual(code, 1)
-        self.assertIn("HOQ.R055", so)
-
-    def test_a_body_that_names_another_record_is_refused(self):
-        code, so, _ = self.apply([self.pc(pc_id="PC.09")])
-        self.assertEqual(code, 1)
-        self.assertIn("field pc_id is PC.09", so)
-        code, so, _ = self.apply([self.rel(pc_id="PC.02")])
-        self.assertIn("field pc_id is PC.02", so)
-        code, so, _ = self.apply([self.ec(ec_id=9)])
-        self.assertIn("field ec_id is 9", so)
-
-    def test_retire_needs_no_body(self):
-        code, so, se = self.apply([{"id": "EC.6", "action": "retire", "kind": "engineering_characteristic", "up": ["CR-1"]}])
-        self.assertEqual(code, 0, so + se)
-
-    def test_a_revise_record_is_judged_like_an_add(self):
-        rec = self.ec("2")
-        rec["action"] = "revise"
-        del rec["body"]["unit"]
-        code, so, _ = self.apply([rec])
-        self.assertEqual(code, 1)
-        self.assertIn("2: HOQ.R024", so)
-
-    def test_an_id_of_no_known_shape_is_refused(self):
-        code, so, _ = self.apply([self.pc("X.1")])
-        self.assertEqual(code, 1)
-        self.assertIn("X.1", so)
-
-    def test_a_record_without_up_links_is_refused(self):
-        rec = self.pc()
-        rec["up"] = []
-        code, so, _ = self.apply([rec])
-        self.assertEqual(code, 1)
-        self.assertIn("no up-links", so)
-
-    def test_every_problem_is_listed_not_only_the_first(self):
-        a, b = self.pc(), self.ec()
-        del a["body"]["short_name"]
-        del b["body"]["unit"]
-        code, so, _ = self.apply([a, b])
-        self.assertEqual(code, 1)
-        self.assertIn("PC.04", so)
-        self.assertIn("EC.6", so)
-
-
-@unittest.skipUnless(shutil.which("npx"), "npx is not installed")
-class DrawTests(Contract):
-    FRAME_LABELS = ["Roof", "Relationship matrix", "Importance row", "Target row"]
-
-    def draw(self, d=None):
-        cp, _ = self.make_copy(d)
-        out = self.path(f"out{self.n}", "house-of-quality-20261115T000000Z.openflow.json")
-        code, so, se = run("draw", "--copy", cp, "--out", out)
-        return code, (load(out) if os.path.exists(out) else None), cp, so + se
-
-    @staticmethod
-    def counts(scene):
-        page = scene["pages"][0]
-        frames = {n["content"]["label"]: n["id"] for n in page["nodes"] if n["kind"] == "frame"}
-        return frames, {label: sum(1 for n in page["nodes"] if n.get("parentId") == fid) for label, fid in frames.items()}
-
-    def test_one_page_with_four_named_frames_and_the_copy_hash(self):
-        code, scene, cp, out = self.draw()
-        self.assertEqual(code, 0, out)
-        self.assertEqual(scene["source_sha256"], SC.copy_sha256(cp))
-        self.assertEqual(len(scene["pages"]), 1)
-        frames, _ = self.counts(scene)
-        for label in self.FRAME_LABELS:
-            self.assertIn(label, frames)
-
-    def test_each_frame_holds_one_node_per_element_of_the_copy(self):
-        d = clean_hoq()
-        code, scene, cp, out = self.draw(d)
-        self.assertEqual(code, 0, out)
-        _, n = self.counts(scene)
-        nonzero_cells = sum(1 for r in rm(d)["rows"] for v in r["cells"].values() if v != 0)
-        self.assertEqual(n["Relationship matrix"], nonzero_cells)
-        self.assertEqual(n["Roof"], len(d["roof_correlations"]["pairs"]))
-        self.assertEqual(n["Importance row"], len(ecs(d)))
-        self.assertEqual(n["Target row"], len(ecs(d)))
-        self.assertEqual((n["Relationship matrix"], n["Roof"], n["Importance row"], n["Target row"]), (6, 1, 5, 5))
-
-    def test_counts_follow_the_copy_when_it_changes(self):
-        d = clean_hoq()
-        m_second_pair(d)
-        rm(d)["rows"][0]["cells"]["EC2"] = 1
-        ecs(d).append({**ecs(d)[0], "ec_id": 6, "name": "Sixth measure"})
-        code, scene, _, out = self.draw(d)
-        self.assertEqual(code, 0, out)
-        _, n = self.counts(scene)
-        self.assertEqual((n["Relationship matrix"], n["Roof"], n["Importance row"], n["Target row"]), (7, 2, 6, 6))
-
-    def test_the_merge_container_and_cells_beyond_the_scale_are_drawn_too(self):
-        d = ContainerTests.older_shape()
-        code, scene, _, out = self.draw(d)
-        self.assertEqual(code, 0, out)
-        _, n = self.counts(scene)
-        self.assertEqual(n["Relationship matrix"], 1 + 0)  # the one nonzero_cells record, value 9
-        self.assertEqual(n["Importance row"], 1)
-
-    def test_an_empty_frame_is_still_drawn(self):
-        d = clean_hoq()
-        d["roof_correlations"]["pairs"] = []
-        code, scene, _, out = self.draw(d)
-        self.assertEqual(code, 0, out)
-        frames, n = self.counts(scene)
-        self.assertEqual(n["Roof"], 0)
-        self.assertIn("Roof", frames)
-
-    def test_the_dsl_validates_with_openflowkit(self):
-        import tempfile
-        dsl = H.draw_dsl(clean_hoq())
-        path = self.path("probe.ofk")
-        with open(path, "w") as f:
-            f.write(dsl)
-        r = subprocess.run(["npx", "-y", "openflowkit", "validate", path], capture_output=True, text=True, cwd=tempfile.gettempdir())
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-
-    def test_a_node_label_with_quotes_does_not_break_the_dsl(self):
-        d = clean_hoq()
-        ecs(d)[0]["name"] = 'Say "hi" \\ and\nmore'
-        code, scene, _, out = self.draw(d)
-        self.assertEqual(code, 0, out)
-
-    def test_the_out_name_must_follow_the_contract(self):
-        cp, _ = self.make_copy()
-        code, so, se = run("draw", "--copy", cp, "--out", self.path("plain.openflow.json"))
-        self.assertEqual(code, 2)
-
-    def test_draw_never_overwrites(self):
-        cp, _ = self.make_copy()
-        out = self.path("house-of-quality-20261115T000000Z.openflow.json")
-        self.assertEqual(run("draw", "--copy", cp, "--out", out)[0], 0)
-        self.assertEqual(run("draw", "--copy", cp, "--out", out)[0], 2)
-
-
-TARGETS_FILE = os.path.join(HERE, "fixtures", "house-of-quality-merge-targets.json")
-STAGES_FILE = os.path.join(SKILLS, "change", "stages.json")
-
-
-def bare(target):
-    return {k: v for k, v in target.items() if not k.startswith("_")}
-
-
-def fold_fixture():
-    """The clean copy plus the two containers of an older design shape that hoq.v1 has no place for, which two live targets write to."""
-    d = clean_hoq()
-    d["interpretations"] = []
-    d["architecture_targets"] = []
-    return d
-
-
-def rec(rid, action, body=None, up=("CR-1",)):
-    r = {"id": rid, "action": action, "up": list(up)}
-    if body is not None:
-        r["body"] = body
-    return r
-
-
-def row_body(row, id_field):
-    return {k: v for k, v in row.items() if k != id_field}
-
-
-class FoldPath(Contract):
-    """One well-formed record of each kind passes apply, lands where the rules read it with the proposed targets,
-    and the check then shows no record failure and no higher stage count."""
-
-    @classmethod
-    def setUpClass(cls):
-        import merge as MG
-        cls.MG = MG
-        cls.proposal = load(TARGETS_FILE)
-        cls.targets = [bare(t) for t in cls.proposal]
-        cls.examples, cls.old_examples = [], []
-        for t in cls.proposal:
-            into = cls.old_examples if t.get("_shape") == "old" else cls.examples
-            if t["_example"]["id"] not in [e["id"] for e in into]:
-                into.append(t["_example"])
-        cls.live = load(STAGES_FILE)["merge_targets"]["house-of-quality"]
-
-    def merged(self, records, targets=None, doc=None):
-        targets = self.targets if targets is None else targets
-        doc = doc if doc is not None else fold_fixture()
-        files = {COPY_NAME: doc}
-        errors, changed, landed = [], [], {}
-        for r in records:
-            hits = self.MG.targets_for(targets, files, r["id"])
-            for t, name in hits:
-                landed.setdefault(r["id"], []).append(t["pointer"])
-                self.MG.apply_record(files[name], name, t, r, errors)
-            for i in [r["id"]] + [self.MG.element_id(t, r["id"]) for t, _ in hits]:
-                if i not in changed:
-                    changed.append(i)
-        return doc, changed, landed, errors
-
-    def fold(self, records, targets=None):
-        doc, changed, landed, errors = self.merged(records, targets)
-        return errors, landed, self.report_of(doc, change_records=changed)
-
-    @staticmethod
-    def stage_count(rep):
-        return sum(max(1, len(r["evidence"])) for r in rep["rules"] if r["class"] == "stage" and r["status"] == "fail" and not r.get("not_run"))
-
-    def assert_folds(self, records, targets=None):
-        self.assertEqual(H.apply(records, None), [])
-        errors, landed, rep = self.fold(records, targets)
-        self.assertEqual(errors, [])
-        self.assertEqual([r["id"] for r in records if r["id"] not in landed], [])
-        failing = [(r["rule_id"], r["evidence"]) for r in rep["rules"] if r["status"] == "fail" and not r.get("not_run")]
-        self.assertEqual((rep["counts"]["record_failures"], self.stage_count(rep)), (0, 0), failing)
-        return landed, rep
-
-    # The change sets. A change that adds one PC carries a back porch row, a cell, the revised weights and the weight sum.
-
-    def pc_add(self, weights=(0.4, 0.24, 0.16, 0.2), drop=()):
-        d = fold_fixture()
-        pcs_ = pcs(d)
-        new = dict(row_body(pcs_[0], "pc_id"), full_attribute="The system shall keep goal 4 within its limit.",
-                   short_name="Goal 4 limit", relative_importance=weights[3])
-        out = [rec("PC.04", "add", new, ("CR-1", "NFR.01")),
-               rec("BP.PC.04", "add", {"a_low": 2, "a_high": 4, "a_target": 3, "competitor_ratings": {"C.1": 5, "C.2": 2},
-                                       "rationale": "Customers rate the new goal on the 1 to 5 scale."}, ("CR-1", "PC.04")),
-               rec("REL.PC.04.EC.1", "add", {"pc_id": "PC.04", "ec_id": 1, "value": 1, "rationale": "The new goal depends on boundary checks."},
-                   ("CR-1", "PC.04"))]
-        out += [rec(r["pc_id"], "revise", dict(row_body(r, "pc_id"), relative_importance=w), ("CR-1", "PC.04")) for r, w in zip(pcs_, weights)]
-        out.append(rec("WGT.sum", "revise", {"value": sum(weights)}, ("CR-1", "PC.04")))
-        return [r for r in out if r["id"] not in drop]
-
-    def ec_add(self, drop=()):
-        d = fold_fixture()
-        out = [rec("EC.6", "add", dict(row_body(ecs(d)[0], "ec_id"), name="Measure number 6"), ("CR-1", "DN.06")),
-               rec("TGT.EC.6", "add", dict(row_body(d["target_values"]["rows"][0], "ec_id"), technical_difficulty=1), ("CR-1", "EC.6")),
-               rec("BASE.EC.6", "add", {"competitor_values": {"C.1": "120 ms Est.", "C.2": "N/A"}}, ("CR-1", "EC.6")),
-               rec("REL.PC.01.EC.6", "add", {"pc_id": "PC.01", "ec_id": 6, "value": 1, "rationale": "The new measure drives goal 1."}, ("CR-1", "EC.6")),
-               rec("ORDER.EC.6", "add", {"why": "The new EC is a column of the matrix."}, ("CR-1", "EC.6")),
-               rec("MSTAT.total_cells", "revise", {"value": 18}, ("CR-1", "EC.6")),
-               rec("MSTAT.nonzero_cells", "revise", {"value": 7}, ("CR-1", "EC.6")),
-               rec("MSTAT.sparsity_pct", "revise", {"value": (1 - 7 / 18) * 100}, ("CR-1", "EC.6"))]
-        return [r for r in out if r["id"] not in drop]
-
-    def test_every_example_of_the_proposal_is_accepted_by_apply(self):
-        self.assertEqual(H.apply(self.examples, None), [])
-
-    def test_every_example_lands_in_its_place_and_nothing_fails(self):
-        _, _, landed, errors = self.merged(self.examples)
-        self.assertEqual(errors, [])
-        self.assertEqual({k: v for k, v in landed.items()}, {
-            "2": ["/engineering_characteristics/rows"], "EC.6": ["/engineering_characteristics/rows"],
-            "PC.04": ["/customer_requirements/rows"], "INT-06": ["/interpretations"],
-            "REL.PC.04.EC.1": ["/relationship_matrix/nonzero_cells"], "TGT.EC.6": ["/target_values/rows"],
-            "TGT.DN.19.EC.28": ["/architecture_targets"], "BASE.EC.6": ["/competitive_benchmarks/basement_competitors"],
-            "BP.PC.04": ["/competitive_benchmarks/back_porch"], "WGT.sum": ["/customer_requirements/weights_check"],
-            "MSTAT.nonzero_cells": ["/relationship_matrix/stats"], "ORDER.EC.6": ["/relationship_matrix/ec_order"],
-            "ORDER.PC.04": ["/relationship_matrix/pc_order"], "ROW.PC.04": ["/relationship_matrix/rows"],
-            "RAXIS.EC.6": ["/roof_correlations/ec_axis"], "ROOF.EC2_EC6": ["/roof_correlations/pairs"],
-            "RSTAT.nonzero_pairs": ["/roof_correlations/stats"]})
-
-    def test_the_proposal_file_is_the_live_list(self):
-        self.assertEqual(self.live, self.targets)
-        self.assertEqual([t["_example"]["id"] for t in self.proposal if t.get("_shape") == "old"], ["11", "EC.27", "PC.18"])
-        for t in self.proposal:
-            self.assertTrue(t.get("_record_id") and t.get("_example"), t["ids"])
-
-    def test_the_live_targets_land_every_example_in_its_place(self):
-        _, _, landed, errors = self.merged(self.examples, self.live)
-        self.assertEqual(errors, [])
-        self.assertEqual([r["id"] for r in self.examples if r["id"] not in landed], [])
-
-    def test_the_old_targets_still_land_the_records_of_the_file_in_the_old_shape(self):
-        doc = {"performance_criteria": [], "interpretations": [], "relationship_matrix": {"nonzero_cells": []},
-               "engineering_characteristics": [{"ec_id": 11, "name": "Old"}]}
-        _, _, landed, errors = self.merged(self.old_examples, self.live, doc)
-        self.assertEqual(errors, [])
-        self.assertEqual(landed, {"11": ["/engineering_characteristics"], "EC.27": ["/engineering_characteristics"],
-                                  "PC.18": ["/performance_criteria"]})
-        self.assertEqual([e["ec_id"] for e in doc["engineering_characteristics"]], [11, 27])
-        self.assertEqual(doc["engineering_characteristics"][0]["name"], "Rate-limit headroom")
-
-    def test_a_change_that_adds_one_pc_folds(self):
-        landed, _ = self.assert_folds(self.pc_add())
-        self.assertEqual(landed["PC.04"], ["/customer_requirements/rows"])
-        self.assertEqual(landed["PC.01"], ["/customer_requirements/rows"])
-
-    def test_a_pc_add_needs_each_companion_or_the_count_rises(self):
-        _, _, rep = self.fold(self.pc_add(drop=("BP.PC.04",)))
-        self.assertTrue({"HOQ.R084.baseline", "HOQ.R096"} <= {r["rule_id"] for r in rep["rules"] if r["status"] == "fail"})
-        _, _, rep = self.fold(self.pc_add(weights=(0.5, 0.3, 0.2, 0.2)))  # weights sum to 1.2
-        self.assertTrue({"HOQ.R018", "HOQ.R085"} <= {r["rule_id"] for r in rep["rules"] if r["status"] == "fail"})
-        _, _, rep = self.fold(self.pc_add(drop=("REL.PC.04.EC.1",)))
-        self.assertEqual(self.rules(rep)["HOQ.R083"]["evidence"], ["PC.04"])  # a record rule, so the fold is refused
-
-    def test_wgt_sum_matters_only_when_the_weights_sum_to_something_but_1(self):
-        weights = (0.4, 0.24, 0.1595, 0.2)  # sum 0.9995, inside the 0.001 of HOQ.R085
-        self.assert_folds(self.pc_add(weights=weights))
-        _, _, rep = self.fold(self.pc_add(weights=weights, drop=("WGT.sum",)))
-        self.assertEqual(self.rules(rep)["HOQ.R019"]["status"], "fail")  # the declared 1.0 is stale
-        self.assertEqual(self.rules(rep)["HOQ.R085"]["status"], "pass")
-
-    def test_a_change_that_revises_one_pc_folds(self):
-        d = fold_fixture()
-        r = pcs(d)[1]
-        self.assert_folds([rec("PC.02", "revise", dict(row_body(r, "pc_id"), derivation_note="The note now names the second NFR."), ("CR-1", "NFR.02"))])
-
-    def test_a_change_that_revises_one_ec_folds_under_both_id_forms(self):
-        d = fold_fixture()
-        body = dict(row_body(ecs(d)[1], "ec_id"), name="Measure number 2, renamed")
-        for rid in ("EC.2", "2"):
-            landed, _ = self.assert_folds([rec(rid, "revise", body, ("CR-1", "DN.02"))])
-            self.assertEqual(landed[rid], ["/engineering_characteristics/rows"])
-
-    def test_a_change_that_revises_one_cell_folds(self):
-        self.assert_folds([rec("REL.PC.01.EC.1", "revise", {"pc_id": "PC.01", "ec_id": 1, "value": 1, "rationale": "The check covers less than first thought."})])
-
-    def test_a_cell_added_inside_the_axes_needs_the_stats_records(self):
-        cell = rec("REL.PC.02.EC.1", "add", {"pc_id": "PC.02", "ec_id": 1, "value": 1, "rationale": "Reads share the boundary check."})
-        stats = [rec("MSTAT.nonzero_cells", "revise", {"value": 7}), rec("MSTAT.sparsity_pct", "revise", {"value": (1 - 7 / 15) * 100})]
-        self.assert_folds([cell] + stats)
-        _, _, rep = self.fold([cell])
-        self.assertEqual(self.rules(rep)["HOQ.R039"]["status"], "fail")
-
-    def test_a_change_that_revises_one_target_folds(self):
-        d = fold_fixture()
-        self.assert_folds([rec("TGT.EC.2", "revise", dict(row_body(d["target_values"]["rows"][1], "ec_id"), target=25))])
-
-    def test_a_change_that_adds_an_interpretation_folds(self):
-        landed, _ = self.assert_folds([rec("INT-06", "add", {"interpretation": "The adopted policy selects business days."})])
-        self.assertEqual(landed["INT-06"], ["/interpretations"])
-
-    def test_a_stage_effect_needs_no_target_and_passes_apply(self):
-        eff = {"id": "EFF.hoq.CR-1", "action": "add", "kind": "stage_effect", "up": ["CR-1"], "body": {"effect": "none"}}
-        self.assertEqual(H.apply([eff], None), [])
-        self.assertEqual(self.MG.targets_for(self.targets, {COPY_NAME: {}}, "EFF.hoq.CR-1"), [])
-
-    def test_a_change_that_adds_one_ec_folds(self):
-        landed, _ = self.assert_folds(self.ec_add())
-        self.assertEqual(landed["ORDER.EC.6"], ["/relationship_matrix/ec_order"])
-        doc, _, _, _ = self.merged(self.ec_add())
-        self.assertEqual(rm(doc)["ec_order"], [1, 2, 3, 4, 5, 6])
-        self.assertEqual(rm(doc)["stats"]["total_cells"], 18)
-
-    def test_an_ec_add_without_ec_order_raises_the_count_by_the_cell_outside_it(self):
-        drop = ("ORDER.EC.6", "MSTAT.total_cells", "MSTAT.nonzero_cells", "MSTAT.sparsity_pct")
-        errors, _, rep = self.fold(self.ec_add(drop=drop))
-        self.assertEqual(errors, [])
-        self.assertEqual(rep["counts"]["record_failures"], 0)
-        failing = {r["rule_id"]: r["evidence"] for r in rep["rules"] if r["status"] == "fail"}
-        self.assertEqual(failing, {"HOQ.R071": ["REL.PC.01.EC.6 is outside ec_order"]})
-
-    def test_an_ec_add_with_ec_order_and_without_the_stats_raises_r039(self):
-        _, _, rep = self.fold(self.ec_add(drop=("MSTAT.total_cells", "MSTAT.nonzero_cells", "MSTAT.sparsity_pct")))
-        self.assertEqual({r["rule_id"] for r in rep["rules"] if r["status"] == "fail"}, {"HOQ.R039", "HOQ.R071"})
-        self.assertEqual(len(self.rules(rep)["HOQ.R039"]["evidence"]), 3)
-
-    def test_an_ec_add_needs_a_cell_a_target_and_a_basement_row(self):
-        _, _, rep = self.fold(self.ec_add(drop=("REL.PC.01.EC.6",)))
-        self.assertEqual(self.rules(rep)["HOQ.R083"]["evidence"], ["EC.6"])  # a record rule, so the fold is refused
-        _, _, rep = self.fold(self.ec_add(drop=("TGT.EC.6",)))
-        self.assertIn("EC.6 has no row", self.rules(rep)["HOQ.R069"]["evidence"])
-        _, _, rep = self.fold(self.ec_add(drop=("BASE.EC.6",)))
-        self.assertIn("EC.6 has no row", self.rules(rep)["HOQ.R070"]["evidence"])
-
-    # The places a rule reads in the matrix rows and on the roof: ROW, RAXIS, ROOF and RSTAT records.
-
-    def pc_in_axes(self, drop=()):
-        out = self.pc_add() + [
-            rec("ORDER.PC.04", "add", {"why": "The new PC is a row of the matrix."}, ("CR-1", "PC.04")),
-            rec("ROW.PC.04", "add", {"cells": {f"EC{e}": 1 if e == 1 else 0 for e in range(1, 6)}}, ("CR-1", "PC.04")),
-            rec("MSTAT.total_cells", "revise", {"value": 20}, ("CR-1", "PC.04")),
-            rec("MSTAT.nonzero_cells", "revise", {"value": 7}, ("CR-1", "PC.04")),
-            rec("MSTAT.sparsity_pct", "revise", {"value": 65}, ("CR-1", "PC.04"))]
-        return [r for r in out if r["id"] not in drop]
-
-    def test_the_row_and_roof_targets_land_a_row_an_axis_value_a_pair_and_a_stat(self):
-        records = [rec("ROW.PC.04", "add", {"cells": {"EC1": 1}}), rec("RAXIS.EC.6", "add", {"why": "x"}),
-                   rec("ROOF.EC2_EC6", "add", {"i": 2, "j": 6}), rec("RSTAT.nonzero_pairs", "revise", {"value": 2})]
-        doc, _, landed, errors = self.merged(records)
-        self.assertEqual(errors, [])
-        self.assertEqual(landed, {"ROW.PC.04": ["/relationship_matrix/rows"], "RAXIS.EC.6": ["/roof_correlations/ec_axis"],
-                                  "ROOF.EC2_EC6": ["/roof_correlations/pairs"], "RSTAT.nonzero_pairs": ["/roof_correlations/stats"]})
-        self.assertEqual(rm(doc)["rows"][-1]["pc_id"], "PC.04")
-        self.assertEqual(doc["roof_correlations"]["pairs"][-1]["pair_key"], "EC2_EC6")
-        self.assertEqual(doc["roof_correlations"]["ec_axis"], [1, 2, 3, 4, 5, 6])
-        self.assertEqual(doc["roof_correlations"]["stats"]["nonzero_pairs"], 2)
-
-    def test_a_pc_in_pc_order_needs_its_row_and_the_stats_to_follow(self):
-        _, _, rep = self.fold(self.pc_in_axes(drop=("ROW.PC.04",)))
-        self.assertEqual(self.rules(rep)["HOQ.R036"]["status"], "fail")
-        self.assert_folds(self.pc_in_axes())
-
-    def test_an_ec_on_the_roof_axis_needs_a_pair_and_the_roof_stats(self):
-        base = self.ec_add() + [rec("RAXIS.EC.6", "add", {"why": "x"}, ("CR-1", "EC.6")),
-                                rec("RSTAT.total_lower_triangle_pairs", "revise", {"value": 15}, ("CR-1", "EC.6")),
-                                rec("RSTAT.nonzero_pairs", "revise", {"value": 2}, ("CR-1", "EC.6")),
-                                rec("RSTAT.nonzero_pct", "revise", {"value": 2 / 15 * 100}, ("CR-1", "EC.6")),
-                                rec("ROOF.EC2_EC6", "add", {"i": 2, "j": 6, "symbol": "+", "integer_value": 1,
-                                                            "rationale": "The new measure shares work with measure 2."}, ("CR-1", "EC.6"))]
-        self.assert_folds(base)
-        _, _, rep = self.fold([r for r in base if r["id"] not in ("ROOF.EC2_EC6", "RSTAT.nonzero_pairs", "RSTAT.nonzero_pct")])
-        self.assertEqual({r["rule_id"] for r in rep["rules"] if r["status"] == "fail"}, {"HOQ.R053", "HOQ.R071", "HOQ.R102"})
-
-    def test_a_cell_revise_with_its_row_leaves_the_row_and_the_record_equal(self):
-        d = fold_fixture()
-        cells = dict(rm(d)["rows"][0]["cells"], EC1=1)
-        records = [rec("REL.PC.01.EC.1", "revise", {"pc_id": "PC.01", "ec_id": 1, "value": 1, "rationale": "The check covers less."}),
-                   rec("ROW.PC.01", "revise", {"cells": cells})]
-        self.assert_folds(records)
-        doc, _, _, _ = self.merged(records)
-        self.assertEqual(rm(doc)["rows"][0]["cells"]["EC1"], 1)
-
-    def test_a_row_roof_pair_and_roof_stat_record_is_checked_by_apply_like_by_the_rules(self):
-        good = [rec("ROW.PC.04", "add", {"cells": {"EC1": 1, "EC2": 0}}), rec("ROW.PC.01", "retire"),
-                rec("RAXIS.EC.6", "add", {"why": "x"}), rec("RAXIS.EC.5", "retire"),
-                rec("ROOF.EC2_EC6", "add", {"i": 2, "j": 6, "symbol": "+", "integer_value": 1, "rationale": "Shared work between the two."}),
-                rec("RSTAT.nonzero_pct", "revise", {"value": 13.3}), rec("RSTAT.tradeoffs_flagged_for_design_targets", "revise", {"value": ["EC2_EC6"]})]
-        self.assertEqual(H.apply(good, None), [])
-        out = "\n".join(H.apply([
-            rec("ROW.PC.04", "add", {"cells": {"EC1": 9}}), rec("ROW.PC.05", "add", {"cells": {"X": 1}}), rec("ROW.PC.06", "add", {"pc_id": "PC.07", "cells": {}}),
-            rec("RAXIS.EC.6", "revise", {"why": "x"}),
-            rec("ROOF.EC2_EC6", "add", {"i": 2, "j": 7, "symbol": "+", "integer_value": 1, "rationale": "Shared work between the two."}),
-            rec("ROOF.EC6_EC2", "add", {"i": 6, "j": 2, "symbol": "+", "integer_value": 1, "rationale": "Shared work between the two."}),
-            rec("ROOF.EC3_EC4", "add", {"i": 3, "j": 4, "symbol": "+", "integer_value": 2, "rationale": "short"}),
-            rec("RSTAT.nonzero_pairs", "revise", {"value": -1}), rec("RSTAT.other", "revise", {"value": 1}),
-            rec("RSTAT.tradeoffs_flagged_for_design_targets", "revise", {"value": ["bad"]})], None))
-        for needle in ("ROW.PC.04: HOQ.R030 cell EC1", "ROW.PC.05: HOQ.R031", "ROW.PC.06: field pc_id is PC.07",
-                       "RAXIS.EC.6: the action must be add or retire", "ROOF.EC2_EC6: HOQ.R049", "ROOF.EC6_EC2: HOQ.R048",
-                       "ROOF.EC3_EC4: HOQ.R049", "ROOF.EC3_EC4: HOQ.R047", "RSTAT.nonzero_pairs: field value must be an integer of 0 or more",
-                       "RSTAT.other: the ID matches none of", "RSTAT.tradeoffs_flagged_for_design_targets: field value must be a list of EC pair keys"):
-            self.assertIn(needle, out)
-
-    def test_an_ec_retire_takes_the_number_out_of_ec_order(self):
-        doc, _, landed, errors = self.merged([rec("ORDER.EC.5", "retire")])
-        self.assertEqual((errors, rm(doc)["ec_order"], landed), ([], [1, 2, 3, 4], {"ORDER.EC.5": ["/relationship_matrix/ec_order"]}))
-
-    def test_order_records_pass_apply_for_add_and_retire_only(self):
-        self.assertEqual(H.apply([rec("ORDER.EC.6", "add", {"why": "x"}), rec("ORDER.PC.04", "add", {"why": "x"}),
-                                  rec("ORDER.EC.5", "retire"), rec("ORDER.PC.03", "retire")], None), [])
-        out = "\n".join(H.apply([rec("ORDER.EC.6", "revise", {"why": "x"}), rec("ORDER.EC.x", "add", {"why": "x"}),
-                                 rec("ORDER.PC.x", "add", {"why": "x"}), rec("ORDER.EC.7", "add")], None))
-        self.assertIn("ORDER.EC.6: the action must be add or retire", out)
-        self.assertIn("ORDER.EC.x: the ID matches none of", out)
-        self.assertIn("ORDER.PC.x: the ID matches none of", out)
-        self.assertIn("ORDER.EC.7: no body", out)
-
-    def test_a_relationship_record_is_judged_even_when_rows_hold_the_cell(self):
-        doc, changed, _, errors = self.merged([rec("REL.PC.01.EC.1", "revise", {"pc_id": "PC.01", "ec_id": 1, "value": 9, "rationale": "A value off the scale."})])
-        self.assertEqual(errors, [])
-        rep = self.report_of(doc, change_records=changed)
-        self.assertEqual(self.rules(rep)["HOQ.R030"]["evidence"], ["REL.PC.01.EC.1"])
-
-    def test_the_new_kinds_are_checked_by_apply_like_by_the_rules(self):
-        bad = [rec("BASE.EC.6", "add", {}), rec("BP.PC.04", "add", {"a_low": 4, "a_high": 2, "a_target": 3, "competitor_ratings": {"C.1": 5}, "rationale": "A row that is out of order."}),
-               rec("TGT.EC.6", "add", {"unit": "count"}), rec("WGT.sum", "revise", {}), rec("MSTAT.nonzero_cells", "revise", {"value": "7"})]
-        out = "\n".join(H.apply(bad, None))
-        for needle in ("BASE.EC.6: HOQ.R065", "BP.PC.04: HOQ.R064", "TGT.EC.6: HOQ.R055", "WGT.sum: field value is missing",
-                       "MSTAT.nonzero_cells: field value must be an integer of 0 or more"):
-            self.assertIn(needle, out)
-        self.assertTrue(H.apply([rec("WGT.other", "revise", {"value": 1})], None))
-        self.assertTrue(H.apply([rec("BASE.EC.6", "add", {"competitor_values": {"C.1": "x"}}), rec("BP.X", "add", {})], None))
-
-    def test_a_record_in_the_older_shape_is_refused_by_apply(self):
-        pc18 = rec("PC.18", "add", {"name": "Held parcels", "nfr_refs": ["NFR-052", "NFR-053"], "raw_importance": 4,
-                                    "weight_state": "proposed", "weight_basis": "A missed pickup costs a second delivery.", "direction_of_change": "up",
-                                    "criterion": "Each held parcel is in the pickup queue.", "design_calls": ["CR-1.g"]})
-        ec27 = rec("EC.27", "add", {"name": "Pickup point coverage", "unit": "fraction", "direction_of_change": "up",
-                                    "primary_pc_ids": ["PC.03"], "measurement": "Count the addresses within 1 km of a pickup point.", "technical_difficulty": 2})
-        rel = rec("REL.PC.03.EC.27", "add", {"pc_id": "PC.03", "ec_id": "EC.27", "value": 9, "basis": "Lineage is what approval rests on."})
-        tgt = rec("TGT.DN.13.EC.27", "add", {"decision_node_id": "DN.13", "ec_id": "EC.27", "proposed_target": 1.0, "target_operator": ">="})
-        out = "\n".join(H.apply([pc18, ec27, rel, tgt], None))
-        for needle in ("PC.18: HOQ.R011", "PC.18: HOQ.R012", "PC.18: HOQ.R014", "PC.18: HOQ.R015", "PC.18: HOQ.R016", "EC.27: HOQ.R025",
-                       "EC.27: HOQ.R026", "EC.27: HOQ.R103", "REL.PC.03.EC.27: HOQ.R030", "REL.PC.03.EC.27: HOQ.R101", "TGT.DN.13.EC.27: HOQ.R055"):
-            self.assertIn(needle, out)
 
 
 if __name__ == "__main__":

@@ -30,15 +30,14 @@ The command exits 0 only when four things hold. The fold passes. No `record` rul
 | `design/slices/` | The three slice plans S1, S2 and S3. |
 | `links-spec.json` | The binding of each file to its stage, and of each stage graph edge to the pin that records it. |
 | `change/change-request-CR-1-20260112T090000Z.json` | The change request: the owner words, the design calls and the entry stages. |
-| `change/records-<stage>.json` | The CR-1 records of one stage, 99 records in all. |
+| `change/records-<stage>.json` | The CR-1 records of one stage, 100 records in all. |
 | `change/regenerated/` | Four files that a generator wrote again from the merged copies. They replace a baseline file each. |
-| `change/parcel-change-CR-1-2026-01-12.openflow.json` | The canvas that draws the new external and the new use case UC04. |
 | `change/slice-2-addendum-CR-1.md` | The pickup point work of slice 2. Slice 2 itself is not edited. |
 | `change/change-report-CR-1.md`, `change/design-index-CR-1.md` | The change report and the design index. The fold pins both. |
 
 ## What each step does
 
-Every step runs with the work folder as the working directory. Records name the canvases and the slice addendum by paths relative to it.
+Every step runs with the work folder as the working directory. Records name the slice addendum by a path relative to it.
 
 | Step | Script | What it does |
 |---|---|---|
@@ -57,14 +56,14 @@ In step 7 the data flows check and the ffbd check read the specs that end in `-c
 
 ## Counts per stage
 
-A count is the number of failing `stage` rules, one per evidence item. A rule that could not run counts one, and the "not run" columns show how many of those there are. Each drawing stage also counts one `NOT_DRAWN` failure until a drawing of its data exists. The baseline has no drawings, so its eleven drawing stages each hold that one. A run with `--no-draw` keeps it after the change too.
+A count is the number of failing `stage` rules, one per evidence item. A rule that could not run counts one, and the "not run" columns show how many of those there are. Each drawing stage also counts one `NOT_DRAWN` failure until a drawing of its data exists. The baseline has no drawings, so its thirteen drawing stages each hold that one. A run with `--no-draw` keeps it after the change too.
 
 The baseline counts come from `seed.py` on the baseline manifest, with the same stage inputs as the fold. The runner does not call `seed.py`, because a seed manifest beside the baseline makes `fold.py` refuse with C2. The `-cr1` specs expect UC04 and F.3.3, so the baseline counts one `DF.D7` and two `FFBD.K3` failures that CR-1 clears. The after counts are the `stage_failures` of the new manifest. Every stage has zero `record` failures after CR-1.
 
 | Stage | Baseline | Not run | After CR-1 with drawings | Not run |
 |---|---|---|---|---|
-| context-diagram | 17 | 3 | 14 | 0 |
-| use-cases | 72 | 1 | 71 | 0 |
+| context-diagram | 6 | 5 | 0 | 0 |
+| use-cases | 3 | 2 | 0 | 0 |
 | data-flows | 2 | 0 | 0 | 0 |
 | decomposition | 2 | 0 | 1 | 0 |
 | ffbd | 75 | 62 | 71 | 62 |
@@ -76,15 +75,15 @@ The baseline counts come from `seed.py` on the baseline manifest, with the same 
 | decision-network | 10 | 1 | 8 | 1 |
 | decision-triage | 0 | 0 | 0 | 0 |
 | house-of-quality | 5 | 3 | 4 | 3 |
-| class-model | 3 | 2 | 2 | 2 |
+| class-model | 3 | 2 | 1 | 1 |
 | interface-matrix | 10 | 2 | 8 | 2 |
-| data-schema | 7 | 6 | 6 | 6 |
+| data-schema | 7 | 6 | 5 | 5 |
 | api-design | 5 | 4 | 5 | 4 |
 | interface-contract | 0 | 0 | 0 | 0 |
 | coding-guidelines | 0 | 0 | 0 | 0 |
 | test-strategy | 1 | 1 | 1 | 1 |
 | acceptance-suite | 1 | 1 | 1 | 1 |
-| verification-pack | 2 | 2 | 2 | 2 |
+| verification-pack | 3 | 3 | 3 | 3 |
 | architecture-handoff | 1 | 0 | 1 | 0 |
 | slice-plans | 0 | 0 | 0 | 0 |
 
@@ -92,13 +91,10 @@ The decision network falls from 10 to 8 in part because `DN.R163` passes after C
 
 ## Why some stage rules still fail
 
-Each rule that still fails reads an input that this example does not hold. Many rules read a field of a data file, and a canvas node holds only a label. Other rules read the documents of a process run, such as an engine evaluation or a final review. A small example cannot hold those documents without a claim that the run took place. Some rules read the decisions and intake fields of the engine that the rule source was written for. A few size rules want a larger design than four function groups and three externals.
+Each rule that still fails reads an input that this example does not hold. Some rules read the documents of a process run, such as an engine evaluation or a final review. A small example cannot hold those documents without a claim that the run took place. Other rules read the decisions and intake fields of the engine that the rule source was written for, or check rendered exports that the runner does not build. On drawn runs, `Gate.measure` binds each copy-matched `.openflow.json` drawing automatically before checking, so `context-diagram`, `use-cases`, `CM.R33`, and `DS.R31` all pass without extra flags.
 
 | Stage | Rules that fail | The input they read |
 |---|---|---|
-| context-diagram | `CTX.R01` to `R03`, `R27`, `R29`, `R31` | Fields of a context data file, such as the boundary lists. |
-| context-diagram | `CTX.R09` to `R11` on the baseline, `R19`, `R24` | Record bodies of the two baseline externals, and 6 or more externals in 3 categories. |
-| use-cases | the `.baseline` rules, `UC.R20`, `R28`, `R34`, `R47` | Record bodies of the baseline use cases and actors, a priority table and overlap math. |
 | decomposition | `DEC.R31` | Five or more level 1 clusters. The design has four. |
 | ffbd | 62 rules not run, `R40`, `R62`, `R72` | The phase documents of a process run. |
 | ffbd | `R105`, `R107`, `R108`, `R111` | An authentication function, an AI function, five top-level functions and three children each. |
@@ -110,13 +106,13 @@ Each rule that still fails reads an input that this example does not hold. Many 
 | form-function | 26 rules not run, `FF.R169`, `R170` | A runtime envelope and a class template document. |
 | decision-network | `DN.R164` to `R171` | Seven engine decisions of the rule source, such as agent topology and memory. |
 | house-of-quality | `HOQ.R090` to `R093` | Customer priorities and engine intake fields. |
-| class-model | `CM.R32`, `CM.R33` | The markdown and the drawing of the merged copy. The runner passes neither to the check. |
+| class-model | `CM.R32` | The markdown of the merged copy. The runner passes no `--markdown`, while `CM.R33` passes on the bound drawing. |
 | interface-matrix | `IM.R8`, 6 items | The form pairs of IF-01 to IF-05. The form-function allocation lists one pair for each, and the interface specs hold an empty `form_pairs` for each. |
 | interface-matrix | `IM.R12`, `IM.R14` | The workbook and the markdown that `export` builds from the merged copy. The runner passes neither. |
-| data-schema | `DS.R15`, `R16`, `R18`, `R29` to `R31` | The DBML, the markdown and the drawing of the merged copy. The runner passes none of them. |
+| data-schema | `DS.R15`, `R16`, `R18`, `R29`, `R30` | The DBML and markdown of the merged copy. The runner passes neither, while `DS.R31` passes on the bound drawing. |
 | api-design | `API.R23`, `R24`, `R41`, `R42`, `API.R36` | The OpenAPI file and the markdown of the merged copy. `API.R36` fails the read API.002, because its flow DE.04 carries fields that no class attribute holds. |
 | test-strategy, acceptance-suite | `TS.R10`, `AS.R7` | The markdown that `build` writes. The runner passes none. |
-| verification-pack | `VP.R5`, `VP.R6` | The rendered `verify-<app>/` folder, with its `SKILL.md` and `features/` map. The runner passes no `--skill-dir`. |
+| verification-pack | `VP.R5`, `VP.R6`, `VP.R9` | The rendered `verify-<app>/` folder, with its `SKILL.md`, `features/` map, and four-state UX seeds. The runner passes no `--skill-dir`. |
 | architecture-handoff | `NOT_BUILT` | A stage script. The stage has none yet. |
 
 ## Changing the example
@@ -125,7 +121,7 @@ The files pin each other by sha256. A byte change in one file makes the pins of 
 
 1. The two n2 charts pin `skills/n2/scripts/n2.py`, its schema and its style sheet.
 2. The fmea specs pin their n2 chart.
-3. The requirements file pins the canvas, the behaviors, the fmea spec, the n2 chart and the data flows.
+3. The requirements file pins `design/use-case-model.json`, the behaviors, the fmea spec, the n2 chart and the data flows.
 4. The decision network pins ten files of six stages. The triage and the house of quality pin the decision network.
 5. The class model, the interface specs, the data schema and the API design pin the copy hash of each upstream stage. Build them again with `build` from their specs in `design/inputs/`, in that order, against the merged copies of the stages above them. The coding guidelines, the test strategy and the acceptance suite cite record IDs.
 6. Rebuild the interface contract and its Markdown from `design/inputs/interface-contract-spec-20260110.json` against the API design. The baseline contract's `_upstream` fields pin the file hashes of the API design, interface specs and data schema for `links-spec.json`. Update these fields after a rebuild.

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Interface contract
@@ -41,10 +41,10 @@ Script paths are relative to this skill folder.
 3. Run `check` with `--markdown` (and `--upstream api-design=<copy>` when an API design exists). Fix any failing rule in the spec, never in the generated output, and rebuild with a new stamp.
 
 ```sh
-python3 scripts/interface_contract.py build --spec <spec.json> [--upstream api-design=<copy>] --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
-python3 scripts/interface_contract.py export --copy <interface-contract.json> --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
-python3 scripts/interface_contract.py check --copy <interface-contract.json> --report <report.json> --markdown <markdown.md> [--upstream api-design=<copy>]
-python3 scripts/interface_contract.py import-bundle --bundle <bundle.zip-or-folder> --report <bundle-report.json>
+python3 "<this skill's base directory>/scripts/interface_contract.py" build --spec <spec.json> [--upstream api-design=<copy>] --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/interface_contract.py" export --copy <interface-contract.json> --out-dir <folder> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/interface_contract.py" check --copy <interface-contract.json> --report <report.json> --markdown <markdown.md> [--upstream api-design=<copy>]
+python3 "<this skill's base directory>/scripts/interface_contract.py" import-bundle --bundle <bundle.zip-or-folder> --report <bundle-report.json>
 ```
 
 Run every script with `python3`, without `-I`. It needs `jsonschema`.
@@ -58,8 +58,8 @@ Locally authored specs keep native `contract_version: "1"` without `_schema`. Ex
 `change` calls the script in the form of `skills/change/references/stage-contract.md`:
 
 ```sh
-python3 scripts/interface_contract.py check --copy <merged copy> --report <report.json> [--upstream api-design=<copy>] --markdown <markdown.md>
-python3 scripts/interface_contract.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/interface_contract.py" check --copy <merged copy> --report <report.json> [--upstream api-design=<copy>] --markdown <markdown.md>
+python3 "<this skill's base directory>/scripts/interface_contract.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
 ```
 
 - `draw` is not built and exits 2. The markdown view is the human-readable view of this stage.
@@ -76,7 +76,7 @@ python3 scripts/interface_contract.py apply --manifest <manifest> --cr <CR-id> -
 ## Tests
 
 ```sh
-python3 -m pytest scripts -q -p no:cacheprovider
+python3 -m pytest "<this skill's base directory>/scripts" -q -p no:cacheprovider
 ```
 
 All fixtures in `scripts/fixtures/` use a synthetic ticketing domain (`clean/` passes all eight rules; each file in `negative/` breaks one rule). A dedicated test scans the skill directory to ensure zero private project or client strings enter the plugin.

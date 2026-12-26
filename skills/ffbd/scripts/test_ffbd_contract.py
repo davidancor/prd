@@ -98,28 +98,33 @@ def mini_plane(status="complete", extra_leaf=False):
 class Project:
     """A merged copy of ffbd, and the upstream copies of data-flows and decomposition, in a temp folder."""
 
-    def __init__(self, tmp, spec=None, flows=None, plane=None, mutate=None, changed=(), extra_leaf=False):
+    def __init__(self, tmp, **opts):
+        extra_leaf = opts.get("extra_leaf", False)
         self.tmp = tmp
-        self.spec = spec or mini_spec(extra_leaf)
-        flows = flows or mini_flows(extra_leaf)
+        self.spec = opts.get("spec") or mini_spec(extra_leaf)
+        flows = opts.get("flows") or mini_flows(extra_leaf)
         art = ffbd.make_artifact(self.spec, flows, pathlib.Path(tmp) / "out")
-        if mutate:
-            mutate(art)
+        if opts.get("mutate"):
+            opts["mutate"](art)
         self.art = art
         self.copy = os.path.join(tmp, "ffbd-copy")
         dump(os.path.join(self.copy, "ffbd-v1-2026-01-01.json"), art)
         dump(os.path.join(self.copy, "merge-provenance.json"), {"_schema": "prd.change-merge.v1", "stage": "ffbd",
-                                                                 "change_records": list(changed)})
+                                                                 "change_records": list(opts.get("changed", ()))})
         self.flows = os.path.join(tmp, "flows-copy")
         dump(os.path.join(self.flows, "data-flows-v1-2026-01-01.json"), flows)
         self.plane = os.path.join(tmp, "plane-copy")
-        dump(os.path.join(self.plane, "decomposition-plane-v1-2026-01-01.json"), plane or mini_plane(extra_leaf=extra_leaf))
+        dump(os.path.join(self.plane, "decomposition-plane-v1-2026-01-01.json"), opts.get("plane") or mini_plane(extra_leaf=extra_leaf))
         dump(os.path.join(self.plane, "decomposition-functions-v1-2026-01-01.json"), {"_schema": "other"})
         dump(os.path.join(self.plane, "stage-files.json"), {"files": []})
         self.spec_path = os.path.join(tmp, "ffbd-spec.json")
         dump(self.spec_path, self.spec)
 
-    def run_check(self, spec=True, page=None, upstream=("data-flows", "decomposition"), python=("",)):
+    def run_check(self, **opts):
+        spec = opts.get("spec", True)
+        page = opts.get("page")
+        upstream = opts.get("upstream", ("data-flows", "decomposition"))
+        python = opts.get("python", ("",))
         report = os.path.join(self.tmp, f"report-{next(STAMP)}.json")
         up = {"data-flows": self.flows, "decomposition": self.plane}
         argv = [sys.executable] + [a for a in python if a] + [SCRIPT, "check", "--copy", self.copy, "--report", report]
@@ -130,15 +135,16 @@ class Project:
         if page:
             argv += ["--page", page]
         r = subprocess.run(argv, capture_output=True, text=True)
-        return Result(r.returncode, r.stdout, r.stderr, report)
+        return Result((r.returncode, r.stdout, r.stderr), report)
 
 
-G1_RULE = re.compile(r"^FFBD\.R\d+(\.baseline)?$")  # the G-1 rules. test_ffbd_g1.py tests them. The mini project is too small for them.
+G1_RULE = re.compile(r"^FFBD\.R\d+(\.baseline)?$")
 
 
 class Result:
-    def __init__(self, code, out, err, path):
-        self.code, self.out, self.err, self.path = code, out, err, path
+    def __init__(self, outcome, path):
+        self.code, self.out, self.err = outcome
+        self.path = path
         self.report = load(path) if os.path.exists(path) else None
 
     def rules(self):
@@ -153,6 +159,45 @@ class Result:
         rules = [r for r in self.report["rules"] if not G1_RULE.match(r["rule_id"])]
         n = lambda cls: sum(max(1, len(r["evidence"])) for r in rules if r["class"] == cls and r["status"] == "fail")
         return {"record_failures": n("record"), "stage_failures": n("stage")}
+
+
+def _mk_arrow(frm, to, kind="trigger"):
+    return {"from": frm, "to": to, "kind": kind}
+
+
+def _gate_no_guard(a):
+    a["logic_gates"].append({"id": "OR.1", "kind": "OR", "open_pos": "node OR.1", "close_pos": "node OR.1.close", "purpose": "p"})
+    a["arrows"] += [_mk_arrow("F.1.1", "OR.1"), _mk_arrow("OR.1", "F.1.2"),
+                    _mk_arrow("OR.1", "OR.1.close"), _mk_arrow("OR.1.close", "F.1.2")]
+
+
+def _unclosed_gate(a):
+    _gate_no_guard(a)
+    a["logic_gates"][0]["guard"] = "g"
+    a["arrows"][:] = [x for x in a["arrows"] if "OR.1.close" not in (x["from"], x["to"])]
+
+
+def _broken_old_cases():
+    def _set_fn(a, fid_, kv):
+        next(f for f in a["functions"] if f["id"] == fid_)[kv[0]] = kv[1]
+
+    drop_low = lambda a: a["arrows"].__setitem__(slice(None), [x for x in a["arrows"] if (x["from"], x["to"]) != ("F.1.2", "F.2.1")])
+    return {
+        "K1": (lambda a: _set_fn(a, "F.1.2", ("name", "Quote the order")), {}),
+        "K2": (lambda a: _set_fn(a, "F.2.1", ("outputs", [])), {}),
+        "K3": (lambda a: next(f for f in a["functions"] if f["id"] == "F.1.1")["inputs"].append({"kind": "data_flow", "ref": "DE.99"}), {}),
+        "K4": (lambda a: a["arrows"].append(_mk_arrow("F.1.2", "F.9.9")), {}),
+        "K6": (_unclosed_gate, {}),
+        "K7": (_gate_no_guard, {}),
+        "K8": (lambda a: a["arrows"].append(_mk_arrow("F.1.2", "F.1.1")), {}),
+        "K9": (drop_low, {}),
+        "K10": (drop_low, {}),
+        "K11": (lambda a: a["arrows"].append(_mk_arrow("F.1.1", "F.2.1")), {}),
+        "K12": (lambda a: _set_fn(a, "F.1.1", ("name", "Read or reject the order")), {}),
+        "K13": (lambda a: a["arrows"].append(_mk_arrow("F.1.1", "F.1.2", "precedes")), {}),
+        "K14": (lambda a: a["cross_cutting_pervasive"].append({"id": "CC.1", "name": "n", "applies_to": "a"}), {}),
+        "K15": (None, {"plane": mini_plane("in_progress"), "spec": False}),
+    }
 
 
 class Base(unittest.TestCase):
@@ -208,55 +253,7 @@ class ContractCheck(Base):
         self.assertEqual(r.rules()["FFBD.K5"]["evidence"], ["F.1.3"])
 
     def test_each_broken_old_check_fails_its_own_rule(self):
-        def arrow(a, **kw):
-            return {"from": kw.get("f"), "to": kw.get("t"), "kind": kw.get("k", "trigger")}
-
-        def rename(a):
-            next(f for f in a["functions"] if f["id"] == "F.1.2")["name"] = "Quote the order"
-
-        def drop_flow(a):
-            next(f for f in a["functions"] if f["id"] == "F.2.1")["outputs"] = []
-
-        def unknown_flow(a):
-            next(f for f in a["functions"] if f["id"] == "F.1.1")["inputs"].append({"kind": "data_flow", "ref": "DE.99"})
-
-        def gate_no_guard(a):
-            a["logic_gates"].append({"id": "OR.1", "kind": "OR", "open_pos": "node OR.1", "close_pos": "node OR.1.close",
-                                     "purpose": "p"})
-            a["arrows"] += [arrow(a, f="F.1.1", t="OR.1"), arrow(a, f="OR.1", t="F.1.2"),
-                            arrow(a, f="OR.1", t="OR.1.close"), arrow(a, f="OR.1.close", t="F.1.2")]
-
-        def unclosed_gate(a):
-            gate_no_guard(a)
-            a["logic_gates"][0]["guard"] = "g"
-            a["arrows"][:] = [x for x in a["arrows"] if "OR.1.close" not in (x["from"], x["to"])]
-
-        def cycle(a):
-            a["arrows"].append(arrow(a, f="F.1.2", t="F.1.1"))
-
-        def drop_low(a):
-            a["arrows"][:] = [x for x in a["arrows"] if (x["from"], x["to"]) != ("F.1.2", "F.2.1")]
-
-        def two_exits(a):
-            a["arrows"].append(arrow(a, f="F.1.1", t="F.2.1"))
-
-        def or_name(a):
-            next(f for f in a["functions"] if f["id"] == "F.1.1")["name"] = "Read or reject the order"
-
-        def cc(a):
-            a["cross_cutting_pervasive"].append({"id": "CC.1", "name": "n", "applies_to": "a"})
-
-        def precedes(a):
-            a["arrows"].append(arrow(a, f="F.1.1", t="F.1.2", k="precedes"))
-
-        cases = {
-            "K1": (rename, {}), "K2": (drop_flow, {}), "K3": (unknown_flow, {}),
-            "K4": (lambda a: a["arrows"].append(arrow(a, f="F.1.2", t="F.9.9")), {}),
-            "K6": (unclosed_gate, {}), "K7": (gate_no_guard, {}), "K8": (cycle, {}), "K9": (drop_low, {}),
-            "K10": (drop_low, {}), "K11": (two_exits, {}), "K12": (or_name, {}), "K13": (precedes, {}),
-            "K14": (cc, {}), "K15": (None, {"plane": mini_plane("in_progress"), "spec": False}),
-        }
-        for rule, (mutate, kw) in cases.items():
+        for rule, (mutate, kw) in _broken_old_cases().items():
             with self.subTest(rule):
                 tmp = tempfile.mkdtemp()
                 self.addCleanup(shutil.rmtree, tmp)
@@ -448,11 +445,11 @@ class SchemaRule(Base):
 class NotRun(Base):
     """A rule that could not be judged is a failing stage rule marked not_run, with the reason as its one evidence item."""
 
-    def doc_of(self, checks, project=None, spec=None, page=None):
+    def doc_of(self, checks, **opts):
         """Run contract_check in this process with the given (check id, function) list."""
-        p = project or Project(self.tmp)
+        p = opts.get("project") or Project(self.tmp)
         args = argparse.Namespace(docs=SC.copy_docs(p.copy), upstream={"data-flows": p.flows, "decomposition": p.plane},
-                                  spec=spec, page=page)
+                                  spec=opts.get("spec"), page=opts.get("page"))
         report = SC.Report("ffbd", SCRIPT, p.copy)
         with mock.patch.object(ffbd, "CONTRACT_CHECKS", checks), mock.patch.object(ffbd, "G1_RULES", []):
             ffbd.contract_check(args, report)

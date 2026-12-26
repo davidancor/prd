@@ -43,7 +43,10 @@ class SlicePlansTests(unittest.TestCase):
             os.path.join(tmp, "BUILD-PLAN-20261204T120000Z.md"),
         )
 
-    def _run_check(self, plan_path, tmp, md_path=None, vp=CLEAN_VP, acc=CLEAN_AS):
+    def _run_check(self, plan_path, tmp, **opts):
+        md_path = opts.get("md_path")
+        vp = opts.get("vp", CLEAN_VP)
+        acc = opts.get("acc", CLEAN_AS)
         report_path = os.path.join(tmp, f"report-{len(os.listdir(tmp))}.json")
         argv = ["check", "--copy", plan_path, "--report", report_path]
         if md_path:
@@ -177,7 +180,8 @@ class SlicePlansTests(unittest.TestCase):
                 fpath = os.path.join(root, name)
                 if os.path.abspath(fpath) == self_path:
                     continue
-                text = open(fpath, errors="ignore").read()
+                with open(fpath, errors="ignore") as fh:
+                    text = fh.read()
                 for pat in forbidden:
                     if pat.search(text):
                         hits.append(f"{os.path.relpath(fpath, SKILL_DIR)}: matched {pat.pattern}")

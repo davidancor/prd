@@ -87,6 +87,19 @@ def release_fixture(readme):
     }
 
 
+def rendezvous_test(own, peer, extra_sleep=0.0):
+    return (
+        "from pathlib import Path\nimport time\n"
+        "def test_ok():\n"
+        f"    Path({own!r}).write_text('1', encoding='utf-8')\n"
+        "    deadline = time.monotonic() + 5.0\n"
+        f"    while not Path({peer!r}).exists() and time.monotonic() < deadline:\n"
+        "        time.sleep(0.02)\n"
+        f"    assert Path({peer!r}).exists()\n"
+        f"    time.sleep({extra_sleep})\n"
+    )
+
+
 class ReleaseCheckTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -263,7 +276,7 @@ class ReleaseCheckTests(unittest.TestCase):
         self.write("README.md", README.replace(PUBLIC_REPO, "someone/prd"))
         code, out = self.run_main()
         self.assertIn("RC2 FAIL", out)
-        self.assertIn("FAIL: 1 of 8 checks failed", out)
+        self.assertIn("FAIL: 1 of 10 checks failed", out)
         self.assertEqual(code, 1, out)
 
     def test_a_readme_for_the_configured_repository_passes_rc2(self):
@@ -275,7 +288,7 @@ class ReleaseCheckTests(unittest.TestCase):
     def test_a_readme_for_the_default_repository_fails_rc2_with_an_override(self):
         code, out = self.run_main("--repo", "acme/prd")
         self.assertIn("RC2 FAIL", out)
-        self.assertIn("FAIL: 1 of 8 checks failed", out)
+        self.assertIn("FAIL: 1 of 10 checks failed", out)
         self.assertEqual(code, 1, out)
 
     def test_an_invalid_repo_slug_is_rejected_at_the_cli_boundary(self):
@@ -410,10 +423,150 @@ class ReleaseCheckTests(unittest.TestCase):
 
     def test_the_example_flag_fails_when_the_runner_is_missing_and_follows_its_exit_code(self):
         self.assertEqual(self.run_main("--example")[0], 1)
-        self.write(rc.EXAMPLE_RUNNER, "import sys\nsys.exit(0)\n")
+        self.write(rc.EXAMPLE_RUNNER, "import sys\nif __name__ == '__main__':\n    sys.exit(0)\n")
         self.assertEqual(self.run_main("--example")[0], 0)
-        self.write(rc.EXAMPLE_RUNNER, "import sys\nsys.exit(3)\n")
+        self.write(rc.EXAMPLE_RUNNER, "import sys\nif __name__ == '__main__':\n    sys.exit(3)\n")
         self.assertEqual(self.run_main("--example")[0], 1)
+
+    def test_jobs_runs_test_files_in_parallel_and_preserves_sorted_output(self):
+        self.write("skills/a/scripts/test_ok.py", rendezvous_test("a.md", "other.md", 0.15))
+        self.write("skills/b/scripts/test_ok.py", rendezvous_test("other.md", "a.md"))
+        self.write("skills/c/scripts/test_ok.py", "def test_ok():\n    assert True\n")
+        code, out = self.run_main("--tests", "--jobs", "3")
+        self.assertEqual(code, 0, out)
+        order = [out.index(f"     skills/{name}/scripts/test_ok.py:") for name in ("a", "b", "c")]
+        self.assertEqual(order, sorted(order), out)
+
+    def test_jobs_preserves_sorted_problem_order_when_earlier_file_finishes_last(self):
+        slow_fail = "import time\ndef test_bad():\n    time.sleep(0.15)\n    assert False\n"
+        fast_fail = "def test_bad():\n    assert False\n"
+        self.write("skills/a/scripts/test_bad.py", slow_fail)
+        self.write("skills/b/scripts/test_bad.py", fast_fail)
+        code, out = self.run_main("--tests", "--jobs", "2")
+        self.assertEqual(code, 1, out)
+        section = out.split("RC8 FAIL", 1)[1]
+        self.assertLess(section.index("skills/a/scripts/test_bad.py"), section.index("skills/b/scripts/test_bad.py"))
+
+    def test_jobs_one_runs_test_files_sequentially(self):
+        tmpl = (
+            "from pathlib import Path\nimport time\n"
+            "def test_ok():\n"
+            "    log = Path('status.md')\n"
+            "    prev = log.read_text(encoding='utf-8') if log.exists() else ''\n"
+            "    log.write_text(prev + '{tag}-start\\n', encoding='utf-8')\n"
+            "    time.sleep(0.05)\n"
+            "    log.write_text(log.read_text(encoding='utf-8') + '{tag}-end\\n', encoding='utf-8')\n"
+        )
+        self.write("skills/a/scripts/test_ok.py", tmpl.format(tag="a"))
+        self.write("skills/b/scripts/test_ok.py", tmpl.format(tag="b"))
+        code, out = self.run_main("--tests", "--jobs", "1")
+        self.assertEqual(code, 0, out)
+        lines = (self.root / "status.md").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines, ["a-start", "a-end", "b-start", "b-end"])
+
+    def test_invalid_jobs_is_rejected_at_the_cli_boundary(self):
+        for bad in ("0", "-1", "abc"):
+            with self.subTest(jobs=bad):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as error:
+                        rc.main(["--root", str(self.root), "--jobs", bad])
+                self.assertEqual(error.exception.code, 2)
+
+    def test_rc11_enforces_clean_code_without_baseline_in_exported_tree(self):
+        self.write("skills/change/stages.json", '{"stages": [{"script": "skills/s/scripts/s.py"}]}\n')
+        self.write("skills/s/scripts/s.py", "STATE = {}\n")
+        self.assertEqual(self.failed(), {"RC11"})
+        # Even if a baseline file sits in a non-source tree, RC11 runs --no-baseline.
+        rc.clean_code_gate.write_baseline(
+            self.root / rc.clean_code_gate.DEFAULT_BASELINE_REL,
+            rc.clean_code_gate.run_gate(["--root", str(self.root), "--no-baseline"])[1],
+        )
+        self.assertEqual(self.failed(), {"RC11"})
+        self.write("skills/s/scripts/s.py", "STATE = ()\n")
+        self.assertEqual(self.failed(), set())
+
+    def test_rc11_uses_baseline_only_when_source_checkout_has_one(self):
+        self.write("skills/change/stages.json", '{"stages": [{"script": "skills/s/scripts/s.py"}]}\n')
+        self.write("skills/s/scripts/s.py", "STATE = {}\n")
+        baseline = self.root / rc.clean_code_gate.DEFAULT_BASELINE_REL
+        _, violations = rc.clean_code_gate.run_gate(["--root", str(self.root), "--no-baseline"])
+        rc.clean_code_gate.write_baseline(baseline, violations)
+        self.assertEqual(rc._clean_code_check(str(self.root), True)[2], [])
+        self.assertTrue(rc._clean_code_check(str(self.root), False)[2])
+        baseline.unlink()
+        self.assertTrue(rc._clean_code_check(str(self.root), True)[2])
+
+    def test_rc12_allows_stdlib_third_party_type_checking_and_exported_locals(self):
+        self.write("skills/change/stages.json", '{"stages": [{"script": "skills/s/scripts/s.py"}]}\n')
+        self.write("skills/change/scripts/stage_contract.py", "X = 1\n" * 80)
+        self.write("scripts/onboard.py", "X = 1\n")
+        self.write("skills/s/scripts/s.py", (
+            "from typing import TYPE_CHECKING\n"
+            "import json\nimport tomllib\nimport jsonschema\nimport yaml\n"
+            "import stage_contract\nimport onboard\n"
+            "if TYPE_CHECKING:\n    import unexported_type_only\n"
+            "X = (json, tomllib, jsonschema, yaml, stage_contract, onboard)\n"
+        ))
+        self.assertEqual(self.failed(), set())
+
+    def test_rc12_rejects_unexported_and_cross_skill_prod_imports(self):
+        self.write("skills/change/stages.json", json.dumps({
+            "stages": [
+                {"script": "skills/a/scripts/a.py"},
+                {"script": "skills/b/scripts/b.py"},
+                {"script": "skills/test-strategy/scripts/test_strategy.py"},
+            ],
+        }))
+        self.write("skills/a/scripts/a.py", "X = 1\n")
+        self.write("skills/b/scripts/b.py", "import missing_private_mod\nX = missing_private_mod\n")
+        self.assertEqual(self.failed(), {"RC12"})
+        # Production stage script cannot import another non-change skill's script.
+        self.write("skills/b/scripts/b.py", "import a\nX = a\n")
+        self.assertEqual(self.failed(), {"RC12"})
+        # A stage owner named test_*.py is still production, not a test file.
+        self.write("skills/b/scripts/b.py", "X = 1\n")
+        self.write("skills/test-strategy/scripts/test_strategy.py", "import a\nX = a\n")
+        self.assertEqual(self.failed(), {"RC12"})
+        # Real test_*.py may import an exported script from another skill.
+        self.write("skills/test-strategy/scripts/test_strategy.py", "X = 1\n")
+        self.write("skills/b/scripts/test_ok.py", "import a\nX = a\n")
+        self.assertEqual(self.failed(), set())
+
+    def test_rc12_validates_relative_imports(self):
+        self.write("skills/change/stages.json", json.dumps({
+            "stages": [{"script": "skills/s/scripts/s.py"}],
+        }))
+        self.write("skills/s/scripts/a.py", "X = 1\n" * 80)
+        self.write("skills/s/scripts/s.py", "from . import a\nX = a\n")
+        self.assertEqual(self.failed(), set())
+        self.write("skills/s/scripts/s.py", "from . import absent_mod\nX = absent_mod\n")
+        self.assertEqual(self.failed(), {"RC12"})
+        self.write("skills/s/scripts/s.py", "from ..... import a\nX = a\n")
+        self.assertEqual(self.failed(), {"RC12"})
+
+    def test_rc12_catches_dynamic_dotted_and_relative_submodule_imports(self):
+        cases = {
+            "import_module": {"s.py": 'from importlib import import_module\nimport_module("missing_sibling")\n'},
+            "importlib_attr": {"s.py": 'import importlib\nimportlib.import_module("missing_sibling")\n'},
+            "dunder_import": {"s.py": '__import__("missing_sibling")\n'},
+            "local_module": {"s.py": '_local_module("missing_sibling")\n'},
+            "rel_init": {"pkg/__init__.py": "", "pkg/s.py": "from . import missing_sibling\n"},
+            "rel_pkg": {"pkg/__init__.py": "", "s.py": "from .pkg import missing_sibling\n"},
+            "rel_parent": {"a/b/s.py": "from ..sub import x\n"},
+            "dotted_import": {"pkg/__init__.py": "", "s.py": "import pkg.missing_sibling\n"},
+            "dotted_from": {"pkg/__init__.py": "", "s.py": "from pkg.missing_sibling import y\n"},
+        }
+        for label, tree in cases.items():
+            with self.subTest(case=label):
+                problems = rc._import_closure_check({p: s.encode() for p, s in tree.items()})[2]
+                self.assertTrue(problems, f"expected RC12 finding for {label}")
+        good = {
+            "pkg/__init__.py": "EXPORTED = 1\n",
+            "pkg/b.py": "VAL = 2\n",
+            "pkg/s.py": "from . import EXPORTED, b\n",
+            "s.py": 'import pkg.b\nfrom pkg.b import VAL\nfrom importlib import import_module\nimport_module("pkg.b")\n',
+        }
+        self.assertEqual(rc._import_closure_check({p: s.encode() for p, s in good.items()})[2], [])
 
 
 if __name__ == '__main__':

@@ -41,13 +41,20 @@ def op(doc, oid):
     return next(o for o in doc['operations'] if o['id'] == oid)
 
 
-def results(doc, openapi=True, markdown=True, built=True, tooling=True):
+def results(doc, **opts):
     """Every rule result of the check on doc. The exports are built from doc itself unless given."""
+    openapi = opts.get('openapi', True)
+    markdown = opts.get('markdown', True)
+    built = opts.get('built', True)
+    tooling = opts.get('tooling', True)
     oas = API.openapi_doc(doc) if openapi is True else openapi
     md = API.markdown(doc) if markdown is True else markdown
-    return API.evaluate(doc, UP, openapi=oas, markdown=md,
-                        built=load(BUILT) if built else None,
-                        tooling=load(TOOLING) if tooling else None)
+    inputs = API.CheckInputs(
+        openapi=oas, markdown=md,
+        built=load(BUILT) if built else None,
+        tooling=load(TOOLING) if tooling else None,
+    )
+    return API.evaluate(doc, UP, inputs)
 
 
 def failing(res):
@@ -74,7 +81,7 @@ def patch(doc, ops):
 
 class Build(unittest.TestCase):
     def test_the_build_of_the_spec_is_the_stored_file(self):
-        doc = API.build_doc(load(SPEC), UP, built=load(BUILT), tooling=load(TOOLING), stamp=STAMP)
+        doc = API.build_doc(load(SPEC), UP, API.BuildOptions(built=load(BUILT), tooling=load(TOOLING), stamp=STAMP))
         self.assertEqual(doc, good())
 
     def test_the_build_derives_one_operation_per_request_or_read_group(self):
@@ -117,14 +124,14 @@ class Build(unittest.TestCase):
     def test_a_built_route_keeps_its_path_and_marks_the_operation_built(self):
         o = op(good(), 'API.001')
         self.assertEqual((o['status'], o['built_command'], o['built_at']), ('built', 'orders.create', 'src/api/orders.go:12'))
-        doc = API.build_doc(load(SPEC), UP, stamp=STAMP)
+        doc = API.build_doc(load(SPEC), UP, API.BuildOptions(stamp=STAMP))
         self.assertEqual({o['status'] for o in doc['operations']}, {'proposed'})
         self.assertIsNone(doc['built_handlers'])
 
     def test_a_transport_with_no_source_stays_empty_and_is_marked_estimate(self):
         spec = load(SPEC)
         spec['service']['transport']['sources'] = []
-        doc = API.build_doc(spec, UP, stamp=STAMP)
+        doc = API.build_doc(spec, UP, API.BuildOptions(stamp=STAMP))
         o = doc['operations'][0]
         self.assertIsNone(o['transport'])
         self.assertIn('transport', o['estimate'])
@@ -133,7 +140,7 @@ class Build(unittest.TestCase):
     def test_an_interface_with_no_flow_of_an_operation_gives_no_reason_unless_the_spec_names_one(self):
         spec = load(SPEC)
         spec['no_interface_reasons'] = {'DE.08': 'A page read.'}
-        doc = API.build_doc(spec, UP, stamp=STAMP)
+        doc = API.build_doc(spec, UP, API.BuildOptions(stamp=STAMP))
         self.assertIsNone(op(doc, 'API.007')['no_interface_reason'])
 
     def test_the_build_refuses_and_names_the_rule(self):
@@ -153,7 +160,7 @@ class Build(unittest.TestCase):
         for spec, built, rule in cases:
             with self.subTest(rule=rule):
                 with self.assertRaises(API.BuildError) as cm:
-                    API.build_doc(spec, UP, built=built, stamp=STAMP)
+                    API.build_doc(spec, UP, API.BuildOptions(built=built, stamp=STAMP))
                 self.assertEqual(cm.exception.rule, rule)
 
     def test_an_unpaired_built_route_becomes_a_built_operation_with_no_trace(self):
@@ -162,7 +169,7 @@ class Build(unittest.TestCase):
                                 'handler': None, 'handler_at': None, 'route_auth': ['AUTH.01 session'], 'handler_checks': [], 'body_fields': []})
         spec = load(SPEC)
         spec['built_routes']['orders.export'] = 'CL.02'
-        doc = API.build_doc(spec, UP, built=built, stamp=STAMP)
+        doc = API.build_doc(spec, UP, API.BuildOptions(built=built, stamp=STAMP))
         o = doc['operations'][-1]
         self.assertEqual((o['id'], o['status'], o['path'], o['auth'], o['trace']['flows']),
                          ('API.009', 'built', '/v1/orders/export', ['AUTH.01'], []))
@@ -208,7 +215,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(failing(res), [])
         self.assertEqual([r for r, v in res.items() if isinstance(v, API.NotRun)], [])
 
-    def assertFails(self, doc, rule, evidence, **kw):
+    def assertFails(self, doc, rule_evidence, **kw):
+        rule, evidence = rule_evidence
         res = results(doc, **kw)
         self.assertEqual(res[rule], evidence)
 
@@ -230,9 +238,9 @@ class Rules(unittest.TestCase):
         doc['operations'] = [o for o in doc['operations'] if o['id'] != 'API.008']
         self.assertEqual(results(doc)['API.R4'], ['UC04'])
         up = copy.deepcopy(UP)
-        up.use_cases[5] = 'UC05'
-        self.assertEqual(API.evaluate(good(), up, openapi=API.openapi_doc(good()), markdown=API.markdown(good()),
-                                      built=load(BUILT), tooling=load(TOOLING))['API.R5'], ['UC05'])
+        up.use_cases[API.UcRef('uc', 5)] = 'UC05'
+        self.assertEqual(API.evaluate(good(), up, API.CheckInputs(openapi=API.openapi_doc(good()), markdown=API.markdown(good()),
+                                      built=load(BUILT), tooling=load(TOOLING)))['API.R5'], ['UC05'])
 
     def test_r6_r7_every_flow_maps_and_no_service_flow_is_excluded(self):
         doc = good()
@@ -330,8 +338,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(res['API.R27'], ['API.005'])
         up = copy.deepcopy(UP)
         up.flows['DE.05']['pii_class'] = 'direct'
-        self.assertEqual(API.evaluate(good(), up, openapi=API.openapi_doc(good()), markdown=API.markdown(good()),
-                                      built=load(BUILT), tooling=load(TOOLING))['API.R28'], ['API.005'])
+        self.assertEqual(API.evaluate(good(), up, API.CheckInputs(openapi=API.openapi_doc(good()), markdown=API.markdown(good()),
+                                      built=load(BUILT), tooling=load(TOOLING)))['API.R28'], ['API.005'])
 
     def test_r29_a_read_carries_no_flow_that_writes(self):
         doc = good()
@@ -442,7 +450,7 @@ class Rules(unittest.TestCase):
         spec['auth_schemes'][2]['sources'] = []
         spec['errors'][3]['fm_words'] = []
         spec['errors'][2]['sources'] = [{'stage': 'requirements', 'id': 'NFR-01'}]
-        doc = API.build_doc(spec, UP, stamp=STAMP)
+        doc = API.build_doc(spec, UP, API.BuildOptions(stamp=STAMP))
         self.assertEqual([a['estimate'] for a in doc['auth_schemes']], [[], [], ['cite']])
         self.assertEqual([(e['failure_modes'], e['sources'], e['estimate']) for e in doc['errors']][2:],
                          [(['FM.04'], [{'stage': 'requirements', 'id': 'NFR-01'}], []), ([], [], ['cite'])])
@@ -459,7 +467,7 @@ class Rules(unittest.TestCase):
                 self.assertIsInstance(res[rule], API.NotRun)
         up = copy.deepcopy(UP)
         up.use_cases = {}
-        res = API.evaluate(good(), up, built=load(BUILT), tooling=load(TOOLING))
+        res = API.evaluate(good(), up, API.CheckInputs(built=load(BUILT), tooling=load(TOOLING)))
         self.assertIsInstance(res['API.R4'], API.NotRun)
         self.assertIsInstance(res['API.R5'], API.NotRun)
 
@@ -511,6 +519,44 @@ class Negatives(unittest.TestCase):
             with self.subTest(name=name):
                 p, res = self.run_patch(name)
                 self.assertEqual(res[p['_rule']], p['_evidence'])
+
+
+class UseCaseCitationFitness(unittest.TestCase):
+    def _model_upstream_dir(self, tmp):
+        uc_dir = Path(tmp) / 'use-cases'
+        uc_dir.mkdir()
+        model = {
+            'actors': [{'id': 'actor1', 'name': 'Buyer', 'kind': 'human'}],
+            'use_cases': [{'id': str(n), 'actor': 'actor1', 'goal': f'use case {n}'} for n in range(1, 5)],
+            'includes': [{'id': 'I1', 'name': 'Validate order', 'included_by': ['1']}],
+            'extends': [{'id': 'E1', 'condition': 'Out of stock', 'extends': ['1']}],
+        }
+        (uc_dir / 'use-case-model.json').write_text(json.dumps(model))
+        return uc_dir
+
+    def test_uc_key_maps_six_base_spellings_and_rejects_non_base_tokens(self):
+        want = API.UcRef('uc', 1)
+        for spelling in ('1', 'uc-01', 'UC01', 'UC1', 'UC-1', 'uc01'):
+            with self.subTest(spelling=spelling):
+                self.assertEqual(API.uc_key(spelling), want)
+        for bad in ('I1', 'E1', 'actor1', 'sender', 'a-sender'):
+            with self.subTest(bad=bad):
+                self.assertIsNone(API.uc_key(bad))
+
+    def test_r33_accepts_six_base_spellings_and_rejects_non_base_from_use_case_model(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = upstream_paths()
+            paths['use-cases'] = str(self._model_upstream_dir(tmp))
+            up = API.Upstream.from_copies(paths)
+            for spelling in ('1', 'uc-01', 'UC01', 'UC1', 'UC-1', 'uc01'):
+                doc = good()
+                op(doc, 'API.001')['trace']['use_cases'] = [spelling]
+                self.assertEqual(API.evaluate(doc, up, API.CheckInputs(rules=('API.R33',)))['API.R33'], [], spelling)
+            for bad in ('I1', 'E1', 'actor1'):
+                doc = good()
+                op(doc, 'API.001')['trace']['use_cases'] = [bad]
+                self.assertEqual(API.evaluate(doc, up, API.CheckInputs(rules=('API.R33',)))['API.R33'], ['API.001'], bad)
 
 
 if __name__ == '__main__':

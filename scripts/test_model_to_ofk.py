@@ -100,10 +100,11 @@ class ModelToOfk(unittest.TestCase):
                     self.assertEqual(sorted(os.listdir(out)), sorted([os.path.basename(scene_path), os.path.basename(viewer_path)]))
                     self.assertTrue(os.path.basename(scene_path).startswith(view + "-") and scene_path.endswith(".openflow.json"))
                     self.assertTrue(viewer_path.endswith(ext) and scene_path[:-len(".openflow.json")] == viewer_path[:-len(ext)])
-                    scene = json.load(open(scene_path))
+                    with open(scene_path) as f:
+                        scene = json.load(f)
                     self.assertEqual(scene["format"], "openflowkit.scene")
                     self.assertTrue(scene["pages"][0]["nodes"])
-                    text = open(viewer_path).read()
+                    text = Path(viewer_path).read_text()
                     if viewer == "mermaid":
                         self.assertTrue(text.startswith("flowchart"))
                     elif viewer == "plantuml":
@@ -118,7 +119,7 @@ class ModelToOfk(unittest.TestCase):
         self.assertIn('  "INC-2. Write an audit line, every request" [rounded, yellow]', done.stdout)
         done = self.run_script("include", "--viewer", "mermaid", "--out-dir", self.work)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("INC-2. Write an audit line, every request", open(done.stdout.split()[1]).read())
+        self.assertIn("INC-2. Write an audit line, every request", Path(done.stdout.split()[1]).read_text())
 
     def test_none_writes_the_scene_only(self):
         done = self.run_script("context", "--viewer", "none", "--out-dir", self.work)
@@ -137,16 +138,17 @@ class ModelToOfk(unittest.TestCase):
         self.settings({"viewer": "custom", "custom_command": f"{shlex.quote(sys.executable)} {shlex.quote(script)}"})
         done = self.run_script("context", "--viewer", "custom", "--out-dir", self.work)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(open(done.stdout.split()[1]).read(), "Context diagram, Shop")
+        self.assertEqual(Path(done.stdout.split()[1]).read_text(), "Context diagram, Shop")
 
     def test_a_view_over_the_node_limit_becomes_one_page_per_part(self):
         self.write(self.model, model(many=True))
         done = self.run_script("actors", "--viewer", "mermaid", "--out-dir", self.work)
         self.assertEqual(done.returncode, 0, done.stderr)
         scene_path, viewer_path = done.stdout.split()
-        pages = json.load(open(scene_path))["pages"]
+        with open(scene_path) as f:
+            pages = json.load(f)["pages"]
         self.assertEqual([p["name"] for p in pages], ["Use cases by actor, part 1", "Use cases by actor, part 2"])
-        self.assertEqual(len(re.findall(r'subgraph p\d+\["', open(viewer_path).read())), 2)
+        self.assertEqual(len(re.findall(r'subgraph p\d+\["', Path(viewer_path).read_text())), 2)
 
     def test_an_include_view_of_only_wildcard_includes_still_draws_a_frame(self):
         doc = model()
@@ -161,7 +163,8 @@ class ModelToOfk(unittest.TestCase):
             self.write(self.model, doc)
         done = self.run_script("context", "--viewer", "none", "--out-dir", self.work)
         self.assertEqual(done.returncode, 0, done.stderr)
-        scene = json.load(open(done.stdout.split()[0]))
+        with open(done.stdout.split()[0]) as f:
+            scene = json.load(f)
         nodes = {n["id"]: n for n in scene["pages"][0]["nodes"]}
         return scene, nodes
 
@@ -241,6 +244,73 @@ class ModelToOfk(unittest.TestCase):
                 self.assertEqual(done.returncode, 2, done.stdout)
                 self.assertIn("BAD INPUT", done.stderr)
         self.assertEqual(os.listdir(self.work), [])
+
+    def test_check_allows_six_externals_and_rejects_five(self):
+        doc6 = model()
+        doc6["externals"] = doc6["externals"][:6]
+        self.write(self.model, doc6)
+        done6 = self.run_script("check")
+        self.assertEqual((done6.returncode, done6.stdout.strip()), (0, "ok"), done6.stderr)
+
+        doc5 = model()
+        doc5["externals"] = doc5["externals"][:5]
+        self.write(self.model, doc5)
+        done5 = self.run_script("check")
+        self.assertEqual(done5.returncode, 1)
+        self.assertIn("6 to 20", done5.stdout)
+
+    def test_split_context_and_use_case_models_load_together(self):
+        split_dir = os.path.join(self.tmp, "split")
+        os.makedirs(split_dir)
+        full = model()
+        ctx_path = os.path.join(split_dir, "context-model.json")
+        uc_path = os.path.join(split_dir, "use-case-model.json")
+        self.write(ctx_path, {"system": full["system"], "externals": full["externals"][:6]})
+        self.write(uc_path, {k: full[k] for k in ("actors", "use_cases", "includes", "extends")})
+        for target in (ctx_path, uc_path):
+            with self.subTest(target=os.path.basename(target)):
+                chk = subprocess.run([sys.executable, str(SCRIPT), target, "check"], capture_output=True, text=True, cwd=self.work, env=self.env)
+                self.assertEqual((chk.returncode, chk.stdout.strip()), (0, "ok"), chk.stderr)
+                ctx_run = subprocess.run([sys.executable, str(SCRIPT), target, "context"], capture_output=True, text=True, cwd=self.work, env=self.env)
+                self.assertEqual(ctx_run.returncode, 0, ctx_run.stderr)
+                self.assertIn("Context diagram, Shop", ctx_run.stdout)
+
+    def test_actors_view_wraps_use_cases_in_the_system_and_passes_uc_r43(self):
+        sys.path.insert(0, SCENE_SCRIPTS)
+        import prd_scope_model as SM
+        done = self.run_script("actors", "--viewer", "none", "--out-dir", self.work)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(done.stdout.split()[0]) as f:
+            scene = json.load(f)
+        self.assertIn('group "THE SYSTEM"', self.run_script("actors").stdout)
+        self.assertEqual(SM.inspect_use_case_scene(scene), {"UC.R42": [], "UC.R43": []})
+
+    def test_context_check_ignores_broken_sibling_and_rejects_empty_externals(self):
+        split_dir = os.path.join(self.tmp, "split-broken-uc")
+        os.makedirs(split_dir)
+        full = model()
+        ctx_path = os.path.join(split_dir, "context-model.json")
+        uc_path = os.path.join(split_dir, "use-case-model.json")
+        self.write(ctx_path, {"schema": "prd.context-model.v1", "system": full["system"], "externals": full["externals"][:6]})
+        self.write(uc_path, {"actors": [{"id": "orphan", "name": "Orphan"}], "use_cases": []})
+        chk = subprocess.run([sys.executable, str(SCRIPT), ctx_path, "check"], capture_output=True, text=True, cwd=self.work, env=self.env)
+        self.assertEqual((chk.returncode, chk.stdout.strip()), (0, "ok"), chk.stdout + chk.stderr)
+
+        empty_ctx = os.path.join(self.tmp, "empty-context.json")
+        self.write(empty_ctx, {"schema": "prd.context-model.v1", "system": {"name": "Empty"}, "externals": []})
+        chk_empty = subprocess.run([sys.executable, str(SCRIPT), empty_ctx, "check"], capture_output=True, text=True, cwd=self.work, env=self.env)
+        self.assertEqual(chk_empty.returncode, 1)
+        self.assertIn("6 to 20", chk_empty.stdout)
+
+    def test_parcel_context_and_use_case_models_both_pass_check(self):
+        parcel = SCRIPT.parent.parent / "skills" / "change" / "examples" / "parcel" / "design"
+        for name in ("context-model.json", "use-case-model.json"):
+            with self.subTest(file=name):
+                chk = subprocess.run(
+                    [sys.executable, str(SCRIPT), str(parcel / name), "check"],
+                    capture_output=True, text=True, cwd=self.work, env=self.env,
+                )
+                self.assertEqual((chk.returncode, chk.stdout.strip()), (0, "ok"), chk.stdout + chk.stderr)
 
 
 SCENE_SCRIPTS = str(SCRIPT.parent.parent / "skills" / "change" / "scripts")

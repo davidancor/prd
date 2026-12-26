@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Decomposition
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -26,7 +26,7 @@ All `plans/` paths are relative to the target repo root, the folder that holds `
 - The `notes` JSON holds `use_cases`, `reads`, `writes` and `flow_class`. Check P1 returns BLOCKED when any is missing.
 - The words the user wrote about how to cut the system, quoted verbatim.
 - Rulings the user stated in this conversation, quoted verbatim.
-- The schema root, the app folder of the c1v repo. Without it the schema check is a `GAP`.
+- The bundled schema copy `references/decomposition-plane.schema.json`, validated with `jsonschema`. Without `jsonschema` the schema check is a `GAP`.
 
 ## Output contract
 
@@ -99,8 +99,8 @@ An "ok" or "go" said about something else is not approval. If the user approves 
 The verdict is `PASS`, `ISSUES` or `BLOCKED`. The exit codes are 0, 1 and 2. `BLOCKED` means a flow or an id is broken, so later checks mean nothing.
 
 ```
-python3 scripts/decomposition.py build --spec S.json --flows F.json --out DIR
-python3 scripts/decomposition.py check --decomposition D.json --functions X.json --flows F.json
+python3 "<this skill's base directory>/scripts/decomposition.py" build --spec S.json --flows F.json --out DIR
+python3 "<this skill's base directory>/scripts/decomposition.py" check --decomposition D.json --functions X.json --flows F.json
 ```
 
 ## Contract commands
@@ -108,9 +108,9 @@ python3 scripts/decomposition.py check --decomposition D.json --functions X.json
 `change` calls the script in the form of `skills/change/references/stage-contract.md`. The rules are in `references/checks.md`, under "Contract form".
 
 ```
-python3 scripts/decomposition.py check --copy COPY --report REPORT.json --upstream data-flows=FLOWS_COPY
-python3 scripts/decomposition.py apply --manifest M.json --cr CR-1 --records R.json --out-dir PLANS
-python3 scripts/decomposition.py draw --copy COPY --out decomposition-<YYYYMMDDTHHMMSSZ>.openflow.json
+python3 "<this skill's base directory>/scripts/decomposition.py" check --copy COPY --report REPORT.json --upstream data-flows=FLOWS_COPY
+python3 "<this skill's base directory>/scripts/decomposition.py" apply --manifest M.json --cr CR-1 --records R.json --out-dir PLANS
+python3 "<this skill's base directory>/scripts/decomposition.py" draw --copy COPY --out decomposition-<YYYYMMDDTHHMMSSZ>.openflow.json
 ```
 
 Run these without `-I`. The `jsonschema` module of `python3` does not import under `-I`, and the command then exits 2. `check` runs the rules P1 to P14 and S1, and the G-1 rules `DEC.R01` to `DEC.R38`, which are in `references/checks.md` under "G-1 rules". `draw` needs Node only for the OpenFlowKit CLI path. With another viewer, add `--viewer <v>` to `draw`, then open the file it writes beside the `.openflow.json`.

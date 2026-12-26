@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decision triage stage script. Python 3 standard library only. Run with /usr/local/bin/python3, no -I.
+"""Decision triage stage script. Python 3 standard library only.
 
   decision_triage.py apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>
   decision_triage.py check --copy <merged copy> --report <report.json> --upstream decision-network=<copy>
@@ -9,24 +9,26 @@ section that name a field, reported under their row IDs, plus TRI.A1: every deci
 No c1v schema file defines a triage artifact. The rows map the decision-organization rules of the c1v tradespace schema by analogy.
 The calling form and the exit codes are in ../../change/references/stage-contract.md.
 """
+from dataclasses import dataclass
 import math
 import pathlib
 import re
 import sys
+import types
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "change" / "scripts"))
 import stage_contract as SC  # noqa: E402
+from rule_engine import NotRun, RuleSpec, run_rules  # noqa: E402
 
 STAGE, PREFIX = "decision-triage", "TRI"
 COPY_FILE, UP_FILE = "decision-triage-*.json", "decision-network-[0-9]*.json"
 RECORD_ID = re.compile(r"^(DEC-\d+|TRI\.DEC-\d+|TRI\.[A-Z]+\.\d+)$")
-QUADRANTS = ("q1_high_impact_high_sensitivity", "q2_high_impact_low_sensitivity", "q3_low_impact_high_sensitivity", "q4_low_impact_low_sensitivity")
-
-
-
-
-class NotRun(Exception):
-    """The rule cannot be judged: the rows are absent, or a field that decides it is missing."""
+QUADRANTS = (
+    "q1_high_impact_high_sensitivity",
+    "q2_high_impact_low_sensitivity",
+    "q3_low_impact_high_sensitivity",
+    "q4_low_impact_low_sensitivity",
+)
 
 
 def is_num(v):
@@ -56,14 +58,13 @@ def rid_of(r, i):
     return r["id"] if isinstance(r.get("id"), str) and r["id"] else f"/rows/{i}"
 
 
-# Each element test takes one row. Self-contained tests also run in apply.
-ELEMENT_TESTS = {
+ELEMENT_TESTS = types.MappingProxyType({
     "TRI.R01": lambda r: isinstance(r.get("decision_id"), str) and r["decision_id"] != "",
     "TRI.R02": lambda r: unit(r.get("impact_score")),
     "TRI.R03": lambda r: unit(r.get("sensitivity_score")),
     "TRI.R04": lambda r: r.get("quadrant") in QUADRANTS,
-}
-RANK = {q: i for i, q in enumerate(QUADRANTS)}
+})
+RANK = types.MappingProxyType({q: i for i, q in enumerate(QUADRANTS)})
 
 
 def check_elements(docs):
@@ -95,18 +96,24 @@ def r05(rows):
     qs = [r["quadrant"] for r in rows]
     last_q1 = max((i for i, q in enumerate(qs) if q == QUADRANTS[0]), default=-1)
     first_q4 = next((i for i, q in enumerate(qs) if q == QUADRANTS[3]), -1)
-    return [rid_of(rows[last_q1], last_q1), rid_of(rows[first_q4], first_q4)] if last_q1 >= 0 and first_q4 >= 0 and last_q1 > first_q4 else []
+    if last_q1 >= 0 and first_q4 >= 0 and last_q1 > first_q4:
+        return [rid_of(rows[last_q1], last_q1), rid_of(rows[first_q4], first_q4)]
+    return []
 
 
 def r06(rows):
-    """Each row has an integer decide_order, and every row of an earlier quadrant has a smaller decide_order than every row of a later one."""
+    """Each row has an integer decide_order, and every row of an earlier quadrant has a smaller decide_order than later ones."""
     out = []
     for i, r in enumerate(rows):
         if not is_int(r.get("decide_order")) or r.get("quadrant") not in QUADRANTS:
             out.append(rid_of(r, i))
             continue
-        if any(is_int(s.get("decide_order")) and s.get("quadrant") in QUADRANTS and RANK[s["quadrant"]] > RANK[r["quadrant"]]
-               and s["decide_order"] <= r["decide_order"] for s in rows):
+        if any(
+            is_int(s.get("decide_order")) and s.get("quadrant") in QUADRANTS
+            and RANK[s["quadrant"]] > RANK[r["quadrant"]]
+            and s["decide_order"] <= r["decide_order"]
+            for s in rows
+        ):
             out.append(rid_of(r, i))
     return out
 
@@ -126,34 +133,52 @@ def a1(args):
     return [d for d in ids if d not in have]
 
 
+@dataclass(frozen=True)
+class _TriageCtx:
+    args: object
+    rows: list | None
+    found: dict | None
+    blocked: str | None
+
+
+def _elem_rule(rid):
+    def check(ctx):
+        if ctx.blocked:
+            raise NotRun(ctx.blocked)
+        return ctx.found[rid]
+    return check
+
+
+def _rows_rule(fn):
+    def check(ctx):
+        if ctx.blocked:
+            raise NotRun(ctx.blocked)
+        return fn(ctx.rows)
+    return check
+
+
+TRIAGE_SPECS = (
+    RuleSpec("TRI.R01", "record", "TRI.R01", _elem_rule("TRI.R01")),
+    RuleSpec("TRI.R02", "record", "TRI.R02", _elem_rule("TRI.R02")),
+    RuleSpec("TRI.R03", "record", "TRI.R03", _elem_rule("TRI.R03")),
+    RuleSpec("TRI.R04", "record", "TRI.R04", _elem_rule("TRI.R04")),
+    RuleSpec("TRI.R05", "stage", "TRI.R05", _rows_rule(r05)),
+    RuleSpec("TRI.R06", "record", "TRI.R06", _rows_rule(r06)),
+    RuleSpec("TRI.A1", "stage", "TRI.A1", lambda ctx: a1(ctx.args)),
+)
+
+
 def contract_check(args, report):
     try:
         found, rows = check_elements(args.docs)
         found["TRI.R01"] = sorted(set(found["TRI.R01"]) | set(duplicate_decisions(rows)), key=str)
-        blocked = None
-    except NotRun as e:
-        found, rows, blocked = None, None, str(e)
-    for rid in ("TRI.R01", "TRI.R02", "TRI.R03", "TRI.R04"):
-        if blocked:
-            report.not_run(rid, rid, "record", blocked)
-        else:
-            report.per_record(rid, rid, found[rid])
-    for rid, fn, cls in (("TRI.R05", r05, "stage"), ("TRI.R06", r06, "record")):
-        try:
-            if blocked:
-                raise NotRun(blocked)
-            out = fn(rows)
-        except NotRun as e:
-            report.not_run(rid, rid, cls, str(e))
-            continue
-        if cls == "record":
-            report.per_record(rid, rid, out)
-        else:
-            report.rule(rid, rid, "stage", out)
-    report.rule("TRI.A1", "TRI.A1", "stage", a1(args))
+        ctx = _TriageCtx(args, rows, found, None)
+    except NotRun as exc:
+        ctx = _TriageCtx(args, None, None, str(exc))
+    run_rules(report, TRIAGE_SPECS, ctx)
 
 
-def apply(records, args):
+def apply(records, _args):
     """A row record gets the element tests. Stage effects get the shape check only. Cross-row rules run in check."""
     out = SC.record_shape_problems(records, None)
     for r in records:
@@ -171,10 +196,23 @@ def apply(records, args):
     return out
 
 
-def main(argv=None):
+def _no_older_command(_argv=None):
     print("decision_triage.py has only the stage contract commands: apply and check", file=sys.stderr)
     return SC.BAD_INPUT
 
 
+SPEC = SC.StageSpec(
+    stage=STAGE,
+    script=__file__,
+    apply=apply,
+    check=contract_check,
+    other_commands=_no_older_command,
+)
+
+
+def main(argv=None):
+    return SC.run(SPEC, sys.argv[1:] if argv is None else argv)
+
+
 if __name__ == "__main__":
-    sys.exit(SC.main(STAGE, sys.argv[1:], main, apply=apply, check=contract_check))
+    sys.exit(main())

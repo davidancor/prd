@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # N²
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -48,9 +48,9 @@ Script paths below are relative to this skill directory. Input paths are relativ
 5. Inspect the HTML and draw the matrix. Complete R1, R2 and R3 before reporting drawing verification.
 
 ```sh
-python3 scripts/n2.py init --functions <functions.json> --flows <flows.json> --ffbd <ffbd.json> --decomposition <plane.json> --project-id <project> --out <draft-spec.json>
-python3 scripts/n2.py build --spec <draft-spec.json> --out <project>/plans/system-design/n2-<YYYYMMDDTHHMMSSZ>
-python3 scripts/n2.py check --spec <output>/n2-spec.json --chart <output>/n2-chart-v1.json
+python3 "<this skill's base directory>/scripts/n2.py" init --functions <functions.json> --flows <flows.json> --ffbd <ffbd.json> --decomposition <plane.json> --project-id <project> --out <draft-spec.json>
+python3 "<this skill's base directory>/scripts/n2.py" build --spec <draft-spec.json> --out <project>/plans/system-design/n2-<YYYYMMDDTHHMMSSZ>
+python3 "<this skill's base directory>/scripts/n2.py" check --spec <output>/n2-spec.json --chart <output>/n2-chart-v1.json
 ```
 
 `init` leaves paths empty for the agent to judge. A build without a named system flow returns `ISSUES`.
@@ -63,9 +63,9 @@ Supply explicit `excluded_record_matches` when payload evidence rejects a shared
 `change` calls the script in the form of `skills/change/references/stage-contract.md`. The older commands above stay as they are.
 
 ```sh
-python3 scripts/n2.py check --copy <merged copy> --report <report.json> --upstream decomposition=<copy> --upstream ffbd=<copy> --upstream data-flows=<copy>
-python3 scripts/n2.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
-python3 scripts/n2.py draw --copy <merged copy> --out n2-<YYYYMMDDTHHMMSSZ>.openflow.json
+python3 "<this skill's base directory>/scripts/n2.py" check --copy <merged copy> --report <report.json> --upstream decomposition=<copy> --upstream ffbd=<copy> --upstream data-flows=<copy>
+python3 "<this skill's base directory>/scripts/n2.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/n2.py" draw --copy <merged copy> --out n2-<YYYYMMDDTHHMMSSZ>.openflow.json
 ```
 
 The check needs `jsonschema` and exits 2 without it. `references/checks.md` lists its rule IDs.
@@ -124,9 +124,8 @@ The HTML uses the bundled house stylesheet, with dark colours, visible table bor
 The baseline N2 spec in `skills/change/examples/parcel/` reads the Parcel decomposition, data flows and FFBD. The change walkthrough lists its remaining check findings.
 
 ```sh
-# From the repository root
-python3 skills/n2/scripts/test_n2.py
-python3 skills/n2/scripts/n2.py build --spec skills/change/examples/parcel/design/n2-spec-2026-01-10.json --out <new-stamped-folder>
+python3 "<this skill's base directory>/scripts/test_n2.py"
+python3 "<this skill's base directory>/scripts/n2.py" build --spec "<this skill's base directory>/../change/examples/parcel/design/n2-spec-2026-01-10.json" --out <new-stamped-folder>
 ```
 
 The tests include another domain and mutations for the historical missing-cell and disconnected-loop failures.

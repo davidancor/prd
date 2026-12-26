@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and openpyxl for workbook export. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # FMEA
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -35,13 +35,13 @@ Read `references/spec-format.md` and `references/row-test.md` before writing a r
 Script paths are relative to this skill directory. Run them with `python3`.
 
 ```sh
-python3 scripts/fmea.py init --n2 <chart> --ffbd <ffbd> --flows <flows> --scales <scales> --project-id <id> [--rulings <file>] --out <spec.json>
-python3 scripts/fmea.py init ... --from-register <fmea-early-v1.json> --out <spec.json>
-python3 scripts/fmea.py build --spec <spec.json> --out <project>/plans/system-design/fmea-<YYYYMMDDTHHMMSSZ>
-python3 scripts/fmea.py check --spec <spec.json> [--register <fmea-early-v1.json>]
-python3 scripts/fmea.py add --spec <spec.json> --n2 <newer chart> [--ffbd <newer ffbd>] --out <new-spec.json>
-python3 scripts/fmea.py review --spec <spec.json> --review <review.json> [--rulings <file>] --out <new-spec.json>
-python3 scripts/fmea.py triage --spec <spec.json> --words "<owner ruling, verbatim>" --date <YYYY-MM-DD> --out <new-spec.json>
+python3 "<this skill's base directory>/scripts/fmea.py" init --n2 <chart> --ffbd <ffbd> --flows <flows> --scales <scales> --project-id <id> [--rulings <file>] --out <spec.json>
+python3 "<this skill's base directory>/scripts/fmea.py" init ... --from-register <fmea-early-v1.json> --out <spec.json>
+python3 "<this skill's base directory>/scripts/fmea.py" build --spec <spec.json> --out <project>/plans/system-design/fmea-<YYYYMMDDTHHMMSSZ>
+python3 "<this skill's base directory>/scripts/fmea.py" check --spec <spec.json> [--register <fmea-early-v1.json>]
+python3 "<this skill's base directory>/scripts/fmea.py" add --spec <spec.json> --n2 <newer chart> [--ffbd <newer ffbd>] --out <new-spec.json>
+python3 "<this skill's base directory>/scripts/fmea.py" review --spec <spec.json> --review <review.json> [--rulings <file>] --out <new-spec.json>
+python3 "<this skill's base directory>/scripts/fmea.py" triage --spec <spec.json> --words "<owner ruling, verbatim>" --date <YYYY-MM-DD> --out <new-spec.json>
 ```
 
 No command overwrites a file. Each step writes a new spec or a new stamped folder.
@@ -49,9 +49,9 @@ No command overwrites a file. Each step writes a new spec or a new stamped folde
 `change` runs three more commands, the stage contract of `../change/references/stage-contract.md`:
 
 ```sh
-python3 scripts/fmea.py check --copy <merged copy> --report <report.json> --upstream n2=<copy> --upstream ffbd=<copy> --upstream data-flows=<copy> [--scales <rating-scales.json>] [--rulings <file>]
-python3 scripts/fmea.py apply --manifest <m> --cr <id> --records <records.json> --out-dir <plans>
-python3 scripts/fmea.py draw --copy <merged copy> --out fmea-<YYYYMMDDTHHMMSSZ>.openflow.json --upstream n2=<copy> --upstream ffbd=<copy> --upstream data-flows=<copy> --scales <rating-scales.json>
+python3 "<this skill's base directory>/scripts/fmea.py" check --copy <merged copy> --report <report.json> --upstream n2=<copy> --upstream ffbd=<copy> --upstream data-flows=<copy> [--scales <rating-scales.json>] [--rulings <file>]
+python3 "<this skill's base directory>/scripts/fmea.py" apply --manifest <m> --cr <id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/fmea.py" draw --copy <merged copy> --out fmea-<YYYYMMDDTHHMMSSZ>.openflow.json --upstream n2=<copy> --upstream ffbd=<copy> --upstream data-flows=<copy> --scales <rating-scales.json>
 ```
 
 The contract `check` reads the three upstream copies, never the paths pinned in the spec. `references/checks.md` lists its rules. A missing `jsonschema` module exits 2. `apply` checks each `FM.<n>` record body against the element of the pinned schema and against the record rules of `check` that a body alone decides. It checks `RES.FM.<n>` residual rows against the pinned residual schema and the residual record rules, and `REV.<n>` reviews for shape. It checks `EFF.fmea.<CR>` stage effects for shape only.
@@ -182,8 +182,8 @@ Give the verdict first. `ISSUES` with its reasons is a complete answer. Never re
 The baseline in `skills/change/examples/parcel/` includes a rated Parcel FMEA. Its change walkthrough lists the known gaps.
 
 ```sh
-python3 skills/fmea/scripts/test_fmea.py
-python3 skills/fmea/scripts/fmea.py build --spec skills/change/examples/parcel/design/fmea-spec-2026-01-10.json --out <new-stamped-folder>
+python3 "<this skill's base directory>/scripts/test_fmea.py"
+python3 "<this skill's base directory>/scripts/fmea.py" build --spec "<this skill's base directory>/../change/examples/parcel/design/fmea-spec-2026-01-10.json" --out <new-stamped-folder>
 ```
 
 `jsonschema` provides S1. Without it S1 reports `GAP`. Install it with `pip install jsonschema`.

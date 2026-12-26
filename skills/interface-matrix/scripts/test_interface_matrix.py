@@ -41,7 +41,10 @@ def upstream_args(skip=()):
     return out
 
 
-def build(out_dir, spec=SPEC, smap=MAP, skip=()):
+def build(out_dir, **opts):
+    spec = opts.get('spec', SPEC)
+    smap = opts.get('smap', MAP)
+    skip = opts.get('skip', ())
     return run('build', *upstream_args(skip), '--spec', spec, '--subsystem-map', smap, '--out-dir', out_dir, '--stamp', STAMP)
 
 
@@ -107,14 +110,22 @@ class Built(unittest.TestCase):
     def upstream(self, skip=()):
         return {s: SC.copy_docs(str(UP / s)) for s in STAGES if s not in skip}
 
-    def rules(self, doc=None, skip=(), workbook=True, markdown=True, smap=True, changed=()):
+    def rules(self, doc=None, **opts):
         """Run every rule in process and return {rule_id: rule entry}."""
+        skip = opts.get('skip', ())
+        workbook = opts.get('workbook', True)
+        markdown = opts.get('markdown', True)
+        smap = opts.get('smap', True)
+        changed = opts.get('changed', ())
         report = SC.Report('interface-matrix', str(SCRIPT), str(self.json_path))
         report.changed = list(changed)
-        IM.run_rules(report, doc or self.doc, self.upstream(skip),
-                     workbook=str(self.xlsx_path) if workbook is True else workbook,
-                     markdown=str(self.md_path) if markdown is True else markdown,
-                     subsystem_map=load(MAP) if smap is True else smap)
+        ctx = IM.RuleContext(
+            up=self.upstream(skip),
+            workbook=str(self.xlsx_path) if workbook is True else workbook,
+            markdown=str(self.md_path) if markdown is True else markdown,
+            subsystem_map=load(MAP) if smap is True else smap,
+        )
+        IM.run_rules(report, doc or self.doc, ctx)
         return {r['rule_id']: r for r in report.rules}
 
     def failing(self, rules):
@@ -516,7 +527,7 @@ class TheRules(Built):
         row = tabs['SS.2'][0]
         row['provided_to'] = ['SS.2', 'SS.9']
         report = SC.Report('interface-matrix', str(SCRIPT), str(self.json_path))
-        IM.row_rules(report, self.doc, tabs, self.upstream())
+        IM.row_rules(report, self.doc, (tabs, self.upstream()))
         failing = self.failing({r['rule_id']: r for r in report.rules})
         self.assertTrue(any('SS.9' in e for e in failing['IM.R1']), failing)
         self.assertTrue(any('SS.2' in e for e in failing['IM.R5']), failing)

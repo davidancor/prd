@@ -18,7 +18,7 @@
     "n2-chart-2026-01-10.json",
     "n2-spec-2026-01-10.json"
    ],
-   "copy_sha256": "a1804489d009d5d681de7f2c402af4796bdca53acb6b5e701d9115f1dd9e6a0d"
+   "copy_sha256": "186c57d13e46cd5d1d14e083ccb842ebe5fd29d172932dfaf4b1015a611b23f8"
   },
   {
    "stage": "form-function",
@@ -31,7 +31,7 @@
     "phase-5-concept-expansion-20260110.json",
     "requirement-allocation-20260110.json"
    ],
-   "copy_sha256": "78c82354118f2fb9989fb2d951398b100ee23e7adbc6587556183de5bbeaf5b5"
+   "copy_sha256": "7aedd5c4e0fcfa0bd9206ddeacc4baecaa08a509024855892e48e055ecfac98e"
   },
   {
    "stage": "data-flows",
@@ -39,7 +39,7 @@
     "data-flows-runtime-envelope-2026-01-10.json",
     "data-flows-v1-2026-01-10.json"
    ],
-   "copy_sha256": "f07c258d87e7eacabaaa4737daf98c735a8c9e31e5eec1123e31481e3f2b4171"
+   "copy_sha256": "44af52e5d079573a3d79560dadc3a10e9fe11c71e3e4af651c4b4fd43a60e9f3"
   },
   {
    "stage": "requirements",
@@ -54,7 +54,7 @@
     "requirements-ingest-20260110.json",
     "requirements-needs-goals-20260110.json"
    ],
-   "copy_sha256": "0a3ac508deb7642fdf4c06cb002dcfd75bfb6945ac2492fd21d4fc075d080058"
+   "copy_sha256": "f0bcb385ccd59ae2870e5748472fa7e3518949eabfad8138b1fd6882241f3ea6"
   },
   {
    "stage": "decision-network",
@@ -66,7 +66,7 @@
     "optimization-patterns-20260110.json",
     "tradespace-20260110.json"
    ],
-   "copy_sha256": "e14b40598a0fa8e2005a98692356b1e640af7d99779da8b85067f18cbf5c2283"
+   "copy_sha256": "b9f0bf08fed3b17d76a4c8be4cf1a34a60bc6eada44d3a2b235acb631de42261"
   }
  ],
  "inputs": {

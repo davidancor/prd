@@ -13,7 +13,7 @@
     "check_id": {
       "type": "string",
       "pattern": "^([0-9a-f]{64}|not-built|no-file)$",
-      "description": "sha256 of the owning script file, `not-built` for a stage with no script, or `no-file` for a project with no file of the stage. fold.py compares counts only between reports with one check_id."
+      "description": "Closure sha256 over the owning script, its non-test sibling .py files, the change-kernel .py modules, and any pinned schema files (from stage_contract.compute_check_id), `not-built` for a stage with no script, or `no-file` for a project with no file of the stage. fold.py compares counts only between reports with one check_id."
     },
     "copy": {
       "type": "object",

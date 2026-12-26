@@ -276,8 +276,9 @@ class Apply(Tmp):
         t = copy.deepcopy(next(t for t in load(GOOD)['tables'] if t['name'] == name))
         return t.pop('id'), t
 
-    def record(self, rid, body, action='revise', kind='table'):
-        return {'id': rid, 'action': action, 'kind': kind, 'up': ['CR-1', 'CL.04'], 'body': body}
+    def record(self, rid, body, **opts):
+        return {'id': rid, 'action': opts.get('action', 'revise'), 'kind': opts.get('kind', 'table'),
+                'up': ['CR-1', 'CL.04'], 'body': body}
 
     def database_body(self, name):
         db = copy.deepcopy(next(d for d in load(GOOD)['databases'] if d['name'] == name))
@@ -286,7 +287,7 @@ class Apply(Tmp):
 
     def test_a_good_prefixed_database_record_passes(self):
         records = [self.record('DS.DB.notify', self.database_body('notify'), kind='database'),
-                   self.record('DS.DB.cache', self.database_body('shop'), 'add', 'database'),
+                   self.record('DS.DB.cache', self.database_body('shop'), action='add', kind='database'),
                    {'id': 'DS.DB.shop', 'action': 'retire', 'up': ['CR-1']}]
         self.assertEqual(DS.contract_apply(records, None), [])
 
@@ -411,7 +412,7 @@ class MergeTargets(Tmp):
         self.assertEqual([d['id'] for d in model['databases']], ['DB.shop', 'DB.notify'])
         model['derived_links'], model['not_stored'] = [], []
         up = DS.Upstream({s: {p.name: load(p) for p in sorted((SHOP / 'upstream' / s).glob('*.json'))} for s in STAGES})
-        out = DS.evaluate(model, up, DS.Inventory(load(INVENTORY)), DS.Tooling(load(TOOLING)))
+        out = DS.evaluate(model, up, DS.CheckInputs(inv=DS.Inventory(load(INVENTORY)), tooling=DS.Tooling(load(TOOLING))))
         self.assertEqual({k: v for k, v in out.items() if not isinstance(v, DS.NotRun) and v}, {})
 
     def test_the_database_record_takes_the_prefix_and_every_other_kind_keeps_its_ID(self):

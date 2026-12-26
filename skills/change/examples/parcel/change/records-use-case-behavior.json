@@ -4,7 +4,8 @@
     "action": "add",
     "kind": "use_case_behavior",
     "up": [
-      "uc-04"
+      "uc-04",
+      "ACT.pickup-point"
     ],
     "body": {
       "uc_name": "Collect a parcel at a pickup point",

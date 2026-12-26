@@ -29,9 +29,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/release-check.py --tests --example
 
 The release checker runs pytest files separately to avoid duplicate module names.
 Stage entrypoints declared in `skills/change/stages.json` are excluded from pytest discovery.
-Never run private fixtures in the public test suite.
-The private source README keeps a repository token that export replaces.
-A public candidate must contain the actual repository name. In the source checkout, the static checks apply the export allowlist and preview the public install lines.
+Tests must use synthetic, self-contained fixtures with no external repository dependencies.
+`README.md` must contain the public repository install commands with no unfilled placeholder tokens.
 
 ## Skill entrypoints
 

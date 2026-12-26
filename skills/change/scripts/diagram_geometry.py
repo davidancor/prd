@@ -92,12 +92,12 @@ def label_size(text):
         else:
             line = f"{line} {word}".strip()
     lines.append(line)
-    widest = min(LABEL_CHAR_PX * max(len(l) for l in lines), LABEL_WRAP_PX)
+    widest = min(LABEL_CHAR_PX * max(len(ln) for ln in lines), LABEL_WRAP_PX)
     return widest + LABEL_PAD_PX, 20 + LABEL_LINE_PX * (len(lines) - 1)
 
 
 def point_along(points, ratio):
-    """((x, y), horizontal) at ratio of the length of the polyline through points. horizontal tells which way the segment there runs."""
+    """((x, y), horizontal) at ratio of the length of the polyline through points."""
     lengths = [abs(b[0] - a[0]) + abs(b[1] - a[1]) for a, b in zip(points, points[1:])]
     left = ratio * sum(lengths)
     for (a, b), length in zip(zip(points, points[1:]), lengths):
@@ -105,19 +105,32 @@ def point_along(points, ratio):
             t = left / length if length else 0
             return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), a[1] == b[1]
         left -= length
+    return points[-1], True
 
 
 def boxes_overlap(a, b, margin=0):
-    return a[0] < b[0] + b[2] + margin and b[0] < a[0] + a[2] + margin and a[1] < b[1] + b[3] + margin and b[1] < a[1] + a[3] + margin
+    return (
+        a[0] < b[0] + b[2] + margin
+        and b[0] < a[0] + a[2] + margin
+        and a[1] < b[1] + b[3] + margin
+        and b[1] < a[1] + a[3] + margin
+    )
 
 
-def end_point(box, shape, side, ratio):
-    """Where an arrow meets a node: the point at ratio along the named side of its box. An ellipse is met on its curve."""
+def end_point(box, *args):
+    """Where an arrow meets a node: end_point(box, shape, side, ratio). An ellipse is met on its curve."""
+    shape, side, ratio = args
     x, y, w, h = box[:4]
     if side in ("left", "right") and shape == "ellipse":
         reach = math.sqrt(max(0, 1 - ((ratio - 0.5) * 2) ** 2)) * w / 2
         return (x + w / 2 + (reach if side == "right" else -reach), y + h * ratio)
-    return {"left": (x, y + h * ratio), "right": (x + w, y + h * ratio), "top": (x + w * ratio, y), "bottom": (x + w * ratio, y + h)}[side]
+    sides = {
+        "left": (x, y + h * ratio),
+        "right": (x + w, y + h * ratio),
+        "top": (x + w * ratio, y),
+        "bottom": (x + w * ratio, y + h),
+    }
+    return sides[side]
 
 
 def _end_point(page_nodes, boxes, end):
@@ -129,17 +142,18 @@ def _end_point(page_nodes, boxes, end):
 
 
 def _label_boxes(page):
-    """{connector id: (x, y, width, height)} of each arrow label, centered on its ratio along the arrow through its waypoints."""
+    """{connector id: (x, y, width, height)} of each arrow label."""
     boxes, out = _boxes(page), {}
     nodes = {n["id"]: n for n in page["nodes"]}
-    for c in page["connectors"]:
-        if not c["labels"]:
+    for conn in page["connectors"]:
+        if not conn["labels"]:
             continue
-        points = [_end_point(nodes, boxes, c["source"])] + [(w["x"], w["y"]) for w in c["waypoints"]] + [_end_point(nodes, boxes, c["target"])]
-        label = c["labels"][0]
+        waypoints = [(w["x"], w["y"]) for w in conn["waypoints"]]
+        points = [_end_point(nodes, boxes, conn["source"])] + waypoints + [_end_point(nodes, boxes, conn["target"])]
+        label = conn["labels"][0]
         (x, y), _ = point_along(points, label["pathRatio"])
         w, h = label_size(label["text"])
-        out[c["id"]] = (x + label["offset"]["x"] - w / 2, y + label["offset"]["y"] - h / 2, w, h)
+        out[conn["id"]] = (x + label["offset"]["x"] - w / 2, y + label["offset"]["y"] - h / 2, w, h)
     return out
 
 
@@ -152,8 +166,13 @@ def overlapping_labels(scene):
 
 
 def labels_past_shapes(scene):
-    return [n["id"] for page in scene["pages"] for n in page["nodes"]
-            if n["content"].get("shape") in ("ellipse", "cylinder") and n["size"]["width"] < NODE_FIT_PX * len(n["content"]["label"])]
+    return [
+        n["id"]
+        for page in scene["pages"]
+        for n in page["nodes"]
+        if n["content"].get("shape") in ("ellipse", "cylinder")
+        and n["size"]["width"] < NODE_FIT_PX * len(n["content"]["label"])
+    ]
 
 
 def overlapping_nodes(scene):

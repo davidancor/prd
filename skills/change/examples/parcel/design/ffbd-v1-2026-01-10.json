@@ -2,8 +2,8 @@
  "_schema": "module-3.ffbd.v1",
  "_output_path": "ffbd-v1-2026-01-10.json",
  "_upstream_refs": {
-  "scope_tree": "parcel-design-2026-01-10.openflow.json",
-  "context_diagram": "parcel-design-2026-01-10.openflow.json",
+  "scope_tree": "use-case-model.json",
+  "context_diagram": "context-model.json",
   "data_flows": "data-flows-v1-2026-01-10.json",
   "ffbd_top_level": "F.0 in this file"
  },

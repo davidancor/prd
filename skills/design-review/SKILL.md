@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Design review
@@ -30,7 +30,7 @@ Script paths are relative to this skill folder.
 1. Prepare one packet for every stage file under review, in one run.
 
    ```sh
-   python3 scripts/design_review.py prepare --stage class-model=<file> --stage data-schema=<file> --stage api-design=<file> --author-session class-model=<session> --author-session data-schema=<session> --author-session api-design=<session> --context data-flows=<file> --out <plans>/design-review-packet-<YYYYMMDDTHHMMSSZ>.json
+   python3 "<this skill's base directory>/scripts/design_review.py" prepare --stage class-model=<file> --stage data-schema=<file> --stage api-design=<file> --author-session class-model=<session> --author-session data-schema=<session> --author-session api-design=<session> --context data-flows=<file> --out <plans>/design-review-packet-<YYYYMMDDTHHMMSSZ>.json
    ```
 
 2. Judge each rule on its packet rows only, with the packet's `context` for what a flow shows. Never open a stage file by hand to find records. If a rule needs a field the packet does not show, fix `prepare` first, with a test.
@@ -38,14 +38,14 @@ Script paths are relative to this skill folder.
 4. Write the collision table before any finding is final. Then run the check.
 
    ```sh
-   python3 scripts/design_review.py check --findings <findings.json> --packet <packet.json> --report <report.json>
+   python3 "<this skill's base directory>/scripts/design_review.py" check --findings <findings.json> --packet <packet.json> --report <report.json>
    ```
 
 5. Fix each failing rule in the findings file and check again. When only `DR.K8` fails, build the markdown and check with it.
 
    ```sh
-   python3 scripts/design_review.py build --findings <findings.json> --packet <packet.json> --out <plans>/design-review-<YYYYMMDDTHHMMSSZ>.md
-   python3 scripts/design_review.py check --findings <findings.json> --packet <packet.json> --report <report-2.json> --markdown <plans>/design-review-<YYYYMMDDTHHMMSSZ>.md
+   python3 "<this skill's base directory>/scripts/design_review.py" build --findings <findings.json> --packet <packet.json> --out <plans>/design-review-<YYYYMMDDTHHMMSSZ>.md
+   python3 "<this skill's base directory>/scripts/design_review.py" check --findings <findings.json> --packet <packet.json> --report <report-2.json> --markdown <plans>/design-review-<YYYYMMDDTHHMMSSZ>.md
    ```
 
 Use the Python that has `jsonschema`. Every command refuses to overwrite a file.

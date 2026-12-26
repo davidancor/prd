@@ -2,7 +2,6 @@
 """Small independent fixtures plus mutations of historical N² failure modes."""
 import copy
 import datetime
-import json
 from pathlib import Path
 import subprocess
 import sys
@@ -56,7 +55,7 @@ class N2Tests(unittest.TestCase):
         self.chart = copy.deepcopy(self.expected)
 
     def result(self):
-        return n2.check(self.chart, self.expected, self.spec, self.data)
+        return n2.check(n2.CheckBundle(self.chart, self.expected, self.spec, self.data))
 
     def failed(self, key):
         self.assertEqual(next(c['status'] for c in self.result()['checks'] if c['id'] == key), 'FAIL')
@@ -184,7 +183,7 @@ class N2Tests(unittest.TestCase):
                                        {'from': 'F.2.1', 'to': 'F.1.1', 'kind': 'trigger'}]
         chart = n2.derive(self.spec, self.data, self.hashes)
         self.assertEqual([p['function_walk']['status'] for p in chart['system_flows'] + chart['control_loops']], ['PASS', 'PASS'])
-        self.assertEqual(n2.check(chart, chart, self.spec, self.data)['verdict'], 'PASS')
+        self.assertEqual(n2.check(n2.CheckBundle(chart, chart, self.spec, self.data))['verdict'], 'PASS')
 
     def test_schema_rejects_malformed_interface_id(self):
         self.chart['interfaces'][0]['id'] = 'IF-1'
@@ -215,7 +214,7 @@ class N2Tests(unittest.TestCase):
         candidate = next(x for x in chart['interfaces'] if x['to'] == 'F.3')
         self.assertEqual(candidate['evidence_kind'], 'candidate')
         self.assertEqual(candidate['records'][0]['evidence'][0]['flow_ids'], ['DE.01','DE.04'])
-        self.assertEqual(n2.check(chart, chart, self.spec, self.data)['verdict'], 'ISSUES')
+        self.assertEqual(n2.check(n2.CheckBundle(chart, chart, self.spec, self.data))['verdict'], 'ISSUES')
 
     def test_summary_only_hop_cannot_prove_route(self):
         self.data['ffbd']['arrows'].append({'from':'F.2','to':'F.3','kind':'trigger'})

@@ -6,10 +6,10 @@
  "root": "change",
  "stages": {
   "context-diagram": [
-   {"path": "design/parcel-design-2026-01-10.openflow.json", "pages": ["parcel-design:page-1"], "note": "Page 1 of the design canvas holds the context diagram."}
+   {"path": "design/context-model.json"}
   ],
   "use-cases": [
-   {"path": "design/parcel-design-2026-01-10.openflow.json", "pages": ["parcel-design:page-2", "parcel-design:page-3"], "note": "Page 2 holds the use case inventory, one frame per actor. Page 3 holds the use case diagram."}
+   {"path": "design/use-case-model.json"}
   ],
   "data-flows": [
    {"path": "design/data-flows-v1-2026-01-10.json"},
@@ -103,11 +103,13 @@
  },
  "links": [
   {"from": "context-diagram", "to": "use-cases", "class": "inferred",
-   "note": "No file records this link. Both stages live on one canvas, and the use case frames name the externals of the context diagram as actors."},
+   "note": "The use-case-model.json actors reference context-model.json externals by external_id. It holds no hash."},
   {"from": "context-diagram", "to": "data-flows", "class": "inferred",
-   "note": "The data flows file names the canvas by its bare file name in _upstream_refs/context_diagram. It holds no hash."},
+   "note": "The data flows file names context-model.json by its bare file name in _upstream_refs/context_diagram. It holds no hash."},
+  {"from": "use-cases", "to": "data-flows", "class": "inferred",
+   "note": "The data flows file names use-case-model.json by its bare file name in _upstream_refs/scope_tree and cites UC01 to UC03 in flow notes. It holds no hash."},
   {"from": "context-diagram", "to": "ffbd", "class": "inferred",
-   "note": "The ffbd file names the canvas by its bare file name in _upstream_refs/context_diagram. It holds no hash."},
+   "note": "The ffbd file names context-model.json by its bare file name in _upstream_refs/context_diagram. It holds no hash."},
   {"from": "data-flows", "to": "decomposition", "class": "inferred",
    "note": "The decomposition functions file names the data flows file by its bare file name in upstream/data_flows. It holds no hash."},
   {"from": "data-flows", "to": "ffbd", "class": "inferred",
@@ -128,7 +130,7 @@
    {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/source_hashes/flows", "kind": "sha256"},
    {"artifact": "design/n2-chart-2026-01-10.json", "pointer": "/provenance/data_flows_sha", "kind": "sha256"}]},
   {"from": "use-cases", "to": "use-case-behavior", "class": "inferred",
-   "note": "The behaviors file names no canvas and pins no hash. Its uc_id values UC01 to UC03 match the use cases drawn on the canvas."},
+   "note": "The behaviors file names no use-case file and pins no hash. Its uc_id values UC01 to UC03 match uc-01 to uc-03 in use-case-model.json."},
   {"from": "n2", "to": "fmea", "class": "pinned", "evidence": [
    {"artifact": "design/fmea-spec-2026-01-10.json", "pointer": "/source_hashes/n2", "kind": "sha256"}]},
   {"from": "ffbd", "to": "fmea", "class": "pinned", "evidence": [
@@ -136,7 +138,7 @@
   {"from": "data-flows", "to": "fmea", "class": "pinned", "evidence": [
    {"artifact": "design/fmea-spec-2026-01-10.json", "pointer": "/source_hashes/flows", "kind": "sha256"}]},
   {"from": "use-cases", "to": "requirements", "class": "pinned",
-   "note": "The pin holds the hash of the whole canvas file, which also holds the context diagram page.",
+   "note": "The pin holds the sha256 of design/use-case-model.json.",
    "evidence": [
    {"artifact": "design/requirements-20260110.json", "pointer": "/metadata/sources/0/sha256", "kind": "sha256"}]},
   {"from": "use-case-behavior", "to": "requirements", "class": "pinned", "evidence": [

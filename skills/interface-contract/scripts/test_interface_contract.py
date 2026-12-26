@@ -45,14 +45,14 @@ class InterfaceContractTests(unittest.TestCase):
             os.path.join(tmp, "interface-contract-20261201T120000Z.md"),
         )
 
-    def _run_check(self, contract_path, tmp, md_path=None, upstream=None, require_upstream=False):
+    def _run_check(self, contract_path, tmp, **opts):
         report_path = os.path.join(tmp, f"report-{len(os.listdir(tmp))}.json")
         argv = ["check", "--copy", contract_path, "--report", report_path]
-        if md_path:
-            argv.extend(["--markdown", md_path])
-        if upstream:
-            argv.extend(["--upstream", f"api-design={upstream}"])
-        if require_upstream:
+        if opts.get("md_path"):
+            argv.extend(["--markdown", opts["md_path"]])
+        if opts.get("upstream"):
+            argv.extend(["--upstream", f"api-design={opts['upstream']}"])
+        if opts.get("require_upstream"):
             argv.append("--require-upstream")
         rc = IC.main(argv)
         return rc, _load_json(report_path)

@@ -3,10 +3,8 @@
 
 Run: python3 -m pytest skills/design-review/scripts -q -p no:cacheprovider
 """
-import copy
 import datetime
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -43,7 +41,9 @@ def run(*args):
 FLOWS = 'data-flows-v1-tools.json'
 
 
-def stage_args(folder=FIX, stages=STAGES, sessions=True, context=True):
+def stage_args(folder=FIX, stages=STAGES, **opts):
+    sessions = opts.get('sessions', True)
+    context = opts.get('context', True)
     out = []
     for stage, file in stages.items():
         out += ['--stage', f'{stage}={Path(folder) / file}']
@@ -61,7 +61,10 @@ def prepare(tmp, **kw):
     return packet
 
 
-def check(tmp, findings, packet, markdown=None, n=0):
+def check(*pos, **opts):
+    tmp, findings, packet = pos
+    markdown = opts.get('markdown')
+    n = opts.get('n', 0)
     report = Path(tmp) / name('report', n)
     args = ['check', '--findings', findings, '--packet', packet, '--report', report]
     if markdown:
@@ -368,7 +371,7 @@ class Check(unittest.TestCase):
         self.tmp.cleanup()
 
     def judge(self, doc, n=0, markdown=None):
-        return check(self.tmp.name, write(self.tmp.name, doc, n), self.packet, markdown, n)
+        return check(self.tmp.name, write(self.tmp.name, doc, n), self.packet, markdown=markdown, n=n)
 
     def test_the_good_findings_fail_only_the_markdown_rule_with_no_markdown(self):
         r, doc = check(self.tmp.name, GOOD, self.packet)
@@ -381,7 +384,7 @@ class Check(unittest.TestCase):
         md = Path(self.tmp.name) / name('markdown')
         b = run('build', '--findings', GOOD, '--packet', self.packet, '--out', md)
         self.assertEqual(b.returncode, 0, b.stderr)
-        r, doc = check(self.tmp.name, GOOD, self.packet, md)
+        r, doc = check(self.tmp.name, GOOD, self.packet, markdown=md)
         self.assertEqual(r.returncode, 0, failing(doc))
         self.assertEqual(doc['verdict'], 'pass')
         ids = {x['rule_id'] for x in doc['rules']}
@@ -598,7 +601,7 @@ class Build(unittest.TestCase):
         lines = [ln for ln in self.out_md.read_text().splitlines() if not ln.startswith('| DF-2 |')]
         tampered = Path(self.tmp.name) / name('markdown', 1)
         tampered.write_text('\n'.join(lines) + '\n')
-        r, rep = check(self.tmp.name, GOOD, self.packet, tampered)
+        r, rep = check(self.tmp.name, GOOD, self.packet, markdown=tampered)
         self.assertEqual(failing(rep), ['DR.K8'])
         self.assertNotIn('not_run', next(x for x in rep['rules'] if x['rule_id'] == 'DR.K8'))
 

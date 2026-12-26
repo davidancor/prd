@@ -1,3 +1,9 @@
 .DS_Store
-ffbd-workspace/
+.pytest_cache/
+.venv/
+.verify/
+.worktrees/
 __pycache__/
+*.py[cod]
+assets/**/*.mp4
+ffbd-workspace/

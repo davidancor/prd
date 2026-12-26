@@ -1,9 +1,18 @@
 """Shared helpers for the prd:change scripts: hashing, stage graph, manifest and delta loading, ID sets."""
+from __future__ import annotations
+
+import datetime
 import glob
 import hashlib
 import json
 import os
 import re
+import sys
+
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+import prd_scope_model as SM  # noqa: E402
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The prd root. Each stage's 'script' in stages.json is a path from here.
@@ -16,22 +25,28 @@ ACTIONS = ("add", "revise", "retire")
 SLICE_STAGE = "slice-plans"
 # A map keyed by IDs, such as data-flows processes {"P.1": ...} and externals {"EXT.01": ...}.
 ID_KEY = re.compile(r"^[A-Z][A-Z0-9]{0,5}[.-]\d+(?:\.\d+)*$")
+_STAGES_NOTE = "stages.json gained this edge after the baseline manifest was written"
+
+
+class ChangeError(Exception):
+    """Domain error raised by prd:change library helpers and converted to SystemExit in CLI main()."""
 
 
 def sha256_file(path):
     h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
 
 
 def canvas_pages(path, page_ids):
-    doc = json.load(open(path))
+    with open(path, encoding="utf-8") as fh:
+        doc = json.load(fh)
     found = {p.get("id"): p for p in doc.get("pages", [])}
     missing = [p for p in page_ids if p not in found]
     if missing:
-        raise SystemExit(f"{path}: pages not found: {missing}")
+        raise ChangeError(f"{path}: pages not found: {missing}")
     return [found[p] for p in page_ids]
 
 
@@ -57,33 +72,36 @@ def rebased(path, rebase):
 
 
 def load_stages(path=STAGES_PATH):
-    d = json.load(open(path))
-    order = [s["id"] for s in sorted(d["stages"], key=lambda s: s["n"])]
-    edges = [(e["from"], e["to"]) for e in d["edges"]]
-    return d, order, edges
+    with open(path, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    order = [s["id"] for s in sorted(doc["stages"], key=lambda s: s["n"])]
+    edges = [(e["from"], e["to"]) for e in doc["edges"]]
+    return doc, order, edges
+
+
+def _append_missing_links(manifest, edges, have):
+    known = {(link["from"], link["to"]) for link in manifest["links"]}
+    for a, b in edges:
+        if (a, b) not in known and a in have and b in have:
+            manifest["links"].append({
+                "from": a, "to": b, "class": "added", "status": "inferred",
+                "pin": [], "evidence": [], "note": _STAGES_NOTE,
+            })
 
 
 def fill_stages(manifest, stages_path=STAGES_PATH):
-    """Give the manifest an empty entry for each stage that stages.json gained after the manifest was written.
-
-    The change is in memory. fold.py and seed.py write it into the next manifest.
-    """
+    """Give the manifest empty entries and links for stages and edges stages.json gained after it was written."""
     sdoc, order, edges = load_stages(stages_path)
     have = {s["id"] for s in manifest["stages"]}
     new = [s for s in sdoc["stages"] if s["id"] not in have]
-    if not new:
-        return manifest
-    for s in new:
-        manifest["stages"].append({"id": s["id"], "n": s["n"], "skill": s["skill"], "artifacts": []})
-    added = {s["id"] for s in new}
-    known = {(l["from"], l["to"]) for l in manifest["links"]}
-    for a, b in edges:
-        if (a, b) not in known and (a in added or b in added):
-            manifest["links"].append({"from": a, "to": b, "class": "added", "status": "inferred", "pin": [], "evidence": [],
-                                      "note": "stages.json gained this edge after the baseline manifest was written"})
-    manifest["stages"].sort(key=lambda s: order.index(s["id"]) if s["id"] in order else len(order))
-    for n, s in enumerate(manifest["stages"], 1):
-        s["n"] = n
+    for stage in new:
+        manifest["stages"].append({"id": stage["id"], "n": stage["n"], "skill": stage["skill"], "artifacts": []})
+        have.add(stage["id"])
+    _append_missing_links(manifest, edges, have)
+    if new:
+        manifest["stages"].sort(key=lambda s: order.index(s["id"]) if s["id"] in order else len(order))
+        for n, stage in enumerate(manifest["stages"], 1):
+            stage["n"] = n
     return manifest
 
 
@@ -111,58 +129,66 @@ def ancestors(edges, stage):
 
 
 def load_object(path, what):
-    """The parsed JSON object in a file. Ends with a message that names the file when it cannot be read or is not an object."""
+    """The parsed JSON object in a file. Raises ChangeError naming the file when unreadable or not an object."""
     try:
-        with open(path) as f:
-            doc = json.load(f)
-    except (OSError, ValueError) as e:
-        raise SystemExit(f"{what} {path} cannot be read as JSON: {e}")
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise ChangeError(f"{what} {path} cannot be read as JSON: {exc}")
     if not isinstance(doc, dict):
-        raise SystemExit(f"{what} {path} is not a JSON object")
+        raise ChangeError(f"{what} {path} is not a JSON object")
     return doc
 
 
 def load_manifest(path):
-    m = load_object(path, "manifest")
-    if m.get("_schema") != MANIFEST_SCHEMA:
-        raise SystemExit(f"{path}: not a {MANIFEST_SCHEMA} manifest")
-    return m
+    manifest = load_object(path, "manifest")
+    if manifest.get("_schema") != MANIFEST_SCHEMA:
+        raise ChangeError(f"{path}: not a {MANIFEST_SCHEMA} manifest")
+    return manifest
+
+
+def _manifest_candidate_stamp(path, project, name_re):
+    match = name_re.match(os.path.basename(path))
+    if not match:
+        return None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict) or doc.get("_schema") != MANIFEST_SCHEMA or doc.get("project") != project:
+        return None
+    return doc.get("produced_at") or match.group(1)
+
+
+def _scan_manifest_folder(folder, seen, spec):
+    project, name_re, pattern, own = spec
+    found = []
+    for candidate in glob.glob(os.path.join(folder, pattern)):
+        abs_p = os.path.abspath(candidate)
+        if abs_p in seen:
+            continue
+        seen.add(abs_p)
+        stamp = _manifest_candidate_stamp(abs_p, project, name_re)
+        if stamp and stamp > own:
+            found.append((stamp, abs_p))
+    return found
 
 
 def newer_manifests(manifest, manifest_path, folders=()):
-    """Manifests of the same project that are newer than this one, oldest first, as (stamp, path).
-
-    A fold from any manifest but the newest forks the chain: two changes would each fold from one base
-    and neither would see the other. Looks beside the manifest, in its root and in the given folders.
-    The produced_at inside a file decides. The file name only picks the candidates.
-    """
+    """Manifests of the same project that are newer than this one, oldest first, as (stamp, path)."""
     project = manifest.get("project")
     if not project or not manifest_path:
         return []
-    name = re.compile(r"^change-links-" + re.escape(str(project)) + r"-(\d{8}T\d{6}Z)\.json$")
+    name_re = re.compile(r"^change-links-" + re.escape(str(project)) + r"-(\d{8}T\d{6}Z)\.json$")
     here = os.path.abspath(manifest_path)
-    mine = name.match(os.path.basename(here))
+    mine = name_re.match(os.path.basename(here))
     own = manifest.get("produced_at") or (mine.group(1) if mine else "")
     seen, out = {here}, []
+    spec = (project, name_re, f"change-links-{glob.escape(str(project))}-*.json", own)
     for folder in [os.path.dirname(here), manifest.get("root")] + list(folders):
-        if not folder or not os.path.isdir(folder):
-            continue
-        for p in glob.glob(os.path.join(folder, f"change-links-{glob.escape(str(project))}-*.json")):
-            p = os.path.abspath(p)
-            m = name.match(os.path.basename(p))
-            if p in seen or not m:
-                continue
-            seen.add(p)
-            try:
-                with open(p) as f:
-                    doc = json.load(f)
-            except (OSError, ValueError):
-                continue
-            if not isinstance(doc, dict) or doc.get("_schema") != MANIFEST_SCHEMA or doc.get("project") != project:
-                continue
-            stamp = doc.get("produced_at") or m.group(1)
-            if stamp > own:
-                out.append((stamp, p))
+        if folder and os.path.isdir(folder):
+            out.extend(_scan_manifest_folder(folder, seen, spec))
     return sorted(out)
 
 
@@ -171,80 +197,95 @@ def stale_base_issue(manifest, manifest_path, folders=()):
     newer = newer_manifests(manifest, manifest_path, folders)
     if not newer:
         return None
-    return ("C2", f"{os.path.basename(manifest_path)} is not the newest manifest of project {manifest.get('project')}. "
-                  f"{len(newer)} newer: {os.path.basename(newer[-1][1])} is the newest. Another change was folded "
-                  "from this base. Start again from the newest manifest: rerun impact.py and write the deltas against it.")
+    return (
+        "C2",
+        f"{os.path.basename(manifest_path)} is not the newest manifest of project {manifest.get('project')}. "
+        f"{len(newer)} newer: {os.path.basename(newer[-1][1])} is the newest. Another change was folded "
+        "from this base. Start again from the newest manifest: rerun impact.py and write the deltas against it.",
+    )
 
 
 def load_cr(path):
     cr = load_object(path, "change request")
     if cr.get("_schema") != CR_SCHEMA:
-        raise SystemExit(f"{path}: not a {CR_SCHEMA} change request")
+        raise ChangeError(f"{path}: not a {CR_SCHEMA} change request")
     return cr
 
 
 def find_deltas(root, cr_id):
     """Delta files for one change request, named change-delta-<stage>-<CR>-<stamp>.json under root."""
     out = []
-    for p in sorted(glob.glob(os.path.join(root, f"change-delta-*-{cr_id}-*.json"))):
-        d = json.load(open(p))
-        if d.get("_schema") == DELTA_SCHEMA and d.get("cr") == cr_id:
-            out.append((p, d))
+    for path in sorted(glob.glob(os.path.join(root, f"change-delta-*-{cr_id}-*.json"))):
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+        if doc.get("_schema") == DELTA_SCHEMA and doc.get("cr") == cr_id:
+            out.append((path, doc))
     return out
+
+
+def _is_id_field(key, value):
+    is_key = key in ("id", "definition_key") or key.endswith("_id")
+    return is_key and isinstance(value, (str, int)) and not isinstance(value, bool)
 
 
 def collect_ids(obj, out=None):
-    """Every value under an 'id' or '*_id' key, plus dict keys shaped like IDs. Generic, so any stage file works."""
+    """Every value under an 'id' or '*_id' key, plus dict keys shaped like IDs."""
     if out is None:
         out = set()
     if isinstance(obj, dict):
-        for k, v in obj.items():
-            if (k in ("id", "definition_key") or k.endswith("_id")) and isinstance(v, (str, int)) \
-                    and not isinstance(v, bool):
-                out.add(str(v))
-            if ID_KEY.match(k):
-                out.add(k)
-            collect_ids(v, out)
+        for key, value in obj.items():
+            if _is_id_field(key, value):
+                out.add(str(value))
+            if ID_KEY.match(key):
+                out.add(key)
+            collect_ids(value, out)
     elif isinstance(obj, list):
-        for v in obj:
-            collect_ids(v, out)
+        for item in obj:
+            collect_ids(item, out)
     return out
 
 
+def _doc_stage_ids(doc, base):
+    if not isinstance(doc, dict):
+        return collect_ids(doc)
+    schema = doc.get("_schema")
+    if schema == DELTA_SCHEMA:
+        return {str(r["id"]) for r in doc.get("records", [])}
+    if schema == SM.CONTEXT_SCHEMA or base == SM.CONTEXT_FILE:
+        return SM.ContextModel.from_dict(doc).stage_cite_ids()
+    if schema == SM.USE_CASE_SCHEMA or base == SM.USE_CASE_FILE:
+        return SM.UseCases.from_dict(doc).stage_cite_ids()
+    return collect_ids(doc)
+
+
 def stage_ids(art, rebase=None):
+    """Collect citeable IDs from a stage artifact, delegating scope models to prd_scope_model."""
     path = rebased(art["path"], rebase)
     if path.endswith(".md"):
         return set()
     if art.get("pages"):
         return collect_ids(canvas_pages(path, art["pages"]))
-    doc = json.load(open(path))
-    if isinstance(doc, dict) and doc.get("_schema") == DELTA_SCHEMA:
-        # A folded delta is a stage artifact. Its IDs are its records, not every id inside a body.
-        return {str(r["id"]) for r in doc.get("records", [])}
-    return collect_ids(doc)
+    with open(path, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    return _doc_stage_ids(doc, os.path.basename(path))
 
 
 def utc_stamp():
-    import datetime
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
 def write_new(path, text):
-    """Refuse to overwrite. Every output gets a new stamped name.
-
-    The text goes to a temporary file first and a hard link publishes it, so the final path holds the whole text or
-    nothing, and a second writer of the same path fails instead of replacing it.
-    """
+    """Refuse to overwrite. Atomically publish text to path via temp file and hard link."""
     if os.path.exists(path):
-        raise SystemExit(f"refusing to overwrite {path}")
+        raise ChangeError(f"refusing to overwrite {path}")
     tmp = f"{path}.{os.getpid()}.tmp"
     try:
-        with open(tmp, "x") as f:
-            f.write(text)
+        with open(tmp, "x", encoding="utf-8") as fh:
+            fh.write(text)
         try:
             os.link(tmp, path)
         except FileExistsError:
-            raise SystemExit(f"refusing to overwrite {path}")
+            raise ChangeError(f"refusing to overwrite {path}")
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
@@ -258,21 +299,24 @@ def action_problem(record):
     return None
 
 
+def _pointer_step(cur, raw_part):
+    if re.search(r"~(?![01])", raw_part):
+        raise ValueError("Invalid JSON pointer escape")
+    part = raw_part.replace("~1", "/").replace("~0", "~")
+    if isinstance(cur, list):
+        if not re.fullmatch(r"0|[1-9][0-9]*", part):
+            raise ValueError("Array reference needs a nonnegative canonical index")
+        return cur[int(part)]
+    if isinstance(cur, dict):
+        return cur[part]
+    raise ValueError("Pointer traverses a scalar")
+
+
 def json_pointer(doc, pointer):
-    """Resolve a JSON pointer by the rules of scripts/check-evidence.py: empty tokens are keys, an array index is canonical."""
+    """Resolve a JSON pointer by the rules of scripts/check-evidence.py."""
     if not isinstance(pointer, str) or (pointer and not pointer.startswith("/")):
         raise ValueError("JSON pointer must be empty or start with /")
     cur = doc
     for part in pointer.split("/")[1:]:
-        if re.search(r"~(?![01])", part):
-            raise ValueError("Invalid JSON pointer escape")
-        part = part.replace("~1", "/").replace("~0", "~")
-        if isinstance(cur, list):
-            if not re.fullmatch(r"0|[1-9][0-9]*", part):
-                raise ValueError("Array reference needs a nonnegative canonical index")
-            cur = cur[int(part)]
-        elif isinstance(cur, dict):
-            cur = cur[part]
-        else:
-            raise ValueError("Pointer traverses a scalar")
+        cur = _pointer_step(cur, part)
     return cur

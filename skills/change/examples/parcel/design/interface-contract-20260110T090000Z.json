@@ -112,15 +112,15 @@
   "_upstream": {
     "api-design": {
       "path": "api-design-v1-20260110T090000Z.json",
-      "sha256": "5cd87aef70f2347836f3fd578811e8a91b122d8f8b955cf6cff13f9469302c92"
+      "sha256": "5daf14c47a5ce48591d45fc3fe5613b5dc4749ee9a799bb1edf96eee82fcd160"
     },
     "interface-matrix": {
       "path": "interface-specs-v1-20260110T090000Z.json",
-      "sha256": "65ab3a130aced2dd7396271fe9ef5c70fb545e814163b5bbf53cbd7a9d0c28cd"
+      "sha256": "f1236ab811ab707f36fcdeb186014edc2d02ae3f992edfb03a39ac6b90eebe7a"
     },
     "data-schema": {
       "path": "data-schema-v1-2026-01-10.json",
-      "sha256": "20f881e52b86e14c4eeef1a315307a2b2d1e41385f9702fa48026324fef393bd"
+      "sha256": "d219204b5e94891f33971ab983a820efd82ed5d573386da8ab5164c752613f48"
     }
   }
 }

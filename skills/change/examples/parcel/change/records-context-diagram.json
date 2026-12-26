@@ -1,30 +1,15 @@
 [
   {
-    "id": "pickup-point",
+    "id": "CTX.pickup-point",
     "action": "add",
-    "kind": "system",
+    "kind": "external",
     "up": [
       "CR-1"
     ],
     "body": {
-      "name": "PICKUP POINT",
-      "category": "service",
-      "interactions": [
-        {
-          "label": "sends a parcel for pickup",
-          "direction": "outbound"
-        },
-        {
-          "label": "sends a collection record",
-          "direction": "inbound"
-        }
-      ]
-    },
-    "canvas": {
-      "path": "change/parcel-change-CR-1-2026-01-12.openflow.json",
-      "page": "parcel-change-cr-1:page-1",
-      "frame": "dsl-yy0ekm",
-      "node": "pickup-point"
+      "name": "Pickup point",
+      "kind": "organization",
+      "source": "CR-1, pilot owner 2026-01-12"
     }
   },
   {
@@ -35,14 +20,10 @@
       "CR-1"
     ],
     "body": {
+      "external_id": "pickup-point",
       "label": "sends a parcel for pickup",
-      "direction": "outbound"
-    },
-    "canvas": {
-      "path": "change/parcel-change-CR-1-2026-01-12.openflow.json",
-      "page": "parcel-change-cr-1:page-1",
-      "frame": "dsl-yy0ekm",
-      "edge": "edge:core->pickup-point:1"
+      "dir": "out",
+      "source": "CR-1, pilot owner 2026-01-12"
     }
   },
   {
@@ -53,14 +34,10 @@
       "CR-1"
     ],
     "body": {
+      "external_id": "pickup-point",
       "label": "sends a collection record",
-      "direction": "inbound"
-    },
-    "canvas": {
-      "path": "change/parcel-change-CR-1-2026-01-12.openflow.json",
-      "page": "parcel-change-cr-1:page-1",
-      "frame": "dsl-yy0ekm",
-      "edge": "edge:pickup-point->core:1"
+      "dir": "in",
+      "source": "CR-1, pilot owner 2026-01-12"
     }
   }
 ]

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Slice plans
@@ -22,16 +22,16 @@ Inside every vertical path, tasks run bottom-up (`schema` -> `api` with tests ->
 ## Steps
 
 ```sh
-/usr/local/bin/python3 scripts/slice_plans.py build --spec <spec.json> --out-dir <dir> [--stamp <YYYYMMDDTHHMMSSZ>]
-/usr/local/bin/python3 scripts/slice_plans.py export --copy <slice-plans.json> --out-dir <dir> [--stamp <YYYYMMDDTHHMMSSZ>]
-/usr/local/bin/python3 scripts/slice_plans.py check --copy <copy> --report <report.json> [--markdown <BUILD-PLAN.md>] [--upstream verification-pack=<copy>] [--upstream acceptance-suite=<copy>]
+python3 "<this skill's base directory>/scripts/slice_plans.py" build --spec <spec.json> --out-dir <dir> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/slice_plans.py" export --copy <slice-plans.json> --out-dir <dir> [--stamp <YYYYMMDDTHHMMSSZ>]
+python3 "<this skill's base directory>/scripts/slice_plans.py" check --copy <copy> --report <report.json> [--markdown <BUILD-PLAN.md>] [--upstream verification-pack=<copy>] [--upstream acceptance-suite=<copy>]
 ```
 
 ## Contract form
 
 ```sh
-/usr/local/bin/python3 scripts/slice_plans.py check --copy <merged copy> --report <report.json> [--upstream <stage>=<copy>...] [--markdown <file>]
-/usr/local/bin/python3 scripts/slice_plans.py apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/slice_plans.py" check --copy <merged copy> --report <report.json> [--upstream <stage>=<copy>...] [--markdown <file>]
+python3 "<this skill's base directory>/scripts/slice_plans.py" apply --manifest <manifest> --cr <CR-id> --records <records.json> --out-dir <plans>
 ```
 
 - `draw` is not built and exits 2.
@@ -40,5 +40,5 @@ Inside every vertical path, tasks run bottom-up (`schema` -> `api` with tests ->
 ## Tests
 
 ```sh
-/usr/local/bin/python3 -m pytest scripts -q -p no:cacheprovider
+python3 -m pytest "<this skill's base directory>/scripts" -q -p no:cacheprovider
 ```

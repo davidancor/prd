@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # House of Quality
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -80,9 +80,9 @@ Design completion does not close risks, approve product policy, or authorize imp
 `scripts/house_of_quality.py` owns this stage. `change` calls it in the form of `skills/change/references/stage-contract.md`. It has no older commands. Run it with `python3`, without `-I`.
 
 ```
-python3 scripts/house_of_quality.py apply --manifest M.json --cr CR-1 --records R.json --out-dir PLANS
-python3 scripts/house_of_quality.py check --copy COPY --report REPORT.json --upstream decision-network=COPY
-python3 scripts/house_of_quality.py draw --copy COPY --out house-of-quality-<YYYYMMDDTHHMMSSZ>.openflow.json
+python3 "<this skill's base directory>/scripts/house_of_quality.py" apply --manifest M.json --cr CR-1 --records R.json --out-dir PLANS
+python3 "<this skill's base directory>/scripts/house_of_quality.py" check --copy COPY --report REPORT.json --upstream decision-network=COPY
+python3 "<this skill's base directory>/scripts/house_of_quality.py" draw --copy COPY --out house-of-quality-<YYYYMMDDTHHMMSSZ>.openflow.json
 ```
 
 The standard is the c1v module shape `hoq.v1` (the module shape rule). The rules are in `references/checks.md` and the pins in `references/sources.md`. `draw` writes one page with four frames, the roof, the relationship matrix, the importance row and the target row. The matrix frame holds one node per nonzero cell, the roof frame one per pair, and each row frame one per engineering characteristic.

@@ -1,0 +1,162 @@
+{
+ "schema": "prd.use-case-model.v1",
+ "actors": [
+  {
+   "id": "sender",
+   "name": "Sender",
+   "kind": "human",
+   "status": "built",
+   "source": "pilot brief, 2026-01-10",
+   "external_id": "sender"
+  },
+  {
+   "id": "recipient",
+   "name": "Recipient",
+   "kind": "human",
+   "status": "built",
+   "source": "pilot brief, 2026-01-10",
+   "external_id": "recipient"
+  },
+  {
+   "id": "depot-staff",
+   "name": "Depot staff",
+   "kind": "human",
+   "status": "built",
+   "source": "pilot brief, 2026-01-10",
+   "external_id": "depot-staff"
+  },
+  {
+   "id": "courier",
+   "name": "Courier",
+   "kind": "human",
+   "status": "built",
+   "source": "pilot brief, 2026-01-10",
+   "external_id": "courier"
+  },
+  {
+   "id": "city-address-register",
+   "name": "City address register",
+   "kind": "external-system",
+   "status": "built",
+   "source": "pilot brief, 2026-01-10",
+   "external_id": "city-address-register"
+  },
+  {
+   "id": "bank-clearing",
+   "name": "Bank clearing system",
+   "kind": "external-system",
+   "status": "built",
+   "source": "pilot brief, 2026-01-10",
+   "external_id": "bank-clearing"
+  }
+ ],
+ "use_cases": [
+  {
+   "id": "uc-01",
+   "actor": "sender",
+   "name": "Send a parcel",
+   "goal": "Accept and label a parcel for city delivery",
+   "pre": [
+    "The sender has a business account.",
+    "The delivery address is in the city."
+   ],
+   "post": [
+    "The parcel is labelled and sorted.",
+    "The address check result is stored.",
+    "The parcel has a delivery route."
+   ],
+   "source": "pilot brief, 2026-01-10",
+   "status": "built",
+   "derivation": "context_diagram_derived",
+   "secondary_actors": [
+    "depot-staff",
+    "city-address-register"
+   ]
+  },
+  {
+   "id": "uc-02",
+   "actor": "recipient",
+   "name": "Receive a parcel",
+   "goal": "Receive a parcel within a notified delivery window",
+   "pre": [
+    "The parcel is labelled and sorted.",
+    "The parcel has a delivery route."
+   ],
+   "post": [
+    "The proof of delivery is stored.",
+    "The sender can be invoiced for the parcel."
+   ],
+   "source": "pilot brief, 2026-01-10",
+   "status": "built",
+   "derivation": "context_diagram_derived",
+   "secondary_actors": [
+    "courier",
+    "depot-staff"
+   ]
+  },
+  {
+   "id": "uc-03",
+   "actor": "sender",
+   "name": "Pay for deliveries",
+   "goal": "Pay the invoice for delivered parcels",
+   "pre": [
+    "The proof of delivery is stored."
+   ],
+   "post": [
+    "The sender holds an invoice.",
+    "The sender has paid the invoice."
+   ],
+   "source": "pilot brief, 2026-01-10",
+   "status": "built",
+   "derivation": "context_diagram_derived",
+   "secondary_actors": [
+    "bank-clearing"
+   ]
+  }
+ ],
+ "external_facts": [
+  {
+   "id": "FACT.sender-account",
+   "text": "The sender has a business account.",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "FACT.city-address",
+   "text": "The delivery address is in the city.",
+   "source": "pilot brief, 2026-01-10"
+  }
+ ],
+ "includes": [
+  {
+   "id": "I1",
+   "name": "Log every parcel scan with time and place",
+   "included_by": [
+    "*"
+   ],
+   "scope": "every step that handles a parcel",
+   "source": "pilot brief, 2026-01-10"
+  }
+ ],
+ "extends": [
+  {
+   "id": "E1",
+   "condition": "The delivery address is not in the city address register",
+   "extends": [
+    "uc-01"
+   ],
+   "behavior": "Refuse the parcel at the counter and ask the sender to correct the address",
+   "kind": "operating",
+   "source": "pilot brief, 2026-01-10"
+  },
+  {
+   "id": "E2",
+   "condition": "A depot worker marked the parcel as damaged",
+   "extends": [
+    "uc-02"
+   ],
+   "behavior": "Hold the parcel at the depot and suppress the delivery notice",
+   "kind": "operating",
+   "source": "pilot brief, 2026-01-10"
+  }
+ ]
+}

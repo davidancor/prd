@@ -4,14 +4,14 @@ CR-1 lets a recipient collect a parcel at a pickup point. The owner words are in
 
 > Let a recipient collect the parcel at a pickup point when nobody is home.
 
-The entry stages are the context diagram and the use cases. CR-1 has 99 records in 24 stages and 4 regenerated files.
+The entry stages are the context diagram and the use cases. CR-1 has 100 records in 24 stages and 4 regenerated files.
 
 ## Stages and records
 
 | Stage | Records | What CR-1 adds or revises |
 |---|---|---|
 | context-diagram | 3 | The external PICKUP POINT and its two interactions. |
-| use-cases | 1 | UC04, Collect a parcel at a pickup point. |
+| use-cases | 2 | Actor ACT.pickup-point and uc-04, Collect a parcel at a pickup point. |
 | data-flows | 3 | EXT.03 Pickup point, DE.20 Parcel for pickup and DE.21 Collection record. |
 | decomposition | 2, and a regenerated plane | C3.3 Divert the parcel to a pickup point. C3.2 takes DE.21. |
 | ffbd | 2 | F.3.3 after a failed attempt of F.3.1. F.3.2 takes DE.21. |
@@ -43,12 +43,12 @@ The entry stages are the context diagram and the use cases. CR-1 has 99 records 
 
 Every stage has zero `record` failures. No stage count rises. The counts and the reason for each failing rule are in `README.md` of the example folder.
 
-The after counts are those of a run with drawings. A run with `--no-draw` counts one more `NOT_DRAWN` failure in each of the eleven drawing stages.
+The after counts are those of a run with drawings. A run with `--no-draw` keeps the `NOT_DRAWN` failure in each of the thirteen drawing stages and leaves the visual checks (`context-diagram`, `use-cases`, `CM.R33`, `DS.R31`) unrun.
 
 | Stage | Before | After, with drawings |
 |---|---|---|
-| context-diagram | 17 | 14 |
-| use-cases | 72 | 71 |
+| context-diagram | 6 | 0 |
+| use-cases | 3 | 0 |
 | data-flows | 2 | 0 |
 | decomposition | 2 | 1 |
 | ffbd | 75 | 71 |
@@ -60,15 +60,15 @@ The after counts are those of a run with drawings. A run with `--no-draw` counts
 | decision-network | 10 | 8 |
 | decision-triage | 0 | 0 |
 | house-of-quality | 5 | 4 |
-| class-model | 3 | 2 |
+| class-model | 3 | 1 |
 | interface-matrix | 10 | 8 |
-| data-schema | 7 | 6 |
+| data-schema | 7 | 5 |
 | api-design | 5 | 5 |
 | interface-contract | 0 | 0 |
 | coding-guidelines | 0 | 0 |
 | test-strategy | 1 | 1 |
 | acceptance-suite | 1 | 1 |
-| verification-pack | 2 | 2 |
+| verification-pack | 3 | 3 |
 | architecture-handoff | 1 | 1 |
 | slice-plans | 0 | 0 |
 

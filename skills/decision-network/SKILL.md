@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Decision network
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -77,10 +77,10 @@ Do not implement, deploy, or initiate review rounds unless the task authorizes t
 ## Commands
 
 ```
-python3 scripts/decision_network.py apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>
-python3 scripts/decision_network.py check --copy <merged copy> --report <report.json>
-python3 scripts/decision_network.py draw  --copy <merged copy> --out decision-network-<YYYYMMDDTHHMMSSZ>.openflow.json
-python3 scripts/decision_triage.py check  --copy <merged copy> --report <report.json> --upstream decision-network=<copy>
+python3 "<this skill's base directory>/scripts/decision_network.py" apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>
+python3 "<this skill's base directory>/scripts/decision_network.py" check --copy <merged copy> --report <report.json>
+python3 "<this skill's base directory>/scripts/decision_network.py" draw  --copy <merged copy> --out decision-network-<YYYYMMDDTHHMMSSZ>.openflow.json
+python3 "<this skill's base directory>/scripts/decision_triage.py" check  --copy <merged copy> --report <report.json> --upstream decision-network=<copy>
 ```
 
 Run them with `python3`, without `-I`. The calling form and the exit codes are in `skills/change/references/stage-contract.md`.

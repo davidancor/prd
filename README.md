@@ -1,13 +1,97 @@
 # prd
 
-Version 0.15.0 provides 28 systems-engineering skills for Claude Code, Cursor, Codex and Gemini CLI.
-Start with a system boundary and use cases, then build requirements, architecture, interfaces and verification artifacts.
-Each stage writes files in your project and checks their trace links.
+<p align="center">
+  <a href="https://c1v.ai?utm_source=github&utm_medium=readme&utm_campaign=prd_skills">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.png">
+      <img src="docs/img/hero-light.png" width="920" alt="Turn your mess into system design diagrams. A GitHub repo, a folder or an idea becomes an activity diagram, an FFBD and a use case diagram, then goes to PPTX, Excel, a download, Claude or Codex.">
+    </picture>
+  </a>
+</p>
 
-The stage graph has 24 entries, with 23 implemented owning scripts.
-`architecture-handoff` is planned and has no owning script yet.
-Its `NOT_BUILT` result remains visible in change reports.
-The `change` skill checks records, upstream hashes and stage failures before folding a change.
+**prd is 28 free, open-source skills that design your system before your coding agent builds it.**
+Start from an idea or from a codebase you already have. Your agent writes the use cases, requirements, architecture, APIs and test plan into your project as files, and Python scripts check that they agree with each other.
+
+[Quickstart](#60-second-quickstart) · [Install](#install) · [Choose a viewer](#choose-a-diagram-viewer) · [Stage overview](#stage-overview) · [All 28 skills](#skills) · [Worked example](#parcel-worked-example) · MIT license · Version 0.16.0
+
+## Works with
+
+**Your coding agent**
+
+<table>
+  <tr>
+    <td align="center" width="110"><a href="#claude-code"><img src="docs/img/icons/claude.svg" width="36" height="36" alt="Claude"><br>Claude Code</a></td>
+    <td align="center" width="110"><a href="#cursor-and-codex"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/codex-dark.svg"><img src="docs/img/icons/codex-light.svg" width="36" height="36" alt="OpenAI Codex"></picture><br>Codex</a></td>
+    <td align="center" width="110"><a href="#cursor-and-codex"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/cursor-dark.svg"><img src="docs/img/icons/cursor-light.svg" width="36" height="36" alt="Cursor"></picture><br>Cursor</a></td>
+    <td align="center" width="110"><a href="#gemini-cli"><img src="docs/img/icons/gemini.svg" width="36" height="36" alt="Gemini"><br>Gemini CLI</a></td>
+  </tr>
+</table>
+
+**Your diagram tool**
+
+<table>
+  <tr>
+    <td align="center" width="110"><a href="https://app.openflowkit.com"><img src="docs/img/icons/openflowkit.svg" width="36" height="36" alt="OpenFlowKit"><br>OpenFlowKit</a></td>
+    <td align="center" width="110"><a href="https://github.com/mermaid-js/mermaid"><img src="docs/img/icons/mermaid.svg" width="36" height="36" alt="Mermaid"><br>Mermaid</a></td>
+    <td align="center" width="110"><a href="https://plantuml.com"><img src="docs/img/icons/plantuml.png" width="36" height="36" alt="PlantUML"><br>PlantUML</a></td>
+    <td align="center" width="110"><a href="https://www.drawio.com"><img src="docs/img/icons/drawio.svg" width="36" height="36" alt="Draw.io"><br>Draw.io</a></td>
+    <td align="center" width="110"><a href="https://excalidraw.com"><img src="docs/img/icons/excalidraw.svg" width="36" height="36" alt="Excalidraw"><br>Excalidraw</a></td>
+  </tr>
+</table>
+
+OpenFlowKit is the default. You can also plug in your own command, or skip drawings, because every diagram is a view of a JSON file that stays in your project.
+
+<p align="center">
+  <a href="https://c1v.ai?utm_source=github&utm_medium=readme&utm_campaign=prd_skills">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/diagrams-dark.png">
+      <img src="docs/img/diagrams-light.png" width="920" alt="Use case diagram of a gluten-free store finder with 5 actors and 6 use cases, and tabs for the activity diagram, data flow diagram, dependencies, APIs and schemas.">
+    </picture>
+  </a>
+</p>
+
+## Why use it
+
+- **Free and open source.** The MIT license covers all 28 skills, and they need no c1v account. You pay only for the coding agent you already use.
+- **One change reaches every file it affects.** The `change` skill pins each design file by its sha256 hash, so it can list what a new requirement makes stale. In the [Parcel example](#parcel-worked-example), one pickup-point request updates 24 stages with 99 traced records.
+- **Scripts check the design, not only the model.** 23 stages have a Python checker that names each failing rule, so a missing link shows up as a failure instead of a confident paragraph.
+- **Your agent gets files it can build from.** The outputs include an OpenAPI 3.1 document, a DBML schema, an Excel interface matrix, acceptance tests and ranked slice plans.
+- **It covers the engineering that a prompt skips.** That includes failure modes (FMEA), functional flow (FFBD), N2 interface charts, House of Quality and architecture trade-offs.
+
+## Skills or hosted app
+
+The two images above show [c1v.ai](https://c1v.ai?utm_source=github&utm_medium=readme&utm_campaign=prd_skills), the hosted app from the same author. This repository is the open-source skills, which run inside your own agent.
+
+| | prd skills (this repository) | c1v.ai |
+|---|---|---|
+| Where it runs | Your coding agent, in your project | Your browser |
+| Diagrams | Drawn in the viewer you choose | Drawn for you |
+| Excel | The interface matrix and an FMEA template | Yes |
+| PowerPoint | No | Yes |
+| License | MIT | Hosted product |
+
+## Using this? Tell us
+
+prd is free and open source under the MIT license, so you do not have to ask before you use it or fork it.
+If you do, [tell us what you are building](https://github.com/davidancor/prd/issues/new?title=We%20use%20prd%3A%20&body=Who%20or%20what%20team%20is%20this%20for%3A%0A%0AWhat%20you%20are%20building%3A%0A%0AWhich%20skills%20you%20use%20%28or%20a%20link%20to%20your%20fork%29%3A%0A). It opens a short public GitHub issue.
+
+## 60-second quickstart
+
+From a new or existing project directory:
+
+```sh
+git clone https://github.com/davidancor/prd.git ../prd-skills
+python3 -m venv .venv && .venv/bin/python -m pip install ../prd-skills
+export PRD_PYTHON="$PWD/.venv/bin/python"
+.venv/bin/python ../prd-skills/scripts/onboard.py --project .
+.venv/bin/python ../prd-skills/scripts/onboard.py --doctor --project .
+```
+
+Then register the skills in your agent below and start with your first skill:
+
+- Claude Code: `/prd:context-diagram`
+- Codex: `$context-diagram`
+- Cursor and Gemini CLI: ask for `context-diagram`
 
 ## Install
 
@@ -22,7 +106,7 @@ python3 -m pip install ./prd-skills
 This installs `jsonschema` and `openpyxl`.
 Keep the checkout because the skills read sibling stages, shared `scripts/` and root `references/`.
 Installing the Python dependencies alone does not register skills with an agent.
-Set `PRD_PYTHON` when stage checks need a different Python executable.
+Set `PRD_PYTHON` when stage checks need a different Python executable, or run `scripts/onboard.py --doctor` to verify your setup.
 
 ### Claude Code
 
@@ -34,16 +118,16 @@ Run these commands inside Claude Code:
 ```
 
 The plugin retains the complete bundle.
-Then run the onboarding command once, in a terminal and not inside Claude Code.
-Run it from your project folder, and replace `prd-skills` with the path to the checkout from the install step:
+Then run the onboarding command once in a terminal from your project folder, pointing at your `prd-skills` checkout (replace `/path/to/prd-skills` with where you cloned it):
 
 ```sh
-python3 prd-skills/scripts/onboard.py
+python3 /path/to/prd-skills/scripts/onboard.py --project .
+python3 /path/to/prd-skills/scripts/onboard.py --doctor --project .
 ```
 
-It asks which diagram viewer you want and whether you are building a new project or learning an existing one.
-It writes `plans/system-design/prd-settings.json` in the project folder and prints your first skill.
-Add `--project <folder>` to run it from another folder.
+`onboard.py` asks which diagram viewer you want and whether you are building a new project or learning an existing one.
+It writes `plans/system-design/prd-settings.json` in your project folder (or reuses an existing settings file found in a parent directory up to `.git`) and prints your first skill.
+Use `--project <folder>` to target another directory from anywhere.
 
 Invoke a skill through the plugin, for example `/prd:context-diagram`.
 Skill instructions refer to sibling skills by their plain names.
@@ -56,10 +140,11 @@ For a project without an existing `.agents/` folder, clone the complete bundle t
 ```sh
 git clone https://github.com/davidancor/prd.git .agents
 python3 -m pip install ./.agents
-python3 .agents/scripts/onboard.py
+python3 .agents/scripts/onboard.py --project .
+python3 .agents/scripts/onboard.py --doctor --project .
 ```
 
-The last command asks the two onboarding questions and writes `plans/system-design/prd-settings.json` in the project folder.
+The onboarding command asks the two setup questions and writes `plans/system-design/prd-settings.json` in the project folder.
 Restart the client and inspect its discovered skills.
 In Codex, invoke `$context-diagram`. In Cursor, select `context-diagram` from the available skills.
 For an existing `.agents/` folder, use the scoped installer below instead of replacing that folder.
@@ -72,15 +157,15 @@ Install the repository as an extension:
 gemini extensions install https://github.com/davidancor/prd.git
 ```
 
-Then run the onboarding command once.
-Run it from your project folder, and replace `prd-skills` with the path to the checkout from the install step:
+Then run onboarding and the environment check once from your project folder (use `~/.gemini/extensions/prd` for the installed extension, or your `prd-skills` checkout path):
 
 ```sh
-python3 prd-skills/scripts/onboard.py
+python3 ~/.gemini/extensions/prd/scripts/onboard.py --project .
+python3 ~/.gemini/extensions/prd/scripts/onboard.py --doctor --project .
 ```
 
-It asks the two onboarding questions and writes `plans/system-design/prd-settings.json` in the project folder.
-Add `--project <folder>` to run it from another folder.
+It asks the two onboarding questions, writes `plans/system-design/prd-settings.json` in the project folder (or reuses a parent monorepo settings file up to `.git`), and checks Python and viewer prerequisites.
+Use `--project <folder>` to target another directory from anywhere.
 
 The root `gemini-extension.json` identifies this extension.
 Gemini automatically discovers its 28 skills in `skills/`, without a separate manifest field.
@@ -95,7 +180,7 @@ Use the complete `prd-skills` checkout from the first installation step:
 ```sh
 npx skills add ./prd-skills --skill '*' -a codex -a cursor
 cp -R prd-skills/scripts prd-skills/references .agents/
-python3 .agents/scripts/onboard.py
+python3 .agents/scripts/onboard.py --project .
 ```
 
 Select the desired skills and project scope.
@@ -145,6 +230,60 @@ Data checks and change operations run without a diagram tool.
 The Parcel runner's `--no-draw` flag skips all diagram calls.
 See `skills/change/references/stage-contract.md` for the connector and hash contract.
 
+## Stage overview
+
+All 24 stages from `skills/change/stages.json` organized across four phases (23 implemented stage scripts plus the planned `architecture-handoff` stage):
+
+```mermaid
+flowchart TD
+  subgraph P1["Phase 1: Scope and Behavior"]
+    context_diagram["1. context-diagram"]
+    use_cases["2. use-cases"]
+    use_case_behavior["7. use-case-behavior"]
+    requirements["9. requirements"]
+    context_diagram --> use_cases --> use_case_behavior --> requirements
+  end
+
+  subgraph P2["Phase 2: Functional Architecture and Risk"]
+    data_flows["3. data-flows"]
+    decomposition["4. decomposition"]
+    ffbd["5. ffbd"]
+    n2["6. n2"]
+    fmea["8. fmea"]
+    form_function["10. form-function"]
+    data_flows --> decomposition --> ffbd --> n2 --> fmea --> form_function
+  end
+
+  subgraph P3["Phase 3: Decisions, Models and Interfaces"]
+    decision_network["11. decision-network"]
+    decision_triage["12. decision-triage"]
+    house_of_quality["13. house-of-quality"]
+    class_model["14. class-model"]
+    interface_matrix["15. interface-matrix"]
+    data_schema["16. data-schema"]
+    api_design["17. api-design"]
+    interface_contract["18. interface-contract"]
+    decision_network --> decision_triage
+    decision_network --> house_of_quality
+    class_model --> data_schema
+    interface_matrix --> api_design --> interface_contract
+    class_model --> api_design
+  end
+
+  subgraph P4["Phase 4: Verification and Delivery"]
+    coding_guidelines["19. coding-guidelines"]
+    test_strategy["20. test-strategy"]
+    acceptance_suite["21. acceptance-suite"]
+    verification_pack["22. verification-pack"]
+    architecture_handoff["23. architecture-handoff (planned)"]
+    slice_plans["24. slice-plans"]
+    test_strategy --> acceptance_suite --> verification_pack
+    architecture_handoff --> slice_plans
+  end
+
+  P1 --> P2 --> P3 --> P4
+```
+
 ## Skills
 
 | Skill | What it does |
@@ -179,6 +318,11 @@ See `skills/change/references/stage-contract.md` for the connector and hash cont
 | `openflowkit-ops` | Chooses and operates the diagram viewer for stage JSON. OpenFlowKit is the default |
 
 ### Stage coverage
+
+The stage graph has 24 entries, with 23 implemented owning scripts.
+`architecture-handoff` is planned and has no owning script yet.
+Its `NOT_BUILT` result remains visible in change reports.
+The `change` skill checks records, upstream hashes and stage failures before folding a change.
 
 Implemented stages are `context-diagram`, `use-cases`, `data-flows`, `decomposition`, `ffbd`, `n2`, `use-case-behavior`, and `fmea`.
 They also include `requirements`, `form-function`, `decision-network`, `decision-triage`, `house-of-quality`, `class-model`, and `interface-matrix`.
@@ -222,3 +366,4 @@ See `CONTRIBUTING.md` for contribution and verification instructions.
 ## License
 
 MIT. See `LICENSE` and `NOTICE` for licensing and attribution.
+Product names and logos belong to their owners and show compatibility only.

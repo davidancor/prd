@@ -1,0 +1,96 @@
+{
+  "_schema": "prd.use-case-model.v1",
+  "system": {
+    "name": "Bike shop",
+    "source": "shop-brief.md:1"
+  },
+  "actors": [
+    {
+      "id": "rider",
+      "name": "Rider",
+      "kind": "human",
+      "status": "built",
+      "source": "shop-brief.md:4"
+    },
+    {
+      "id": "mechanic",
+      "name": "Mechanic",
+      "kind": "human",
+      "status": "built",
+      "source": "shop-brief.md:6"
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "uc-01",
+      "actor": "rider",
+      "goal": "Books a bike repair slot",
+      "pre": [
+        "A repair bay is open"
+      ],
+      "post": [
+        "A repair booking exists"
+      ],
+      "status": "built",
+      "source": "shop-brief.md:5"
+    },
+    {
+      "id": "uc-02",
+      "actor": "mechanic",
+      "goal": "Logs inspection findings",
+      "pre": [
+        "A repair booking exists"
+      ],
+      "post": [
+        "Inspection findings are recorded"
+      ],
+      "status": "built",
+      "source": "shop-brief.md:7"
+    },
+    {
+      "id": "uc-03",
+      "actor": "rider",
+      "goal": "Pays the repair invoice",
+      "pre": [
+        "Inspection findings are recorded"
+      ],
+      "post": [
+        "The repair invoice is paid"
+      ],
+      "status": "built",
+      "source": "shop-brief.md:12"
+    }
+  ],
+  "includes": [
+    {
+      "id": "I1",
+      "name": "Verify rider contact details",
+      "included_by": [
+        "uc-01",
+        "uc-03"
+      ],
+      "status": "built",
+      "source": "shop-brief.md:8"
+    }
+  ],
+  "extends": [
+    {
+      "id": "E1",
+      "condition": "Replacement part is out of stock",
+      "extends": [
+        "uc-02"
+      ],
+      "behavior": "Orders the part from the supplier and pauses repair",
+      "kind": "operating",
+      "status": "built",
+      "source": "shop-brief.md:10"
+    }
+  ],
+  "external_facts": [
+    {
+      "id": "FACT.bay-open",
+      "text": "A repair bay is open",
+      "source": "shop-brief.md:2"
+    }
+  ]
+}

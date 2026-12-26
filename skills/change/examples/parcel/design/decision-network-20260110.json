@@ -30,7 +30,7 @@
     {
       "stage": "requirements",
       "path": "requirements-20260110.json",
-      "sha256": "3f3f676f771f43e1b2f7c77c3d498d28ccf09d2389d4d2ecd1b82d9ade4abbec"
+      "sha256": "326ff9c7a206ae91c628dbf559f4b3432370282f3a306a265bf9966c59bcd5ca"
     },
     {
       "stage": "requirements",
@@ -60,22 +60,22 @@
     {
       "stage": "n2",
       "path": "n2-chart-2026-01-10.json",
-      "sha256": "d7288545cd0410ad3a90898834f45be0a155eccba996b9a78a4f20cbbd3ad432"
+      "sha256": "fed3b08479bb0f28be9044b71cef589488e1a8ddfc45ff4d05a2178804e0e2a6"
     },
     {
       "stage": "ffbd",
       "path": "ffbd-v1-2026-01-10.json",
-      "sha256": "53df6e4ca40d6bab8eb8be79a8e091fa62b9143182335fc8fe103af2af635486"
+      "sha256": "4d4b59643a517095972e76a076de8f42da1c5533e66da85aebc1ccd127412a4c"
     },
     {
       "stage": "data-flows",
       "path": "data-flows-v1-2026-01-10.json",
-      "sha256": "582d10f060db32a1e5a93d3f22fc99c1a3eb9af3d7b6c3c283f030d50cfd1e51"
+      "sha256": "fbc62fc136bd04e191b4c3e34665476e80c88161fb476fdfad71a52770ff1a97"
     },
     {
       "stage": "fmea",
       "path": "fmea-spec-2026-01-10.json",
-      "sha256": "0cceac0b757cb7bfe73fa01b899c8f32c86f095106463952ec367bebb9b1563c"
+      "sha256": "0b78456eb34d57bed67977f5543165a6cd77a07b5e842d7e224471d35088995e"
     }
   ],
   "decisions": [
@@ -202,7 +202,7 @@
         "DN.03"
       ],
       "utility_vector": {
-        "formula": "U(a) = Σ w_c · score(a,c)",
+        "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
         "values": [
           {
             "alternative_id": "A",
@@ -395,7 +395,7 @@
         "DN.04"
       ],
       "utility_vector": {
-        "formula": "U(a) = Σ w_c · score(a,c)",
+        "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
         "values": [
           {
             "alternative_id": "A",
@@ -582,7 +582,7 @@
         "DN.02"
       ],
       "utility_vector": {
-        "formula": "U(a) = Σ w_c · score(a,c)",
+        "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
         "values": [
           {
             "alternative_id": "A",
@@ -729,7 +729,7 @@
       ],
       "dependency_edges": [],
       "utility_vector": {
-        "formula": "U(a) = Σ w_c · score(a,c)",
+        "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
         "values": [
           {
             "alternative_id": "A",
@@ -1594,7 +1594,7 @@
             "DN.03"
           ],
           "utility_vector": {
-            "formula": "U(a) = Σ w_c · score(a,c)",
+            "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
             "values": [
               {
                 "alternative_id": "A",
@@ -1787,7 +1787,7 @@
             "DN.04"
           ],
           "utility_vector": {
-            "formula": "U(a) = Σ w_c · score(a,c)",
+            "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
             "values": [
               {
                 "alternative_id": "A",
@@ -1974,7 +1974,7 @@
             "DN.02"
           ],
           "utility_vector": {
-            "formula": "U(a) = Σ w_c · score(a,c)",
+            "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
             "values": [
               {
                 "alternative_id": "A",
@@ -2121,7 +2121,7 @@
           ],
           "dependency_edges": [],
           "utility_vector": {
-            "formula": "U(a) = Σ w_c · score(a,c)",
+            "formula": "U(a) = \u03a3 w_c \u00b7 score(a,c)",
             "values": [
               {
                 "alternative_id": "A",

@@ -4,7 +4,7 @@
     "action": "add",
     "kind": "external",
     "up": [
-      "pickup-point"
+      "CTX.pickup-point"
     ],
     "body": {
       "name": "Pickup point"
@@ -15,7 +15,7 @@
     "action": "add",
     "kind": "data_flow",
     "up": [
-      "pickup-point",
+      "CTX.pickup-point",
       "IFX.pickup-point.1"
     ],
     "body": {
@@ -71,7 +71,7 @@
     "action": "add",
     "kind": "data_flow",
     "up": [
-      "pickup-point",
+      "CTX.pickup-point",
       "IFX.pickup-point.2"
     ],
     "body": {

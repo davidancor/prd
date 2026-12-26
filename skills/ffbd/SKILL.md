@@ -5,12 +5,12 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle. Node and OpenFlowKit are optional. Any other viewer draws with Python alone.
 metadata:
   author: David Ancor
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # FFBD
 
-When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
+When this stage draws, it uses the viewer named in `plans/system-design/prd-settings.json`, which `<this skill's base directory>/../../scripts/onboard.py` writes. The environment variable `PRD_VIEWER` or the `draw` flag `--viewer` overrides that file. OpenFlowKit is the default.
 Every other viewer works with no Node, and `draw` writes its native file beside the `.openflow.json`. The `openflowkit-ops` skill lists the viewers.
 Keep stage JSON and the stage contract unchanged.
 
@@ -25,7 +25,7 @@ All paths are relative to the target repo root, the folder that holds `plans/sys
 - `data-flows-v1-<date>.json`, from the `data-flows` skill. Each flow has a `DE.NN` id.
 - `decomposition-plane-v1-<date>.json`, from the `decomposition` skill.
 - `decomposition-functions-v1-<date>.json`, from the `decomposition` skill. It holds each function's use cases and flow ids.
-- The pinned stage schema root, normally the app folder of the c1v repo.
+- The bundled schema copy `references/ffbd-v1.schema.json`, validated with `jsonschema`.
 - Rulings the user stated in this conversation, quoted verbatim.
 
 If the functions file is missing, stop and report `BLOCKED`. Run the `decomposition` skill first. Never guess which flows belong to which function.
@@ -36,7 +36,7 @@ Each file sits at `<this skill's base directory>/references/<file>`.
 
 - `spec-format.md`: every key of the spec file.
 - `checks.md`: checks K1 to K15, S1 and R1 to R3, the verdict rule, the rule IDs of the contract form, and the G-1 rules `FFBD.R01` to `FFBD.R134` with the rows that have no rule.
-- `sources.md`: the pinned `ffbd-v1.schema.json`, the three phase schemas and `m3-ffbd.json`, with their c1v commit and hashes.
+- `sources.md`: the pinned `ffbd-v1.schema.json`, the three phase schemas and `m3-ffbd.json`, with their pinned commit and hashes.
 
 The worked example in `skills/change/examples/parcel/` ships the baseline FFBD, its specs and the change records. The walkthrough lists the FFBD checks the small example exercises and the inputs it omits.
 
@@ -56,7 +56,7 @@ Write into a new folder `plans/system-design/ffbd-<YYYYMMDDTHHMMZ>/`. The script
 ## Steps
 
 1. Seed the spec from the decomposition.
-   `python3 -I <scripts>/ffbd.py init --functions <functions.json> --decomposition <decomp.json> --out <draft>/ffbd-spec.json`
+   `python3 -I "<this skill's base directory>/scripts/ffbd.py" init --functions <functions.json> --decomposition <decomp.json> --out <draft>/ffbd-spec.json`
    It fills `groups`, `functions`, `use_cases`, `flows` and `cut_approved`. Do not retype these by hand.
 2. Write the judgment parts of the spec. Use `spec-format.md`.
    - `top`, and one `F.0` arrow per link between groups.
@@ -68,7 +68,7 @@ Write into a new folder `plans/system-design/ffbd-<YYYYMMDDTHHMMZ>/`. The script
    - `performers`. Two performers need a `split_gate`, or split the function.
    - `cross_cutting`, each with an explicit `attaches` list.
 3. Build and check.
-   `python3 <scripts>/ffbd.py build --spec <draft>/ffbd-spec.json --flows <flows.json> --decomposition <decomp.json> --out plans/system-design/ffbd-<stamp>/ --report plans/system-design/ffbd-<stamp>/check-report.json`
+   `python3 "<this skill's base directory>/scripts/ffbd.py" build --spec <draft>/ffbd-spec.json --flows <flows.json> --decomposition <decomp.json> --out plans/system-design/ffbd-<stamp>/ --report plans/system-design/ffbd-<stamp>/check-report.json`
    S1 validates `ffbd-v1.json` against the pinned schema copy. It needs the `jsonschema` module, which `-I` can hide.
 4. Fix every `FAIL` in the spec, then build into a new stamped folder. A `FAIL` you choose to keep goes in the report with its reason.
 5. Render the Markdown page with a tool available in the project. Run check R1.
@@ -76,15 +76,15 @@ Write into a new folder `plans/system-design/ffbd-<YYYYMMDDTHHMMZ>/`. The script
 7. Report. See Report below.
 
 To check an FFBD someone else built, run `check` alone.
-`python3 <scripts>/ffbd.py check --ffbd <file> --flows <flows.json> --decomposition <decomp.json>`
+`python3 "<this skill's base directory>/scripts/ffbd.py" check --ffbd <file> --flows <flows.json> --decomposition <decomp.json>`
 
 ## Contract commands
 
 `change` runs three more commands. Its `references/stage-contract.md` defines them. Run them without `-I`, so the `jsonschema` module loads.
 
-- `ffbd.py check --copy <copy> --report <new file> --upstream data-flows=<copy> --upstream decomposition=<copy>`, plus `--spec <spec>` and `--page <ffbd.md>` when the project has them.
-- `ffbd.py apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>`
-- `ffbd.py draw --copy <copy> --out ffbd-<YYYYMMDDTHHMMSSZ>.openflow.json`
+- `python3 "<this skill's base directory>/scripts/ffbd.py" check --copy <copy> --report <new file> --upstream data-flows=<copy> --upstream decomposition=<copy>`, plus `--spec <spec>` and `--page <ffbd.md>` when the project has them.
+- `python3 "<this skill's base directory>/scripts/ffbd.py" apply --manifest <m> --cr <id> --records <r.json> --out-dir <plans>`
+- `python3 "<this skill's base directory>/scripts/ffbd.py" draw --copy <copy> --out ffbd-<YYYYMMDDTHHMMSSZ>.openflow.json`
 
 None of them overwrites a file. Exit code 0 is pass, 1 is fail and 2 is bad input.
 

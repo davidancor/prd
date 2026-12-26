@@ -4,8 +4,8 @@
  "cut_approved": true,
  "cut_approval_quote": "Use these four groups.",
  "upstream": {
-  "scope_tree": "parcel-design-2026-01-10.openflow.json",
-  "context_diagram": "parcel-design-2026-01-10.openflow.json",
+  "scope_tree": "use-case-model.json",
+  "context_diagram": "context-model.json",
   "data_flows": "data-flows-v1-2026-01-10.json",
   "decomposition": "decomposition-plane-v1-2026-01-10.json"
  },
