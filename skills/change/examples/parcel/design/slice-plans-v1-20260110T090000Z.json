@@ -1,6 +1,46 @@
 {
   "_schema": "prd.slice-plans.v1",
   "project": "parcel",
+  "interface_contract": {
+    "version": "1",
+    "sha256": "a39c6b0f0793da83830cdfd8313a923ccda5701345523ff946de3ebc322037cc"
+  },
+  "verification_pack": {
+    "version": "1",
+    "sha256": "ed112a1b4e9dbb4e406e2ca20317a5826f97925b5ab204fd59473e182a05f192"
+  },
+  "handoff_contract": {
+    "day0_freeze": {
+      "freeze_before_wave_1": true,
+      "contract_path": "design/interface-contract-20260110T090000Z.json",
+      "verification_pack_path": "design/verification-pack-v1-20260110T090000Z.json"
+    },
+    "pivot_policy": {
+      "contract_first_change_impact": true,
+      "impact_command": "python3 skills/change/scripts/impact.py --manifest <manifest> --cr <cr>"
+    },
+    "ux_audit": null,
+    "integration_sweep": {
+      "cross_lane_enabled": true,
+      "runs_after_each_wave": true,
+      "command": "python3 -m pytest tests/integration -q"
+    },
+    "clock_ticks": {
+      "virtual_clock_required": true,
+      "offsets": ["+24h", "+7d", "+14d"]
+    },
+    "ssr_budget": null,
+    "qa_tenant_isolation": {
+      "forbid_shared_or_prod_tenants": true,
+      "dedicated_tenant_prefix": "qa-parcel-",
+      "teardown_on_exit": true
+    },
+    "vm_dispatch": {
+      "fail_closed": true,
+      "on_runner_unavailable": "abort",
+      "require_zero_exit_and_artifact_proof": true
+    }
+  },
   "slices": [
     {
       "id": "SL.0",

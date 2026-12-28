@@ -9,7 +9,7 @@ The `guide_row` of each rule in a report is the rule ID. The source of each rule
 | File | Read by |
 |---|---|
 | `coding-guidelines.schema.json` | `CG.S1`, `apply` |
-| `conventions.md` | `CG.R1` |
+| `conventions.md` | `CG.R1`, `CG.R13` |
 
 Each report lists both files under `sources`, with the sha256 of the file the check read and an empty commit, because prd owns them.
 

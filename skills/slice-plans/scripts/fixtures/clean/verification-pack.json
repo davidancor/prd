@@ -1,0 +1,186 @@
+{
+  "_schema": "prd.verification-pack.v1",
+  "app_slug": "ticketing",
+  "app_name": "Ticketing",
+  "status": "design-seed",
+  "harness_name": "ticketing-harness",
+  "interface_contract": {
+    "version": "1",
+    "sha256": "9a8551439dc42e13425043bae5d7bb874814cc97ee96c266099fc19034e55f09"
+  },
+  "runtime_slots": {
+    "launch_command": "BIND_ON_FIRST_BOOT",
+    "readiness_signal": "BIND_ON_FIRST_BOOT",
+    "doctor_command": "BIND_ON_FIRST_BOOT",
+    "cleanup_command": "BIND_ON_FIRST_BOOT",
+    "evidence_dir": ".verify/ticketing/"
+  },
+  "test_bindings": [
+    {
+      "test_row_id": "TR-1",
+      "surface": "api",
+      "operation_id": "TKT.001"
+    },
+    {
+      "test_row_id": "TR-2",
+      "surface": "ui",
+      "ui_page": "/tickets",
+      "ui_test_id": "escalate-ticket-btn"
+    },
+    {
+      "test_row_id": "TR-3",
+      "surface": "non_boundary",
+      "disposition": "Checked by unit log-redaction scan; no external HTTP or UI boundary."
+    },
+    {
+      "test_row_id": "TR-4",
+      "surface": "ui",
+      "ui_page": "/tickets",
+      "ui_test_id": "reassign-ticket-btn"
+    },
+    {
+      "test_row_id": "TR-5",
+      "surface": "ui",
+      "ui_page": "/reports",
+      "ui_test_id": "export-digest-btn"
+    }
+  ],
+  "features": [
+    {
+      "id": "VP.FT.escalate-ticket",
+      "slug": "escalate-ticket",
+      "title": "Escalate a ticket",
+      "summary": "Allows a dispatcher to escalate an open ticket and confirm the escalated state from a second read.",
+      "use_case_ids": ["UC01"],
+      "sub_features": [
+        {
+          "id": "esc-api",
+          "description": "Escalates a ticket through the API and persists escalated status.",
+          "test_row_ids": ["TR-1"],
+          "verdict": "NOT_YET_VERIFIED"
+        },
+        {
+          "id": "esc-ui",
+          "description": "Triggers escalation from /tickets and displays the Escalated badge.",
+          "test_row_ids": ["TR-2"],
+          "verdict": "NOT_YET_VERIFIED"
+        }
+      ],
+      "entry_points": [
+        {
+          "label": "Escalate ticket button",
+          "page": "/tickets",
+          "ui_test_id": "escalate-ticket-btn",
+          "operation_id": "TKT.001"
+        }
+      ],
+      "preconditions": [
+        "Local stack passes doctor check against disposable database.",
+        "One open ticket exists in workspace ws-demo."
+      ],
+      "steps": [
+        {
+          "label": "Trigger escalation",
+          "action": "Open /tickets and choose Escalate ticket",
+          "handle_kind": "ui_test_id",
+          "handle": "escalate-ticket-btn",
+          "observable_result": "Confirmation control becomes visible"
+        },
+        {
+          "label": "Confirm escalation",
+          "action": "Activate confirmation control",
+          "handle_kind": "ui_test_id",
+          "handle": "confirm-escalate-btn",
+          "observable_result": "Status badge reads Escalated and GET /v1/tickets/{ticket_id} returns status escalated"
+        }
+      ],
+      "gotchas": [
+        {
+          "text": "Confirm escalation via GET /v1/tickets/{ticket_id} rather than relying on the badge alone.",
+          "cite": { "stage": "fmea", "id": "FM.02" }
+        }
+      ]
+    },
+    {
+      "id": "VP.FT.reassign-ticket",
+      "slug": "reassign-ticket",
+      "title": "Reassign a ticket",
+      "summary": "Allows a dispatcher to reassign an open ticket to another responder on /tickets.",
+      "use_case_ids": ["UC02"],
+      "sub_features": [
+        {
+          "id": "reassign-ui",
+          "description": "Reassigns an open ticket from /tickets via TKT.003.",
+          "test_row_ids": ["TR-4"],
+          "verdict": "NOT_YET_VERIFIED"
+        }
+      ],
+      "entry_points": [
+        {
+          "label": "Reassign ticket button",
+          "page": "/tickets",
+          "ui_test_id": "reassign-ticket-btn",
+          "operation_id": "TKT.003"
+        }
+      ],
+      "preconditions": [
+        "One open ticket exists in workspace ws-demo."
+      ],
+      "steps": [
+        {
+          "label": "Reassign ticket",
+          "action": "Open /tickets and activate Reassign ticket",
+          "handle_kind": "ui_test_id",
+          "handle": "reassign-ticket-btn",
+          "observable_result": "Ticket assignee updates via POST /v1/tickets/{ticket_id}/reassign"
+        }
+      ],
+      "gotchas": []
+    },
+    {
+      "id": "VP.FT.sla-digest",
+      "slug": "sla-digest",
+      "title": "Export SLA digest",
+      "summary": "Generates and downloads an SLA compliance digest from /reports.",
+      "use_case_ids": ["UC03"],
+      "sub_features": [
+        {
+          "id": "digest-export",
+          "description": "Triggers SLA digest export on /reports via TKT.004 and TKT.005.",
+          "test_row_ids": ["TR-5"],
+          "verdict": "NOT_YET_VERIFIED"
+        }
+      ],
+      "entry_points": [
+        {
+          "label": "Export digest button",
+          "page": "/reports",
+          "ui_test_id": "export-digest-btn",
+          "operation_id": "TKT.004"
+        }
+      ],
+      "preconditions": [
+        "Closed tickets exist inside the reporting window."
+      ],
+      "steps": [
+        {
+          "label": "Export digest",
+          "action": "Open /reports and activate Export digest",
+          "handle_kind": "ui_test_id",
+          "handle": "export-digest-btn",
+          "observable_result": "Digest is created via TKT.004 and downloaded via TKT.005"
+        }
+      ],
+      "gotchas": []
+    }
+  ],
+  "formal_verification_candidates": [
+    {
+      "id": "VP.FV.FM.01",
+      "fmea_id": "FM.01",
+      "risk_class": "concurrency",
+      "property": "Two concurrent escalation requests for the same ticket dispatch at most one pager webhook.",
+      "suggested_tool": "TLA+"
+    }
+  ]
+}

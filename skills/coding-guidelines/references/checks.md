@@ -38,6 +38,7 @@ Records are the elements of `tooling`, `rules` and `dispositions`. A record rule
 | `CG.R10` | record | A counted rule has a `limit`, a measured `breaks.count`, and a count at or under the limit. |
 | `CG.R11` | stage | The lint config in the copy holds exactly the linter rules of the file. Evidence is text, one item per difference. |
 | `CG.R12` | record | No rule text restates a name that an upstream naming rule sets. The rule cites the naming rule instead. |
+| `CG.R13` | record | Every rule citing a non-`standard` `Strictness` convention in `conventions.md` uses mechanical enforcement (`linter`, `compiler`, `test`, or `grep`), carries zero `exceptions`, uses a non-trivial test runner with `expect_exit: 0` when `kind` is `test`, and for `mechanical-burndown` conventions holds zero-slack measured counts that never rise across baseline rules or `initial_limit`. |
 
 ## Rules that could not run
 
@@ -114,13 +115,23 @@ A rule fails when one of its names equals an upstream name. A path fails when it
 
 The check compares names only. It does not judge whether a rule repeats a naming rule in other words. That stays with the reader.
 
+## Strict conventions, rule CG.R13
+
+`conventions.md` carries a `Strictness` column. Rows marked `standard` (`CV-1` through `CV-10`) carry no extra restriction beyond the earlier rules. Rows marked with any other value are read dynamically by `CG.R13` in both `check` and `apply`:
+
+- `mechanical-zero-waiver` (`CV-11`, `CV-13`): `enforcement.kind` must be `linter`, `compiler`, `test`, or `grep` (never `review` or `formatter`), and `exceptions` must be `[]`. When `kind` is `test`, `expect_exit` must be `0` and `command` must invoke a real test runner rather than an empty command or a standalone no-op (`true`, `/usr/bin/true`, `:`, `echo`, `printf`, `exit`, `noop`).
+- `mechanical-burndown` (`CV-12`): enforces everything in `mechanical-zero-waiver`, requires measured `breaks.count >= 0`, requires `tracking: "fixed"` with `breaks.count == 0` and no `limit > 0`, or `tracking: "counted"` with `breaks.count >= 1`, `limit == breaks.count`, and `limit <= initial_limit` when `initial_limit` is set.
+- Monotonicity across changes: `check` replays baseline `coding-guidelines-v1-*.json` plus folded deltas from `merge-provenance.json` before the open change, and `apply` loads the baseline copy from `--manifest`. Any `fixed -> counted` regression, any rise in `limit` or `breaks.count`, or any rise in `initial_limit` fails `CG.R13`.
+
+Copy-ready, language-neutral rule templates for `CV-11` through `CV-13` live in `references/rule-templates.json`.
+
 ## apply
 
-`apply` checks each record's shape and its schema, and then the rules that read no other stage: R2, R4 and R10. A record that `apply` accepts can still fail a record rule that reads another stage, so run `check` on the merged copy next.
+`apply` checks each record's shape and its schema, and then the rules that read no other stage: R2, R4, R10 and R13 (including baseline burn-down monotonicity when `--manifest` is supplied). A record that `apply` accepts can still fail a record rule that reads another stage, so run `check` on the merged copy next.
 
 | ID | Lands in | Checked against |
 |---|---|---|
-| `CG-<n>` | `/rules` | `definitions/rule`, then R2, R4 and R10 |
+| `CG-<n>` | `/rules` | `definitions/rule`, then R2, R4, R10 and R13 |
 | `CGD-<n>` | `/dispositions` | `definitions/disposition`, then R2 |
 | `TOOL.linter`, `TOOL.formatter`, `TOOL.test_framework` | `/tooling` | `definitions/tool`, then R2 |
 | `EFF.coding-guidelines.<CR>` | `stage-effects.json` | The shape only |

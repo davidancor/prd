@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Experience seed: one signed-in walk of one UI page emitted by verification-pack",
+  "type": "object",
+  "required": ["schema_version", "name", "status", "goal", "path", "verification", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "status": { "enum": ["proposed", "approved"] },
+    "goal": { "type": "string", "minLength": 1 },
+    "path": { "type": "string", "pattern": "^/(?!/)\\S*$" },
+    "allow_submit": { "type": "boolean" },
+    "site": { "type": "string", "minLength": 1 },
+    "visitor": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "read": { "type": "object", "additionalProperties": { "$ref": "#/definitions/read" } },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseline": { "$ref": "#/definitions/counts" },
+        "target": { "$ref": "#/definitions/counts" }
+      }
+    },
+    "verification": { "$ref": "#/definitions/verification" },
+    "coverage_type": { "enum": ["task_complete", "render_only", "blocked_by_product_defect"] },
+    "trace": { "$ref": "#/definitions/trace" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "allOf": [{ "$ref": "#/definitions/step" }, { "required": ["id"] }] }
+    }
+  },
+  "definitions": {
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_file": { "type": "string", "pattern": "\\S" },
+        "verification_pack": { "type": "string", "pattern": "\\S" },
+        "story_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } },
+        "use_case_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } },
+        "tr_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^TR-[1-9][0-9]*$" } },
+        "operation_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } },
+        "state": { "enum": ["empty", "loading", "populated", "recoverable-error"] }
+      }
+    },
+    "proofField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["css", "value"],
+      "properties": {
+        "css": { "type": "string", "minLength": 1 },
+        "value": { "type": "string", "minLength": 1, "maxLength": 160 }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step", "kind", "fields"],
+      "properties": {
+        "step": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["document", "same-document", "state", "persisted"] },
+        "destination": { "type": "string", "pattern": "^(https?://|/[^/]|/$)" },
+        "save": { "type": "string", "minLength": 1 },
+        "fields": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/definitions/proofField" } }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "enum": ["document", "same-document"] } } }, "then": { "required": ["destination"] }, "else": { "not": { "required": ["destination"] } } },
+        { "if": { "properties": { "kind": { "const": "persisted" } } }, "then": { "required": ["save"] }, "else": { "not": { "required": ["save"] } } }
+      ]
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first_visit", "start", "themes", "outcomes"],
+      "properties": {
+        "first_visit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "banner"],
+          "properties": {
+            "mode": { "enum": ["none", "choices", "returning"] },
+            "banner": { "type": "string", "minLength": 1 },
+            "accept": { "type": "string", "minLength": 1 },
+            "reject": { "type": "string", "minLength": 1 },
+            "choice": { "enum": ["accept", "reject"] },
+            "step": { "type": "string", "minLength": 1 },
+            "prior": { "$ref": "#/definitions/proofField" }
+          },
+          "allOf": [
+            { "if": { "properties": { "mode": { "const": "choices" } } }, "then": { "required": ["accept", "reject", "choice", "step"] } },
+            { "if": { "properties": { "mode": { "const": "returning" } } }, "then": { "required": ["prior"] } }
+          ]
+        },
+        "start": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/proofField" },
+          "required": ["actor", "workspace"]
+        },
+        "themes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["dark", "light"] } },
+        "outcomes": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/outcome" } },
+        "shorter_route": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["change", "steps", "retained"],
+          "properties": {
+            "change": { "type": "string", "minLength": 1 },
+            "steps": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "#/definitions/step" }, { "required": ["id"] }] } },
+            "retained": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clicks": { "type": "number", "minimum": 0 },
+        "keys": { "type": "number", "minimum": 0 },
+        "scroll_screens": { "type": "number", "minimum": 0 }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "css": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 }
+      },
+      "oneOf": [{ "required": ["role"] }, { "required": ["css"] }]
+    },
+    "read": {
+      "type": "object",
+      "required": ["prop"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "css": { "type": "string", "minLength": 1 },
+        "prop": { "enum": ["value", "text"] }
+      },
+      "oneOf": [{ "required": ["role"] }, { "required": ["css"] }]
+    },
+    "step": {
+      "type": "object",
+      "required": ["do"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "do": { "enum": ["setup", "click", "type", "clear", "select", "press", "scroll", "wait", "shot", "expect", "cases", "reload"] },
+        "on": { "$ref": "#/definitions/target" },
+        "window": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+        "only": { "enum": ["phone", "desktop"] },
+        "text": { "type": "string" },
+        "key": { "type": "string", "minLength": 1 },
+        "value": { "type": "string" },
+        "px": { "type": "number" },
+        "ms": { "type": "number", "minimum": 0 },
+        "read": { "type": "string", "minLength": 1 },
+        "matches": { "type": "string" },
+        "today": { "type": "string" },
+        "open": { "type": "string", "minLength": 1 },
+        "should": { "type": "string", "minLength": 1 },
+        "today_is": { "type": "string", "minLength": 1 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "operation_ids": { "type": "array", "minItems": 1, "maxItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } },
+        "use_case_ids": { "type": "array", "minItems": 1, "maxItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "allOf": [
+              { "$ref": "#/definitions/step" },
+              { "properties": { "do": { "enum": ["setup", "wait"] } } }
+            ]
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "required": ["do"], "properties": { "do": { "const": "setup" } } }, "then": { "required": ["steps"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "click" } } }, "then": { "required": ["on"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "type" } } }, "then": { "required": ["on", "text"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "clear" } } }, "then": { "required": ["on"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "select" } } }, "then": { "required": ["on", "value"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "press" } } }, "then": { "required": ["key"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "scroll" } } }, "then": { "required": ["px"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "wait" } } }, "then": { "required": ["ms"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "expect" } } }, "then": { "required": ["read", "matches"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "const": "cases" } } }, "then": { "required": ["on", "min", "max"] } },
+        { "if": { "required": ["do"], "properties": { "do": { "enum": ["setup", "wait", "scroll", "shot", "reload"] } } }, "then": { "not": { "anyOf": [{ "required": ["operation_ids"] }, { "required": ["use_case_ids"] }] } } }
+      ]
+    }
+  }
+}

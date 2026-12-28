@@ -4,7 +4,15 @@
   "title": "Vertical-path slice plans",
   "description": "Ordered vertical-path build plan replacing flat technical layer waves with Slice 0 (scaffold and first-boot proof), Path 1 (core vertical spine + minimal shared infra), Path 2 (smallest high-reuse proof), and disjoint parallel paths.",
   "type": "object",
-  "required": ["_schema", "project", "slices", "deferred"],
+  "required": [
+    "_schema",
+    "project",
+    "interface_contract",
+    "verification_pack",
+    "handoff_contract",
+    "slices",
+    "deferred"
+  ],
   "properties": {
     "_schema": { "const": "prd.slice-plans.v1" },
     "project": { "type": "string", "minLength": 1 },
@@ -25,6 +33,15 @@
         "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
       }
     },
+    "verification_pack": {
+      "type": "object",
+      "required": ["version", "sha256"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "handoff_contract": { "$ref": "#/definitions/handoff_contract" },
     "acceptance_suite": {
       "type": "object",
       "required": ["suite_sha"],
@@ -34,6 +51,102 @@
     }
   },
   "definitions": {
+    "handoff_contract": {
+      "type": "object",
+      "required": [
+        "day0_freeze",
+        "pivot_policy",
+        "ux_audit",
+        "integration_sweep",
+        "clock_ticks",
+        "ssr_budget",
+        "qa_tenant_isolation",
+        "vm_dispatch"
+      ],
+      "properties": {
+        "day0_freeze": {
+          "type": "object",
+          "required": ["freeze_before_wave_1", "contract_path", "verification_pack_path"],
+          "properties": {
+            "freeze_before_wave_1": { "type": "boolean" },
+            "contract_path": { "type": "string", "minLength": 1 },
+            "verification_pack_path": { "type": "string", "minLength": 1 }
+          }
+        },
+        "pivot_policy": {
+          "type": "object",
+          "required": ["contract_first_change_impact", "impact_command"],
+          "properties": {
+            "contract_first_change_impact": { "type": "boolean" },
+            "impact_command": { "type": "string", "minLength": 1 }
+          }
+        },
+        "ux_audit": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["adversarial_buyer_agent", "builder_self_approval_forbidden"],
+              "properties": {
+                "adversarial_buyer_agent": { "type": "string", "minLength": 1 },
+                "builder_self_approval_forbidden": { "type": "boolean" }
+              }
+            }
+          ]
+        },
+        "integration_sweep": {
+          "type": "object",
+          "required": ["cross_lane_enabled", "runs_after_each_wave", "command"],
+          "properties": {
+            "cross_lane_enabled": { "type": "boolean" },
+            "runs_after_each_wave": { "type": "boolean" },
+            "command": { "type": "string", "minLength": 1 }
+          }
+        },
+        "clock_ticks": {
+          "type": "object",
+          "required": ["virtual_clock_required", "offsets"],
+          "properties": {
+            "virtual_clock_required": { "type": "boolean" },
+            "offsets": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "ssr_budget": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["max_sequential_rounds", "enforced_in_ci"],
+              "properties": {
+                "max_sequential_rounds": { "type": "integer", "minimum": 1 },
+                "enforced_in_ci": { "type": "boolean" }
+              }
+            }
+          ]
+        },
+        "qa_tenant_isolation": {
+          "type": "object",
+          "required": ["forbid_shared_or_prod_tenants", "dedicated_tenant_prefix", "teardown_on_exit"],
+          "properties": {
+            "forbid_shared_or_prod_tenants": { "type": "boolean" },
+            "dedicated_tenant_prefix": { "type": "string", "minLength": 1 },
+            "teardown_on_exit": { "type": "boolean" }
+          }
+        },
+        "vm_dispatch": {
+          "type": "object",
+          "required": ["fail_closed", "on_runner_unavailable", "require_zero_exit_and_artifact_proof"],
+          "properties": {
+            "fail_closed": { "type": "boolean" },
+            "on_runner_unavailable": { "type": "string", "minLength": 1 },
+            "require_zero_exit_and_artifact_proof": { "type": "boolean" }
+          }
+        }
+      }
+    },
     "build_step": {
       "type": "object",
       "required": ["layer", "summary"],

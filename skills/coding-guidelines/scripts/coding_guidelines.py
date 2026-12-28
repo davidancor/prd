@@ -40,6 +40,7 @@ from cg_support import (  # noqa: E402
     LISTS,
     NAMING_FIELDS,
     OPTIONAL,
+    RE,
     REQUIRED,
     SC,
     SCHEMA_PATH,
@@ -51,16 +52,28 @@ from cg_support import (  # noqa: E402
     enforcement,
     is_number,
     listed_ids,
+    load_prior_rules_from_manifest,
     name_tokens,
     number_tokens,
     option_numbers,
     pointer_hits,
+    r13_rule_problems,
     records,
     schema,
     short,
     source_number,
+    strict_conventions as strict_conventions,
     tool_entry,
     upstream_names,
+)
+
+RECORD_RULE_CODES = ('S1', 'R1', 'R2', 'R3', 'R4', 'R5', 'R7', 'R8', 'R10', 'R12', 'R13')
+STAGE_RULE_CODES = ('R6', 'R9', 'R11')
+GUIDE_ROW_IDS = frozenset(f'CG.{r}' for r in RECORD_RULE_CODES + STAGE_RULE_CODES)
+REPORTED_RULE_IDS = (
+    frozenset(f'CG.{r}' for r in RECORD_RULE_CODES)
+    | frozenset(f'CG.{r}.baseline' for r in RECORD_RULE_CODES)
+    | frozenset(f'CG.{r}' for r in STAGE_RULE_CODES)
 )
 
 
@@ -392,28 +405,40 @@ def rule_r12(ctx, report):
     report.per_record('CG.R12', 'CG.R12', failing)
 
 
+def rule_r13(ctx, report):
+    failing = []
+    for rid, e in ctx.rules:
+        problems = r13_rule_problems(e, ctx.strict_conventions, ctx.prior_rules)
+        for p in problems:
+            ctx.note('CG.R13', rid, p)
+        if problems:
+            failing.append(rid)
+    report.per_record('CG.R13', 'CG.R13', failing)
+
+
+def _extract_cg_records(doc):
+    return {rid: elem for _, rid, elem in records(doc)}
+
+
 def contract_check(args, report):
     jsonschema = SC.load_jsonschema()
     doc = SC.one_doc(args.docs, AUTHORED)
     if not isinstance(doc, dict):
         raise SC.BadInput('the coding guidelines file must be a JSON object')
+    RE.activate_regenerated_changes(report, _extract_cg_records)
     ctx = Ctx(args, doc)
     report.source(SOURCE_NAMES[0], '', SC.sha256_bytes(SCHEMA_PATH))
     report.source(SOURCE_NAMES[1], '', SC.sha256_bytes(CONVENTIONS_PATH))
     rule_s1(ctx, report, jsonschema)
-    for run in (rule_r1, rule_r2, rule_r3, rule_r4, rule_r5, rule_r6, rule_r7, rule_r8, rule_r9, rule_r10, rule_r11, rule_r12):
+    for run in (rule_r1, rule_r2, rule_r3, rule_r4, rule_r5, rule_r6, rule_r7, rule_r8, rule_r9, rule_r10, rule_r11, rule_r12, rule_r13):
         run(ctx, report)
     for line in ctx.details:
         print(line)
 
 
-def local_problems(kind, rid, element):
-    out = []
-    if not cites_of(element):
-        out.append(f'{rid}: CG.R2 the record has no cite')
-    if kind != 'rule':
-        return out
-    enf = enforcement(element)
+def _rule_local_problems(rid, element, r13_ctx):
+    strict_map, prior_rules = r13_ctx
+    out, enf = [], enforcement(element)
     if not enf:
         out.append(f'{rid}: CG.R2 the rule has no enforcement')
     if enf.get('kind') == 'grep' and grep_problem(enf):
@@ -423,10 +448,19 @@ def local_problems(kind, rid, element):
         ok = isinstance(limit, int) and not isinstance(limit, bool) and b.get('basis') == 'measured' and isinstance(b.get('count'), int) and b['count'] <= limit
         if not ok:
             out.append(f'{rid}: CG.R10 a counted rule needs a limit and a measured count at or under it')
+    out.extend(f'{rid}: CG.R13 {p}' for p in r13_rule_problems(element, strict_map, prior_rules))
     return out
 
 
-def _apply_record_problems(r, root, jsonschema):
+def local_problems(kind, rid, element):
+    out = [f'{rid}: CG.R2 the record has no cite'] if not cites_of(element) else []
+    if kind != 'rule':
+        return out
+    return out + _rule_local_problems(rid, element, (strict_conventions(), {}))
+
+
+def _apply_record_problems(r, apply_ctx):
+    root, jsonschema, r13_ctx = apply_ctx
     if not isinstance(r, dict) or not isinstance(r.get('id'), str):
         return []
     rid, body = r['id'], r.get('body')
@@ -437,15 +471,18 @@ def _apply_record_problems(r, root, jsonschema):
     validator = jsonschema.Draft7Validator({**root['definitions'][kind], 'definitions': root['definitions']})
     errors = sorted(validator.iter_errors(element), key=lambda e: [str(p) for p in e.absolute_path])
     out = [f"{rid}: CG.S1 field {'/'.join(str(p) for p in e.absolute_path) or '(record)'}: {short(e.message)}" for e in errors]
-    return out if out else local_problems(kind, rid, element)
+    if out:
+        return out
+    cites_err = [f'{rid}: CG.R2 the record has no cite'] if not cites_of(element) else []
+    return cites_err + (_rule_local_problems(rid, element, r13_ctx) if kind == 'rule' else [])
 
 
 def contract_apply(records_in, args):
     problems = SC.record_shape_problems(records_in, ID_PATTERN)
     jsonschema = SC.load_jsonschema()
-    root = schema()
+    apply_ctx = (schema(), jsonschema, (strict_conventions(), load_prior_rules_from_manifest(args)))
     for r in records_in:
-        problems += _apply_record_problems(r, root, jsonschema)
+        problems += _apply_record_problems(r, apply_ctx)
     return problems
 
 
@@ -540,7 +577,7 @@ SPEC = SC.StageSpec(
     check=contract_check,
     other_commands=build_main,
     check_flags=(('--tooling', {'default': None}), ('--rule-catalog', {'default': None})),
-    schema_files=(str(SCHEMA_PATH),),
+    schema_files=(str(SCHEMA_PATH), str(CONVENTIONS_PATH)),
 )
 
 

@@ -2,7 +2,6 @@
 from dataclasses import dataclass
 import os
 import sys
-import types
 from typing import Any, Optional
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -10,8 +9,12 @@ CHANGE_SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "..", "change", "scri
 if CHANGE_SCRIPTS not in sys.path:
     sys.path.insert(0, CHANGE_SCRIPTS)
 
+import ic_index  # noqa: E402
+import rule_engine as RE  # noqa: E402
 import stage_contract as SC  # noqa: E402
 from prd_scope_model import UseCases, parse_uc_ref  # noqa: E402
+
+index_interface_contract = ic_index.index_interface_contract
 
 
 @dataclass(frozen=True)
@@ -25,128 +28,18 @@ class UpstreamBundle:
     uc_model: Any
 
 
-def load_single_upstream(copy_path, pattern, label):
-    """Load one upstream document from copy_path matching pattern."""
-    docs = SC.copy_docs(copy_path)
-    if len(docs) == 1:
-        return next(iter(docs.values()))
+def _read_stage_doc(store, stage, pattern):
+    if not store.has(stage):
+        return None
+    copy_path = store.path(stage)
     try:
-        return SC.one_doc(docs, pattern)
+        return store.one_doc(stage, pattern)
+    except RE.NotRun as exc:
+        if os.path.isfile(copy_path):
+            return next(iter(store.docs(stage).values()))
+        raise SC.BadInput(f"upstream {stage} at {copy_path}: {exc}") from exc
     except SC.BadInput as exc:
-        raise SC.BadInput(f"upstream {label} at {copy_path}: {exc}") from exc
-
-
-def _index_v1_routes(doc, ops, op_kinds):
-    cli_cmds = set()
-    for route in doc.get("routes") or []:
-        if not isinstance(route, dict):
-            continue
-        cid = route.get("contract_id")
-        kind = route.get("kind", "http")
-        if isinstance(cid, str) and cid:
-            ops.add(cid)
-            op_kinds[cid] = kind
-        if kind == "script" and isinstance(route.get("path_or_entrypoint"), str):
-            cli_cmds.add(route["path_or_entrypoint"])
-    grants = doc.get("grants_and_standins") or {}
-    if isinstance(grants, dict):
-        for cop in grants.get("consumed_operations") or []:
-            if isinstance(cop, dict) and isinstance(cop.get("contract_id"), str):
-                ops.add(cop["contract_id"])
-                op_kinds.setdefault(cop["contract_id"], "http")
-    return cli_cmds
-
-
-def _index_v1_hooks(doc):
-    pages, all_test_ids = {}, set()
-    for hook in doc.get("ui_hooks") or []:
-        if not isinstance(hook, dict):
-            continue
-        page, tid = hook.get("route_path"), hook.get("test_id")
-        if isinstance(page, str) and page:
-            entry = pages.setdefault(page, {"test_ids": set(), "required_labels": set()})
-            if isinstance(tid, str) and tid:
-                entry["test_ids"].add(tid)
-        if isinstance(tid, str) and tid:
-            all_test_ids.add(tid)
-    return pages, all_test_ids
-
-
-def _index_v1_contract(doc):
-    ops, op_kinds = set(), {}
-    cli_cmds = _index_v1_routes(doc, ops, op_kinds)
-    pages, all_test_ids = _index_v1_hooks(doc)
-    return {
-        "sha256": SC.sha256_canonical(doc),
-        "version": str(doc.get("contract_version", "1")),
-        "operations": ops,
-        "operation_kinds": op_kinds,
-        "cli_commands": cli_cmds,
-        "pages": pages,
-        "all_test_ids": all_test_ids,
-        "all_labels": set(),
-    }
-
-
-def _index_legacy_routes(doc, ops, op_kinds):
-    cli_cmds = set()
-    for route in doc.get("routes") or []:
-        if isinstance(route, dict) and isinstance(route.get("operation_id"), str):
-            oid, kind = route["operation_id"], route.get("kind", "http")
-            ops.add(oid)
-            op_kinds[oid] = kind
-            if kind == "script" and isinstance(route.get("command"), str):
-                cli_cmds.add(route["command"])
-    grants = doc.get("grants_and_standins") or {}
-    if isinstance(grants, dict):
-        for op_id in grants.get("consumed_operations") or []:
-            if isinstance(op_id, str):
-                ops.add(op_id)
-                op_kinds.setdefault(op_id, "http")
-    for cmd in doc.get("cli_commands") or []:
-        if isinstance(cmd, dict) and isinstance(cmd.get("command"), str):
-            cli_cmds.add(cmd["command"])
-        elif isinstance(cmd, str):
-            cli_cmds.add(cmd)
-    return cli_cmds
-
-
-def _index_legacy_hooks(doc):
-    hooks = doc.get("ui_hooks")
-    hook_list = [hooks] if isinstance(hooks, dict) else (
-        [h for h in hooks if isinstance(h, dict)] if isinstance(hooks, list) else []
-    )
-    pages, all_test_ids, all_labels = {}, set(), set()
-    for hook in hook_list:
-        page = hook.get("page")
-        raw_tids = hook.get("test_ids")
-        raw_labels = hook.get("required_labels")
-        tids = set(raw_tids.values()) if isinstance(raw_tids, dict) else set()
-        labels = set(raw_labels.values()) if isinstance(raw_labels, dict) else set()
-        if isinstance(page, str):
-            pages[page] = {"test_ids": tids, "required_labels": labels}
-        all_test_ids.update(tids)
-        all_labels.update(labels)
-    return pages, all_test_ids, all_labels
-
-
-def index_interface_contract(doc):
-    """Index operations, CLI commands, and UI hooks from an interface-contract document."""
-    if isinstance(doc, dict) and doc.get("_schema") == "module-7c.interface-contract.v1":
-        return _index_v1_contract(doc)
-    ops, op_kinds = set(), {}
-    cli_cmds = _index_legacy_routes(doc, ops, op_kinds) if isinstance(doc, dict) else set()
-    pages, all_test_ids, all_labels = _index_legacy_hooks(doc) if isinstance(doc, dict) else ({}, set(), set())
-    return {
-        "sha256": SC.sha256_canonical(doc) if isinstance(doc, dict) else None,
-        "version": str(doc.get("contract_version", "1")) if isinstance(doc, dict) else None,
-        "operations": ops,
-        "operation_kinds": op_kinds,
-        "cli_commands": cli_cmds,
-        "pages": pages,
-        "all_test_ids": all_test_ids,
-        "all_labels": all_labels,
-    }
+        raise SC.BadInput(f"upstream {stage} at {copy_path}: {exc}") from exc
 
 
 def _extract_binding_map(doc):
@@ -253,18 +146,18 @@ def index_fmea(doc):
 
 def load_upstreams(upstream_map):
     """Load and index every configured upstream stage for verification-pack check."""
-    up = types.MappingProxyType(dict(upstream_map))
-    ic_doc = load_single_upstream(up["interface-contract"], "interface-contract*.json", "interface-contract") if "interface-contract" in up else None
-    as_doc = load_single_upstream(up["acceptance-suite"], "acceptance-suite*.json", "acceptance-suite") if "acceptance-suite" in up else None
-    fmea_doc = load_single_upstream(up["fmea"], "fmea*.json", "fmea") if "fmea" in up else None
-    ic_index = index_interface_contract(ic_doc) if ic_doc is not None else None
-    as_index = index_acceptance_suite(as_doc) if as_doc is not None else None
+    store = RE.UpstreamStore(upstream_map)
+    ic_doc = _read_stage_doc(store, "interface-contract", "interface-contract*.json")
+    as_doc = _read_stage_doc(store, "acceptance-suite", "acceptance-suite*.json")
+    fmea_doc = _read_stage_doc(store, "fmea", "fmea*.json")
+    ic_indexed = index_interface_contract(ic_doc) if ic_doc is not None else None
+    as_indexed = index_acceptance_suite(as_doc) if as_doc is not None else None
     fmea_ids = index_fmea(fmea_doc) if fmea_doc is not None else None
-    uc_model = load_use_cases(up["use-cases"]) if "use-cases" in up else None
+    uc_model = load_use_cases(store.path("use-cases")) if store.has("use-cases") else None
     return UpstreamBundle(
-        ic=ic_index,
-        acc=as_index,
-        as_rows=as_index["rows"] if as_index is not None else None,
+        ic=ic_indexed,
+        acc=as_indexed,
+        as_rows=as_indexed["rows"] if as_indexed is not None else None,
         fmea_ids=fmea_ids,
         uc_model=uc_model,
     )

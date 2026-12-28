@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.16.0"
+  version: "0.16.1"
 ---
 
 # Coding guidelines
@@ -52,9 +52,9 @@ Each rule has these fields.
 | `values` | One entry per number in the text or in the linter options, each with its source and the number |
 | `enforcement` | `linter`, `formatter`, `compiler`, `test`, `grep`, or `review` with `why_not_mechanical` |
 | `applies_to`, `exceptions` | Path globs, and each exception with its reason |
-| `breaks`, `tracking`, `limit` | Optional. The breaks the code holds today, `fixed` or `counted`, and the limit of a counted rule |
+| `breaks`, `tracking`, `limit`, `initial_limit` | Optional. The breaks the code holds today, `fixed` or `counted`, the current limit, and an optional starting cap for burn-down |
 
-A rule with no project source cites one convention, `CV-n`, from `references/conventions.md`. A value with no source number stays `null` and is marked `Estimate`. A break count with no source is `null` and marked `Estimate`. Nothing is invented to fill a field.
+A rule with no project source cites one convention, `CV-n`, from `references/conventions.md`. Conventions with a `Strictness` other than `standard` (`CV-11` through `CV-13`) require mechanical enforcement, zero path exceptions, non-trivial test runners, and monotonic zero-slack burn-down under `CG.R13`. Copy-ready language-neutral templates for `CV-11` through `CV-13` live in `references/rule-templates.json`. A value with no source number stays `null` and is marked `Estimate`. A break count with no source is `null` and marked `Estimate`. Nothing is invented to fill a field.
 
 A linter rule names `tool`, `rule_name`, `config_path` and `level`, and may hold `options`. The level and options go into the generated config as they are.
 

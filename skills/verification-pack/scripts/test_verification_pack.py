@@ -494,5 +494,140 @@ class VerificationPackTests(unittest.TestCase):
                 self.assertEqual(_rule_map(rep)["VP.R9"]["status"], "fail", label)
 
 
+    def test_non_slash_ui_pages_and_zero_handle_deltas_fail_every_entry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for idx, bad_page in enumerate(("board", "https://ticketing.example/tickets", "//foo")):
+                spec = _load_json(CLEAN_SPEC)
+                spec["features"][0]["entry_points"][0]["page"] = bad_page
+                sub = os.path.join(tmp, f"p{idx}")
+                os.makedirs(sub)
+                sp, out = os.path.join(sub, "bad.json"), os.path.join(sub, "out")
+                _write_json(sp, spec)
+                self.assertEqual(VP.main(["build", "--spec", sp, "--out-dir", out, "--stamp", "20261204T120000Z"]), 2)
+                self.assertEqual(os.listdir(out) if os.path.isdir(out) else [], [])
+                self.assertEqual(VP.main(["export", "--copy", sp, "--out-dir", out]), 2)
+                self.assertTrue(VP.validate_apply([{"id": "VP.FT.escalate-ticket", "action": "revise", "up": ["UC01"], "body": spec["features"][0]}], None))
+                rc, rep = self._run_check(sp, tmp, skill_dir=None)
+                self.assertEqual((rc, _rule_map(rep)["VP.R1"]["status"]), (1, "fail"))
+            spec0 = _load_json(CLEAN_SPEC)
+            feat = copy.deepcopy(spec0["features"][0])
+            feat["id"], feat["slug"] = "VP.FT.pickup-diversion", "pickup-diversion"
+            feat["sub_features"] = [{"id": "divert", "description": "Divert", "test_row_ids": ["TR-1"], "verdict": "NOT_YET_VERIFIED"}]
+            feat["entry_points"] = [{"label": "Pickup diversion", "page": "/pickup-diversion"}]
+            feat["steps"] = [{"label": "View", "action": "Open page", "handle_kind": "none", "handle": None, "observable_result": "Visible"}]
+            spec0["features"] = [feat]
+            sp0, out0 = os.path.join(tmp, "bad.json"), os.path.join(tmp, "out-zero")
+            _write_json(sp0, spec0)
+            self.assertEqual(VP.main(["build", "--spec", sp0, "--out-dir", out0, "--stamp", "20261204T120000Z"]), 2)
+            self.assertEqual(os.listdir(out0) if os.path.isdir(out0) else [], [])
+            self.assertEqual(VP.main(["export", "--copy", sp0, "--out-dir", out0]), 2)
+            self.assertEqual(os.listdir(out0) if os.path.isdir(out0) else [], [])
+            probs = VP.validate_apply([{"id": "VP.FT.pickup-diversion", "action": "add", "up": ["UC01"], "body": feat}], None)
+            self.assertTrue(any("VP.FT.pickup-diversion" in p for p in probs))
+            rc0, rep0 = self._run_check(sp0, tmp, skill_dir=None, acc=None)
+            self.assertEqual(rc0, 1)
+            self.assertIn("VP.FT.pickup-diversion", _rule_map(rep0)["VP.R4.baseline"]["evidence"])
+
+    def test_r9_rejects_passive_populated_and_invalid_persisted_save_steps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jpath, sdir = self._build_clean(tmp)
+            epath = os.path.join(sdir, "experiences", "escalate-ticket-populated.json")
+            orig = _load_json(epath)
+            pfields = orig["verification"]["outcomes"][0]["fields"]
+            cases = (
+                ("shot-only", [{"id": "s1", "do": "shot", "window": "escalate-ticket-populated"},
+                               {"id": "s_expect", "do": "expect", "read": "outcome", "matches": "\\S"}],
+                 [{"step": "s1", "kind": "state", "fields": {"outcome": {"css": "body", "value": "BIND_ON_FIRST_BOOT"}}}]),
+                ("press-tab-only", [{"id": "s1", "do": "press", "key": "Tab"}, {"id": "s_reload", "do": "reload"},
+                                    {"id": "s_expect", "do": "expect", "read": "outcome", "matches": "\\S"}], None),
+                ("type-persisted-save", [{"id": "s1", "do": "type", "on": {"css": '[data-testid="escalate-ticket-btn"]'}, "text": "hi"},
+                                         {"id": "s_reload", "do": "reload"}, {"id": "s_expect", "do": "expect", "read": "outcome", "matches": "\\S"}],
+                 [{"step": "s_reload", "kind": "persisted", "save": "s1", "fields": pfields}]),
+                ("select-persisted-save", [{"id": "s1", "do": "select", "on": {"css": '[data-testid="escalate-ticket-btn"]'}, "value": "high"},
+                                           {"id": "s_reload", "do": "reload"}, {"id": "s_expect", "do": "expect", "read": "outcome", "matches": "\\S"}],
+                 [{"step": "s_reload", "kind": "persisted", "save": "s1", "fields": pfields}]),
+            )
+            for label, steps, outcomes in cases:
+                doc = copy.deepcopy(orig)
+                doc["steps"] = steps
+                if outcomes is not None:
+                    doc["verification"]["outcomes"] = outcomes
+                _write_json(epath, doc)
+                rc, rep = self._run_check(jpath, tmp, skill_dir=sdir)
+                self.assertEqual((rc, _rule_map(rep)["VP.R9"]["status"]), (1, "fail"), label)
+
+    def test_r9_enforces_window_diff_goals_expects_themes_and_stage_funnels(self):
+        cases = (
+            ("divergent-goal", "experiences/escalate-ticket-loading.json", lambda d: d.__setitem__("goal", "Different goal.")),
+            ("missing-empty-expect", "experiences/escalate-ticket-empty.json", lambda d: d.__setitem__("steps", [s for s in d["steps"] if s["do"] != "expect"])),
+            ("drop-pre-retry-expect", "experiences/escalate-ticket-recoverable-error.json", lambda d: d["steps"].pop(1)),
+            ("empty-themes", "experiences/escalate-ticket-populated.json", lambda d: d["verification"].__setitem__("themes", [])),
+            ("unknown-theme", "experiences/escalate-ticket-populated.json", lambda d: d["verification"].__setitem__("themes", ["sepia"])),
+            ("unknown-extra-prop", "experiences/escalate-ticket-populated.json", lambda d: d["verification"].__setitem__("extra_flag", True)),
+            ("missing-stage-funnel", "funnels/ticketing-escalate-ticket.json", None),
+        )
+        for label, rel, mutate in cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                jpath, sdir = self._build_clean(tmp)
+                target = os.path.join(sdir, rel)
+                if mutate is None:
+                    os.remove(target)
+                else:
+                    doc = _load_json(target)
+                    mutate(doc)
+                    _write_json(target, doc)
+                rc, rep = self._run_check(jpath, tmp, skill_dir=sdir)
+                self.assertEqual((rc, _rule_map(rep)["VP.R9"]["status"]), (1, "fail"), label)
+
+    def test_r9_rejects_wrong_page_partial_step_and_non_boundary_traces(self):
+        cases = (
+            ("wrong-page-tr2", "experiences/escalate-ticket-populated.json", lambda d: d.__setitem__("path", "/archive")),
+            ("missing-confirm-step", "experiences/escalate-ticket-populated.json",
+             lambda d: (d.__setitem__("steps", [s for s in d["steps"] if s["id"] != "s2"]),
+                        d["verification"]["outcomes"][0].__setitem__("save", "s1"))),
+            ("passive-empty-claims-tr2", "experiences/escalate-ticket-empty.json", lambda d: d["trace"].__setitem__("tr_ids", ["TR-2"])),
+            ("non-boundary-tr3", "experiences/escalate-ticket-populated.json", lambda d: d["trace"]["tr_ids"].append("TR-3")),
+        )
+        for label, rel, mutate in cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                jpath, sdir = self._build_clean(tmp)
+                target = os.path.join(sdir, rel)
+                doc = _load_json(target)
+                mutate(doc)
+                _write_json(target, doc)
+                rc, rep = self._run_check(jpath, tmp, skill_dir=sdir)
+                self.assertEqual((rc, _rule_map(rep)["VP.R9"]["status"]), (1, "fail"), label)
+
+    def test_required_label_ui_feature_passes_v2_contract_and_checks(self):
+        ic_v2 = {
+            "_schema": "module-7c.interface-contract.v1", "contract_version": "2",
+            "routes": [{"contract_id": "INV.001", "kind": "http", "method": "POST", "path_or_entrypoint": "/v1/invoices"}],
+            "ui_hooks": [{"route_path": "/invoices", "label": "Submit invoice", "linked_contract_id": "INV.001"}],
+        }
+        spec = _load_json(CLEAN_SPEC)
+        spec["test_bindings"] = [
+            {"test_row_id": "TR-1", "surface": "api", "operation_id": "INV.001"},
+            {"test_row_id": "TR-2", "surface": "ui", "ui_page": "/invoices", "required_label": "Submit invoice"},
+            {"test_row_id": "TR-3", "surface": "non_boundary", "disposition": "Unit check only."},
+        ]
+        feat = spec["features"][0]
+        feat["entry_points"] = [{"label": "Invoices page", "page": "/invoices", "required_label": "Submit invoice", "operation_id": "INV.001"}]
+        feat["steps"] = [{"label": "Submit", "action": "Activate Submit invoice", "handle_kind": "required_label",
+                          "handle": "Submit invoice", "observable_result": "Invoice saved"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            ic_path, sp_path, out = os.path.join(tmp, "interface-contract.json"), os.path.join(tmp, "spec.json"), os.path.join(tmp, "out")
+            _write_json(ic_path, ic_v2)
+            _write_json(sp_path, spec)
+            self.assertEqual(VP.main(["build", "--spec", sp_path, "--out-dir", out, "--stamp", "20261204T120000Z"]), 0)
+            jpath, sdir = os.path.join(out, "verification-pack-v1-20261204T120000Z.json"), os.path.join(out, "verify-ticketing")
+            rc, rep = self._run_check(jpath, tmp, skill_dir=sdir, ic=ic_path)
+            self.assertEqual(rc, 0, rep)
+            for rid in ("VP.R2.baseline", "VP.R4.baseline", "VP.R9"):
+                self.assertEqual(_rule_map(rep)[rid]["status"], "pass", rid)
+            pop = _load_json(os.path.join(sdir, "experiences", "escalate-ticket-populated.json"))
+            self.assertEqual(pop["steps"][0]["on"], {"role": "button", "name": "Submit invoice"})
+            self.assertTrue(os.path.isfile(os.path.join(sdir, "funnels", "ticketing-escalate-ticket.json")))
+
+
 if __name__ == "__main__":
     unittest.main()

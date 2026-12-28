@@ -1,7 +1,8 @@
 """Declarative rule engine shared by stage check scripts.
 
 Stdlib-only plus lazy jsonschema loading via stage_contract.load_jsonschema().
-Provides NotRun, RuleSpec, run_rules, per_record, validate_json_schema, and UpstreamStore.
+Provides NotRun, RuleSpec, run_rules, per_record, validate_json_schema, UpstreamStore,
+is_trivial_shell_command, and activate_regenerated_changes.
 """
 from __future__ import annotations
 
@@ -10,6 +11,8 @@ import fnmatch
 import functools
 import json
 import os
+import re
+import shlex
 import sys
 from typing import Any, Callable, Iterable, Mapping, Optional, Union
 
@@ -19,6 +22,20 @@ if _HERE not in sys.path:
 import stage_contract as SC  # noqa: E402
 
 VALID_SCOPES = frozenset({"stage", "record"})
+_DELTA_SCHEMA = "prd.change-delta.v1"
+_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_PYTHON_BIN_RE = re.compile(r"^python(?:\d+(?:\.\d+)*)?$")
+_INLINE_RUNNER_TOKENS = ("pytest", "unittest", "assert ")
+_EXTRA_WORDCHARS = "".join(chr(c) for c in range(33, 127) if chr(c) not in ";|&()'\"\\#")
+_PLACEHOLDER_WORDS = frozenset({"tbd", "todo", "fixme", "placeholder", "bind_on_first_boot", "changeme"})
+_SHELL_BINS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
+_SIMPLE_WRAPPERS = frozenset({"command", "builtin", "exec", "nohup", "time", "stdbuf"})
+_ENV_ARG_FLAGS = frozenset({"-u", "-C", "--unset", "--chdir"})
+_NOOP_HEADS = frozenset({
+    "true", "false", ":", "echo", "printf", "exit", "return", "noop",
+    "test", "[", "[[", "pwd", "cd", "export", "set", "unset", "alias",
+    "uname", "whoami", "date", "sleep", "cat", "head", "tail", "wc", "ls", "dir",
+})
 
 
 def _noop_check(_context: Any) -> list[str]:
@@ -149,3 +166,227 @@ class UpstreamStore:
         if not _matching_files(stage_docs, pattern):
             raise NotRun(f"upstream {stage} has no file matching {pattern}")
         return SC.one_doc(stage_docs, pattern)
+
+
+def _shell_tokens(command: str) -> list[str] | None:
+    joined = " ; ".join(line for line in command.splitlines() if line.strip())
+    if not joined:
+        return []
+    lexer = shlex.shlex(joined, posix=True, punctuation_chars=";|&()")
+    lexer.wordchars += _EXTRA_WORDCHARS
+    try:
+        return list(lexer)
+    except ValueError:
+        return None
+
+
+def _split_top_level(tokens: list[str], seps: frozenset[str]) -> list[tuple[str, list[str]]]:
+    parts: list[tuple[str, list[str]]] = []
+    cur: list[str] = []
+    depth, last_op = 0, ""
+    for tok in tokens:
+        if tok in ("(", "{"):
+            depth += 1
+        elif tok in (")", "}") and depth > 0:
+            depth -= 1
+        if depth == 0 and tok in seps:
+            parts.append((last_op, cur))
+            cur, last_op = [], tok
+        else:
+            cur.append(tok)
+    parts.append((last_op, cur))
+    return parts
+
+
+def _step_wrapper(tokens: list[str]) -> tuple[list[str] | None, str | None]:
+    head = os.path.basename(tokens[0])
+    if tokens[0] == "!" or _ENV_ASSIGN_RE.match(tokens[0]):
+        return tokens[1:], None
+    if head == "env":
+        idx = 1
+        while idx < len(tokens) and (tokens[idx].startswith("-") or _ENV_ASSIGN_RE.match(tokens[idx])):
+            if tokens[idx] in ("-S", "--split-string") and idx + 1 < len(tokens):
+                return [], tokens[idx + 1]
+            idx += 2 if tokens[idx] in _ENV_ARG_FLAGS else 1
+        return tokens[idx:], None
+    if head in _SIMPLE_WRAPPERS or head in ("nice", "timeout"):
+        idx = 1
+        while idx < len(tokens) and tokens[idx].startswith("-"):
+            idx += 2 if tokens[idx] in ("-n", "-k", "-s") else 1
+        return tokens[idx + (1 if head == "timeout" else 0):], None
+    return None, None
+
+
+def _unwrap_tokens(tokens: list[str]) -> tuple[list[str], str | None]:
+    cur = list(tokens)
+    while cur:
+        nxt, sub = _step_wrapper(cur)
+        if sub is not None:
+            return [], sub
+        if nxt is None:
+            return cur, None
+        cur = nxt
+    return [], None
+
+
+def _eval_shell_or_inline(head: str, rest: list[str]) -> bool | None:
+    if head == "eval":
+        return is_trivial_shell_command(" ".join(rest))
+    if head in _SHELL_BINS:
+        for i, tok in enumerate(rest):
+            if tok == "--command" or (tok.startswith("-") and not tok.startswith("--") and "c" in tok[1:]):
+                return True if i + 1 >= len(rest) else is_trivial_shell_command(rest[i + 1])
+        return not any(not tok.startswith("-") for tok in rest)
+    if _PYTHON_BIN_RE.match(head) and "-c" in rest:
+        idx = rest.index("-c")
+        code = rest[idx + 1] if idx + 1 < len(rest) else ""
+        return not any(marker in code for marker in _INLINE_RUNNER_TOKENS)
+    if head == "node" and ("-e" in rest or "--eval" in rest):
+        flag = "-e" if "-e" in rest else "--eval"
+        idx = rest.index(flag)
+        code = rest[idx + 1] if idx + 1 < len(rest) else ""
+        return "assert" not in code and "test" not in code
+    return None
+
+
+def _eval_simple(tokens: list[str]) -> tuple[bool, bool]:
+    cur, sub = _unwrap_tokens(tokens)
+    if sub is not None:
+        return is_trivial_shell_command(sub), False
+    if not cur:
+        return True, False
+    head, rest = os.path.basename(cur[0]), cur[1:]
+    low = head.rstrip(":").lower()
+    if low in _PLACEHOLDER_WORDS:
+        return True, False
+    if head in ("exit", "return"):
+        return True, True
+    nested = _eval_shell_or_inline(head, rest)
+    if nested is not None:
+        return nested, False
+    return head in _NOOP_HEADS, False
+
+
+def _eval_pipe_or_group(tokens: list[str]) -> tuple[bool, bool]:
+    if not tokens:
+        return True, False
+    pipes = _split_top_level(tokens, frozenset({"|"}))
+    if len(pipes) > 1:
+        evals = [_eval_pipe_or_group(seg) for _, seg in pipes]
+        return any(triv for triv, _ in evals), False
+    if len(tokens) >= 2 and ((tokens[0] == "(" and tokens[-1] == ")") or (tokens[0] == "{" and tokens[-1] == "}")):
+        inner = tokens[1:-1]
+        if not any(d == 0 and tok in ("(", "{") for d, tok in _depth_scan(inner)):
+            return _eval_seq(inner)[0], False
+        return _eval_seq(inner)[0], False
+    return _eval_simple(tokens)
+
+
+def _depth_scan(tokens: list[str]) -> list[tuple[int, str]]:
+    depth, out = 0, []
+    for tok in tokens:
+        out.append((depth, tok))
+        if tok in ("(", "{"):
+            depth += 1
+        elif tok in (")", "}") and depth > 0:
+            depth -= 1
+    return out
+
+
+def _eval_and_or(tokens: list[str]) -> tuple[bool, bool]:
+    parts = _split_top_level(tokens, frozenset({"&&", "||"}))
+    triv, early = _eval_pipe_or_group(parts[0][1])
+    for op, seg in parts[1:]:
+        r_triv, r_early = _eval_pipe_or_group(seg)
+        if op == "||":
+            triv = triv or r_triv
+            early = early and r_early
+        else:
+            triv = True if early else (triv and r_triv)
+            early = early or r_early
+    return triv, early
+
+
+def _eval_seq(tokens: list[str]) -> tuple[bool, bool]:
+    parts = [seg for _, seg in _split_top_level(tokens, frozenset({";"})) if seg]
+    if not parts:
+        return True, False
+    for seg in parts[:-1]:
+        if _eval_and_or(seg)[1]:
+            return True, True
+    return _eval_and_or(parts[-1])
+
+
+def is_trivial_shell_command(command: Any) -> bool:
+    """Return True when command is empty, a placeholder, or guaranteed to run zero real checks."""
+    if not isinstance(command, str) or not command.strip():
+        return True
+    first = command.strip().split()[0].rstrip(":").lower()
+    if first in _PLACEHOLDER_WORDS:
+        return True
+    tokens = _shell_tokens(command)
+    if tokens is None or not tokens or "&" in tokens:
+        return True
+    return _eval_seq(tokens)[0]
+
+
+def _read_json_dict(path: Any) -> dict[str, Any] | None:
+    if not isinstance(path, (str, os.PathLike)) or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def _open_regen_entries(copy_path: str) -> list[dict[str, Any]]:
+    if not copy_path or not os.path.isdir(copy_path):
+        return []
+    prov = _read_json_dict(os.path.join(copy_path, SC.PROVENANCE))
+    open_cr = prov.get("cr") if isinstance(prov, dict) else None
+    if not isinstance(open_cr, str) or not open_cr.strip():
+        return []
+    entries: list[dict[str, Any]] = []
+    for src in prov.get("sources") or ():
+        doc = _read_json_dict(src.get("path") if isinstance(src, dict) else None)
+        if doc is not None and doc.get("_schema") == _DELTA_SCHEMA and doc.get("cr") == open_cr:
+            entries.extend(item for item in (doc.get("regenerated") or ()) if isinstance(item, dict))
+    return entries
+
+
+def regenerated_change_ids(
+    copy_path: str,
+    extract_fn: Callable[[dict[str, Any]], dict[str, Any]],
+) -> list[str]:
+    """Return record IDs added or modified by open-CR regenerated artifacts in copy_path."""
+    changed: list[str] = []
+    for item in _open_regen_entries(copy_path):
+        new_doc = _read_json_dict(item.get("path"))
+        if new_doc is None:
+            continue
+        new_map = {k: SC.canonical(v) for k, v in extract_fn(new_doc).items()}
+        replaces = [p for p in (item.get("replaces") or ()) if isinstance(p, str)]
+        if not replaces:
+            changed.extend(k for k in new_map if k not in changed)
+            continue
+        old_map: dict[str, str] = {}
+        for old_path in replaces:
+            old_doc = _read_json_dict(old_path)
+            if old_doc is not None:
+                old_map.update({k: SC.canonical(v) for k, v in extract_fn(old_doc).items()})
+        for key in list(new_map) + [k for k in old_map if k not in new_map]:
+            if old_map.get(key) != new_map.get(key) and key not in changed:
+                changed.append(key)
+    return changed
+
+
+def activate_regenerated_changes(
+    report: Any,
+    extract_fn: Callable[[dict[str, Any]], dict[str, Any]],
+) -> None:
+    """Append record IDs introduced or modified via open-CR regeneration onto report.changed."""
+    for rid in regenerated_change_ids(report.copy_path, extract_fn):
+        if rid not in report.changed:
+            report.changed.append(rid)

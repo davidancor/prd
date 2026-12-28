@@ -3,25 +3,33 @@
 
 Run: /usr/local/bin/python3 -m pytest skills/coding-guidelines/scripts -q -p no:cacheprovider
 """
+import argparse
 import copy
 import json
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
+SKILL = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / 'change' / 'scripts'))
 import jsonschema  # noqa: E402
 import coding_guidelines as CG  # noqa: E402
+import links as L  # noqa: E402
+import merge as M  # noqa: E402
 import stage_contract as SC  # noqa: E402
+from test_coding_guidelines_contract import Project, entry, failing, project_plans  # noqa: E402
 
 SCRIPT = HERE / 'coding_guidelines.py'
 FIX = HERE / 'fixtures'
 CLEAN = FIX / 'clean' / 'coding-guidelines-v1-20261101T000000Z.json'
 CLEAN_CONFIG = FIX / 'clean' / 'lint-config-biome-20261101T000000Z.json'
+TEMPLATES = SKILL / 'references' / 'rule-templates.json'
 STAMP = '20261101T000000Z'
 
 
@@ -58,8 +66,13 @@ class NameTokens(unittest.TestCase):
 
 
 class Conventions(unittest.TestCase):
-    def test_the_list_holds_cv_1_to_cv_10(self):
-        self.assertEqual(CG.conventions(), {f'CV-{n}' for n in range(1, 11)})
+    def test_the_list_holds_cv_1_to_cv_13_and_strict_metadata(self):
+        self.assertEqual(CG.conventions(), {f'CV-{n}' for n in range(1, 14)})
+        self.assertEqual(CG.strict_conventions(), {
+            'CV-11': 'mechanical-zero-waiver',
+            'CV-12': 'mechanical-burndown',
+            'CV-13': 'mechanical-zero-waiver',
+        })
 
 
 class Schema(unittest.TestCase):
@@ -219,6 +232,209 @@ class Build(unittest.TestCase):
 
     def test_an_unknown_command_is_bad_input(self):
         self.assertEqual(run('render').returncode, 2)
+
+
+def _strict_rule(cv_id, mode, overrides):
+    rule = {
+        'id': 'CG-14', 'area': 'structure',
+        'text': 'Code shall obey the strict convention via a mechanical check.',
+        'cites': [{'convention': cv_id}], 'values': {},
+        'enforcement': {'kind': 'test', 'command': 'python3 -m pytest -k read_model -q', 'expect_exit': 0},
+        'applies_to': ['src/domain/**'], 'exceptions': [],
+    }
+    if mode == 'mechanical-burndown':
+        rule.update(tracking='fixed', breaks={'count': 0, 'basis': 'measured', 'source': 'git grep'})
+    rule.update(overrides)
+    return rule
+
+
+def _delta_record(rule, action='add'):
+    body = {k: v for k, v in rule.items() if k != 'id'}
+    return {'id': rule['id'], 'action': action, 'kind': 'rule', 'up': ['CR-1', 'FM.2'], 'body': body}
+
+
+def _seed_fold(root, extra_rules):
+    plans = Path(root) / 'plans'
+    plans.mkdir()
+    fixture, manifest_path, cr_id = project_plans(plans)
+    fixture.cr['entry_stages'] = ['coding-guidelines']
+    L.fill_stages(fixture.manifest)
+    stage = next(s for s in fixture.manifest['stages'] if s['id'] == 'coding-guidelines')
+    doc = load(CLEAN)
+    doc['rules'].extend(extra_rules)
+    authored = plans / CLEAN.name
+    authored.write_text(json.dumps(doc, indent=1) + '\n')
+    shutil.copy(CLEAN_CONFIG, plans / CLEAN_CONFIG.name)
+    for path in (authored, plans / CLEAN_CONFIG.name):
+        stage['artifacts'].append({'path': str(path), 'sha256': L.sha256_file(str(path))})
+    manifest_path.write_text(json.dumps(fixture.manifest, indent=1) + '\n')
+    return fixture, manifest_path, cr_id
+
+
+def _fold_and_check(root, fixture, records):
+    fixture.write_delta('coding-guidelines', records)
+    folder = Path(root) / f'copy-{len(list(Path(root).glob("copy-*")))}'
+    M.write_copy(fixture.manifest, 'coding-guidelines', fixture.cr, str(folder))
+    report_path = Path(root) / f'report-{folder.name}.json'
+    args = ['check', '--copy', folder, '--report', report_path,
+            '--tooling', FIX / 'inputs' / 'tooling.json', '--rule-catalog', FIX / 'inputs' / 'rule-catalog.json']
+    for stage in CG.REQUIRED + CG.OPTIONAL:
+        args += ['--upstream', f'{stage}={FIX / "upstream" / stage}']
+    done = run(*args)
+    return done, load(report_path)
+
+
+class StrictConventionsAndR13(unittest.TestCase):
+    STRICT_BAD_CASES = (
+        ('review', {'enforcement': {'kind': 'review', 'why_not_mechanical': 'Checked by a reader.'}}, True),
+        ('formatter', {'enforcement': {'kind': 'formatter', 'tool': 'biome', 'rule_name': 'indentStyle', 'config_path': 'biome.json'}}, False),
+        ('waiver', {'exceptions': [{'path': 'src/old/**', 'reason': 'defer'}]}, True),
+        ('noop-true', {'enforcement': {'kind': 'test', 'command': 'true', 'expect_exit': 0}}, True),
+        ('noop-usr-true', {'enforcement': {'kind': 'test', 'command': '/usr/bin/true', 'expect_exit': 0}}, False),
+        ('noop-colon', {'enforcement': {'kind': 'test', 'command': ':', 'expect_exit': 0}}, False),
+        ('noop-echo', {'enforcement': {'kind': 'test', 'command': 'echo ok', 'expect_exit': 0}}, False),
+        ('noop-printf', {'enforcement': {'kind': 'test', 'command': 'printf ok', 'expect_exit': 0}}, False),
+        ('noop-exit0', {'enforcement': {'kind': 'test', 'command': 'exit 0', 'expect_exit': 0}}, False),
+        ('noop-or-true', {'enforcement': {'kind': 'test', 'command': 'python3 -m pytest -q || true', 'expect_exit': 0}}, False),
+        ('nonzero-exit', {'enforcement': {'kind': 'test', 'command': 'python3 -m pytest -k read_model -q', 'expect_exit': 1}}, False),
+    )
+
+    LOCAL_BURNDOWN_BAD = (
+        ('slack', {'tracking': 'counted', 'breaks': {'count': 1, 'basis': 'measured', 'source': 'git grep'}, 'limit': 2}),
+        ('counted-zero', {'tracking': 'counted', 'breaks': {'count': 0, 'basis': 'measured', 'source': 'git grep'}, 'limit': 0}),
+        ('above-initial', {'tracking': 'counted', 'breaks': {'count': 3, 'basis': 'measured', 'source': 'git grep'}, 'limit': 3, 'initial_limit': 2}),
+        ('fixed-nonzero', {'tracking': 'fixed', 'breaks': {'count': 1, 'basis': 'measured', 'source': 'git grep'}}),
+        ('fixed-limit', {'tracking': 'fixed', 'breaks': {'count': 0, 'basis': 'measured', 'source': 'git grep'}, 'limit': 1}),
+    )
+
+    def test_every_strict_convention_rejects_review_waivers_and_noop_tests(self):
+        strict_map = CG.strict_conventions()
+        self.assertGreaterEqual(len(strict_map), 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            for cv_id, mode in strict_map.items():
+                for label, patch, run_check in self.STRICT_BAD_CASES:
+                    with self.subTest(cv=cv_id, case=label):
+                        rule = _strict_rule(cv_id, mode, patch)
+                        problems = CG.contract_apply([_delta_record(rule)], None)
+                        self.assertTrue(any(p.startswith('CG-14: CG.R13') for p in problems), problems)
+                        if run_check:
+                            p = Project(tempfile.mkdtemp(dir=tmp))
+                            p.rules(lambda rules, r=rule: rules.append(r))
+                            done, report = p.check()
+                            self.assertEqual(done.returncode, 1, done.stdout)
+                            self.assertEqual(failing(report), {'CG.R13.baseline'}, done.stdout)
+                            self.assertEqual(entry(report, 'CG.R13.baseline')['evidence'], ['CG-14'])
+
+    def test_cv12_burndown_rejects_slack_and_rising_limits_across_deltas(self):
+        for label, patch in self.LOCAL_BURNDOWN_BAD:
+            with self.subTest(local=label):
+                rule = _strict_rule('CV-12', 'mechanical-burndown', patch)
+                problems = CG.contract_apply([_delta_record(rule)], None)
+                self.assertTrue(any(p.startswith('CG-14: CG.R13') for p in problems), problems)
+        base_14 = _strict_rule('CV-12', 'mechanical-burndown', {'id': 'CG-14', 'tracking': 'counted', 'breaks': {'count': 1, 'basis': 'measured', 'source': 'git grep'}, 'limit': 1, 'initial_limit': 2})
+        base_15 = _strict_rule('CV-12', 'mechanical-burndown', {'id': 'CG-15', 'tracking': 'fixed', 'breaks': {'count': 0, 'basis': 'measured', 'source': 'git grep'}})
+        regressions = (
+            ('rise-1-to-2', {**base_14, 'breaks': {'count': 2, 'basis': 'measured', 'source': 'git grep'}, 'limit': 2}, 'CG-14'),
+            ('fixed-to-counted', {**base_15, 'tracking': 'counted', 'breaks': {'count': 1, 'basis': 'measured', 'source': 'git grep'}, 'limit': 1}, 'CG-15'),
+        )
+        for label, revised, rid in regressions:
+            with self.subTest(delta=label), tempfile.TemporaryDirectory() as tmp:
+                fixture, manifest_path, _ = _seed_fold(tmp, [base_14, base_15])
+                rec = _delta_record(revised, action='revise')
+                problems = CG.contract_apply([rec], argparse.Namespace(manifest=str(manifest_path)))
+                self.assertTrue(any(p.startswith(f'{rid}: CG.R13') for p in problems), problems)
+                done, report = _fold_and_check(tmp, fixture, [rec])
+                self.assertEqual((done.returncode, failing(report)), (1, {'CG.R13'}), done.stdout)
+                self.assertEqual(entry(report, 'CG.R13')['evidence'], [rid])
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture, manifest_path, _ = _seed_fold(tmp, [base_14, base_15])
+            down = _delta_record({**base_14, 'tracking': 'fixed', 'breaks': {'count': 0, 'basis': 'measured', 'source': 'git grep'}, 'limit': 0}, action='revise')
+            self.assertEqual(CG.contract_apply([down], argparse.Namespace(manifest=str(manifest_path))), [])
+            done, report = _fold_and_check(tmp, fixture, [down])
+            self.assertEqual((done.returncode, failing(report)), (0, set()), done.stdout)
+
+    def test_language_neutral_templates_pass_rule_schema_r4_and_r13(self):
+        templates = load(TEMPLATES)
+        self.assertEqual(len(templates), 4)
+        root = CG.schema()
+        validator = jsonschema.Draft7Validator({**root['definitions']['rule'], 'definitions': root['definitions']})
+        strict_map = CG.strict_conventions()
+        for rule in templates:
+            with self.subTest(template=rule['id']):
+                self.assertEqual(list(validator.iter_errors(rule)), [])
+                self.assertEqual(CG.local_problems('rule', rule['id'], rule), [])
+                self.assertEqual(CG.r13_rule_problems(rule, strict_map, {}), [])
+        shell_rule = next(r for r in templates if any(c.get('convention') == 'CV-13' for c in r['cites']))
+        rx = re.compile(shell_rule['enforcement']['pattern'])
+        for bad_call in ('sidebar={null}', 'hideActions={true}', 'shell({ sidebar: null, hideActions: true })'):
+            self.assertIsNotNone(rx.search(bad_call), bad_call)
+        self.assertIsNone(rx.search('shell({ section: "orders" })'))
+        planted = copy.deepcopy(shell_rule)
+        planted['enforcement']['negative_fixture'] = 'shell({ sidebar: null })'
+        self.assertIsNotNone(CG.grep_problem(planted['enforcement']))
+        self.assertIn(str(CG.CONVENTIONS_PATH), CG.SPEC.schema_files)
+        self.assertFalse(any('rule-templates' in p for p in CG.SPEC.schema_files + CG.SOURCE_NAMES))
+
+    def test_noop_shell_wrappers_rejected_and_chained_real_runners_accepted(self):
+        wrappers = (
+            'env -i true', "sh -ec 'exit 0'", 'bash -lc "exit 0"', "python3 -c 'pass'",
+            '(true)', '{ true; }', '! false', 'eval true', 'time true', 'test 1 -eq 1', '[ 1 -eq 1 ]',
+        )
+        for cmd in wrappers:
+            rule = _strict_rule('CV-11', 'mechanical-zero-waiver', {
+                'enforcement': {'kind': 'test', 'command': cmd, 'expect_exit': 0},
+            })
+            problems = CG.contract_apply([_delta_record(rule)], None)
+            self.assertTrue(any(p.startswith('CG-14: CG.R13') for p in problems), f'{cmd}: {problems}')
+        good = _strict_rule('CV-11', 'mechanical-zero-waiver', {
+            'enforcement': {'kind': 'test', 'command': 'echo running && python3 -m pytest -q', 'expect_exit': 0},
+        })
+        self.assertEqual(CG.contract_apply([_delta_record(good)], None), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Project(tmp)
+            p.rules(lambda rules: rules.append(good))
+            done, report = p.check()
+            self.assertEqual((done.returncode, failing(report)), (0, set()), done.stdout)
+
+    def test_cv12_slack_count_increase_and_regenerated_burndown_blocked(self):
+        from delta import parse_regenerated
+        from gate import Gate
+
+        def burn(count, limit):
+            return _strict_rule('CV-12', 'mechanical-burndown', {
+                'tracking': 'counted', 'limit': limit, 'initial_limit': 2,
+                'breaks': {'basis': 'measured', 'count': count, 'source': 'git grep'},
+            })
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture, manifest_path, _ = _seed_fold(tmp, [burn(1, 2)])
+            rec = _delta_record(burn(2, 2), action='revise')
+            probs = CG.contract_apply([rec], argparse.Namespace(manifest=str(manifest_path)))
+            self.assertTrue(any('burn-down regression' in p for p in probs), probs)
+            done, report = _fold_and_check(tmp, fixture, [rec])
+            self.assertEqual((done.returncode, entry(report, 'CG.R13')['status']), (1, 'fail'))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture, manifest_path, _ = _seed_fold(tmp, [burn(1, 1)])
+            baseline = manifest_path.parent / CLEAN.name
+            regen = manifest_path.parent / CLEAN.name.replace('20261101T000000Z', '20261114T000001Z')
+            doc = load(baseline)
+            doc['rules'][-1] = burn(2, 2)
+            regen.write_text(json.dumps(doc, indent=1) + '\n')
+            for row in fixture.manifest['stages']:
+                src = FIX / 'upstream' / row['id']
+                if src.is_dir():
+                    row['artifacts'] = [{'path': str(p), 'sha256': L.sha256_file(str(p))} for p in src.glob('*.json')]
+            fixture.write_delta('coding-guidelines', [], regenerated=parse_regenerated([f'{regen}={baseline}']))
+            gate = Gate(fixture.manifest, stage_inputs={'coding-guidelines': {
+                'tooling': FIX / 'inputs' / 'tooling.json', 'rule-catalog': FIX / 'inputs' / 'rule-catalog.json',
+            }})
+            try:
+                issues, _, _, reports = gate.run(fixture.cr, ['coding-guidelines'], [str(manifest_path.parent)])
+            finally:
+                gate.close()
+            self.assertTrue([i for i in issues if i[0] == 'G2'], issues)
+            self.assertEqual(entry(reports['coding-guidelines'], 'CG.R13')['status'], 'fail')
 
 
 if __name__ == '__main__':

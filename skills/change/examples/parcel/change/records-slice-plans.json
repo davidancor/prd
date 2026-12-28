@@ -54,5 +54,23 @@
         }
       ]
     }
+  },
+  {
+    "id": "SP.verification_pack",
+    "action": "revise",
+    "slice": "S2",
+    "plan_path": "change/slice-2-addendum-CR-1.md",
+    "up": [
+      "VP.FT.pickup-diversion",
+      "VP.TB.TR-17",
+      "VP.TB.TR-18",
+      "VP.TB.TR-19"
+    ],
+    "body": {
+      "value": {
+        "version": "1",
+        "sha256": "6eb55996ab6be08f90c535972db5213333da396b335068341edca780570088d4"
+      }
+    }
   }
 ]

@@ -11,7 +11,7 @@
       "name": "prd",
       "source": "./",
       "homepage": "https://c1v.ai",
-      "description": "Version 0.16.0: 28 skills for context, use cases, requirements, architecture, interfaces, APIs, verification packs, slice plans, coding, testing, acceptance and design review. Includes 23 implemented stage owners, traced change runs and optional diagram connectors."
+      "description": "Version 0.16.1: 28 skills for context, use cases, requirements, architecture, interfaces, APIs, verification packs, slice plans, coding, testing, acceptance and design review. Includes 23 implemented stage owners, traced change runs and optional diagram connectors."
     }
   ]
 }

@@ -65,7 +65,8 @@
           ]
         },
         "tracking": {"enum": ["fixed", "counted"], "description": "fixed: the breaks are fixed when the rule starts. counted: the count is held under limit, and the limit only goes down."},
-        "limit": {"type": "integer", "minimum": 0}
+        "limit": {"type": "integer", "minimum": 0},
+        "initial_limit": {"type": "integer", "minimum": 1}
       }
     },
     "value": {

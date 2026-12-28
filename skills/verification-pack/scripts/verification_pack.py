@@ -30,11 +30,14 @@ import rule_engine as RE  # noqa: E402
 import stage_contract as SC  # noqa: E402
 import verification_skill as VS  # noqa: E402
 import vp_upstream as VPU  # noqa: E402
+import vp_ux_walks as VPW  # noqa: E402
 
 STAGE = "verification-pack"
 SCHEMA_ID = "prd.verification-pack.v1"
 SCHEMA_PATH = os.path.join(SKILL_DIR, "references", "verification-pack.schema.json")
+EXPERIENCE_SEED_SCHEMA_PATH = VS.EXPERIENCE_SEED_SCHEMA_PATH
 TEST_ID_RE = VS.TEST_ID_RE
+UI_PAGE_RE = VS.UI_PAGE_RE
 STAMP_RE = re.compile(r"^\d{8}T\d{6}Z$")
 RECORD_ID_RE = re.compile(r"^(VP\.FT\.[a-z][a-z0-9-]*|VP\.FV\.[A-Za-z0-9._-]+|VP\.TB\.TR-\d+|EFF\.verification-pack\..+)$")
 STUB_FORMAL_RE = re.compile(r"(?:\bMODULE\b|\bSPECIFICATION\b|\bINVARIANT\b|----\s*MODULE)", re.IGNORECASE)
@@ -49,6 +52,7 @@ render_features_readme = VS.render_features_readme
 render_feature_md = VS.render_feature_md
 _ui_features = VS.ui_features
 render_app_funnel = VS.render_app_funnel
+render_feature_funnel = VS.render_feature_funnel
 render_state_experience = VS.render_state_experience
 render_signed_in_review_md = VS.render_signed_in_review_md
 write_skill_tree = VS.write_skill_tree
@@ -63,6 +67,7 @@ class _CheckContext:
     require_upstream: bool
     skill_dir: Optional[str]
     inspection: Optional[VS.InspectionResult]
+    changed_ids: frozenset[str]
 
 
 def _now_stamp():
@@ -168,16 +173,28 @@ def _cli_surface_valid(binding, ic_index):
 
 
 def _ui_surface_valid(binding, ic_index):
-    page, utid = binding.get("ui_page"), binding.get("ui_test_id")
-    if not isinstance(page, str) or not isinstance(utid, str) or not TEST_ID_RE.match(utid):
+    page, utid, rlbl = binding.get("ui_page"), binding.get("ui_test_id"), binding.get("required_label")
+    if not isinstance(page, str) or not UI_PAGE_RE.match(page):
+        return False
+    if utid is not None and (not isinstance(utid, str) or not TEST_ID_RE.match(utid)):
+        return False
+    if rlbl is not None and (not isinstance(rlbl, str) or not rlbl.strip()):
+        return False
+    if utid is None and rlbl is None:
         return False
     if ic_index is None:
         return True
     page_hooks = ic_index["pages"].get(page)
-    return bool(page_hooks and utid in page_hooks["test_ids"])
+    if not page_hooks:
+        return False
+    tid_ok = utid is None or utid in page_hooks["test_ids"]
+    lbl_ok = rlbl is None or rlbl.strip() in page_hooks["required_labels"]
+    return tid_ok and lbl_ok
 
 
 def _binding_surface_valid(binding, ic_index):
+    if not isinstance(binding, dict):
+        return False
     surface = binding.get("surface")
     if surface == "non_boundary":
         return isinstance(binding.get("disposition"), str) and bool(binding["disposition"].strip())
@@ -262,11 +279,18 @@ def _rule_r3(ctx):
 def _entry_point_valid(ep, ic_index):
     if not isinstance(ep, dict):
         return False
-    utid = ep.get("ui_test_id")
+    page, utid, rlbl = ep.get("page"), ep.get("ui_test_id"), ep.get("required_label")
+    if page is not None and (not isinstance(page, str) or not UI_PAGE_RE.match(page)):
+        return False
     if utid is not None:
         if not isinstance(utid, str) or not TEST_ID_RE.match(utid):
             return False
         if ic_index is not None and utid not in ic_index["all_test_ids"]:
+            return False
+    if rlbl is not None:
+        if not isinstance(rlbl, str) or not rlbl.strip():
+            return False
+        if ic_index is not None and rlbl.strip() not in ic_index["all_labels"]:
             return False
     op_id = ep.get("operation_id")
     return not (op_id is not None and ic_index is not None and op_id not in ic_index["operations"])
@@ -279,7 +303,7 @@ def _step_handle_valid(step, ic_index):
     if hk == "ui_test_id":
         return isinstance(hv, str) and bool(TEST_ID_RE.match(hv)) and (ic_index is None or hv in ic_index["all_test_ids"])
     if hk == "required_label":
-        return isinstance(hv, str) and bool(hv.strip()) and (ic_index is None or hv in ic_index["all_labels"])
+        return isinstance(hv, str) and bool(hv.strip()) and (ic_index is None or hv.strip() in ic_index["all_labels"])
     if hk == "operation_id":
         return isinstance(hv, str) and (ic_index is None or hv in ic_index["operations"])
     return True
@@ -287,6 +311,7 @@ def _step_handle_valid(step, ic_index):
 
 def _rule_r4(ctx):
     fails, ic = [], ctx.upstreams.ic
+    _, by_tr = _collect_bindings_by_tr(ctx.doc)
     for idx, feat in enumerate((ctx.doc.get("features") if isinstance(ctx.doc, dict) else []) or []):
         if not isinstance(feat, dict):
             fails.append(f"/features/{idx}")
@@ -294,8 +319,12 @@ def _rule_r4(ctx):
         fid = feat.get("id") or f"/features/{idx}"
         eps_ok = all(_entry_point_valid(ep, ic) for ep in (feat.get("entry_points") or []))
         steps_ok = all(_step_handle_valid(st, ic) for st in (feat.get("steps") or []))
-        if not (eps_ok and steps_ok):
+        handles_ok = not (VS.feature_is_ui_page(feat, by_tr) and not VS.feature_has_ui_handle(feat, by_tr))
+        if not (eps_ok and steps_ok and handles_ok):
             fails.append(fid)
+        if not handles_ok and ctx.changed_ids:
+            touched = [c for t in VS.feature_tr_ids(feat) for c in (f"VP.TB.{t}", t) if c in ctx.changed_ids]
+            fails.extend(touched or list(ctx.changed_ids))
     return sorted(set(fails))
 
 
@@ -364,10 +393,27 @@ RULES = (
 )
 
 
+def _extract_pack_records(doc):
+    out = {}
+    for feat in (doc.get("features") or ()) if isinstance(doc, dict) else ():
+        if isinstance(feat, dict) and isinstance(feat.get("id"), str):
+            out[feat["id"]] = feat
+    for binding in (doc.get("test_bindings") or ()) if isinstance(doc, dict) else ():
+        if isinstance(binding, dict) and isinstance(binding.get("test_row_id"), str):
+            out[binding["test_row_id"]] = binding
+            out[f"VP.TB.{binding['test_row_id']}"] = binding
+    for fc in (doc.get("formal_verification_candidates") or ()) if isinstance(doc, dict) else ():
+        if isinstance(fc, dict) and isinstance(fc.get("id"), str):
+            out[fc["id"]] = fc
+    return out
+
+
 def check_pack(args, report):
     """Evaluate all verification-pack rules VP.R1..VP.R9 and record results on report."""
     doc = _load_pack_doc(args.docs)
+    RE.activate_regenerated_changes(report, _extract_pack_records)
     report.source(SCHEMA_PATH, sha256=SC.sha256_bytes(SCHEMA_PATH))
+    report.source(EXPERIENCE_SEED_SCHEMA_PATH, sha256=SC.sha256_bytes(EXPERIENCE_SEED_SCHEMA_PATH))
     upstreams = VPU.load_upstreams(args.upstream)
     req_up = bool(getattr(args, "require_upstream", False))
     skill_dir = getattr(args, "skill_dir", None)
@@ -379,6 +425,7 @@ def check_pack(args, report):
         require_upstream=req_up,
         skill_dir=skill_dir,
         inspection=inspection,
+        changed_ids=frozenset(report.changed),
     )
     RE.run_rules(report, RULES, ctx)
 
@@ -397,21 +444,24 @@ def _apply_validators(schema):
 
 def validate_apply(records, manifest_path):
     """Validate candidate change-delta records for the verification-pack stage."""
-    _ = manifest_path
     validators = _apply_validators(SC.zod_view(_load_schema()))
     problems = []
     for rec in records:
-        rid = rec.get("id", "")
+        rid = rec.get("id", "") if isinstance(rec, dict) else ""
         if not isinstance(rid, str) or not RECORD_ID_RE.match(rid):
             problems.append(f"{rid!r}: record ID must match VP.FT.<slug>, VP.FV.<id>, VP.TB.TR-<n>, or EFF.verification-pack.<CR>")
             continue
         if rec.get("action") == "retire" or rec.get("kind") == "stage_effect":
             continue
+        body = rec.get("body")
         validator = validators["VP.FT."] if rid.startswith("VP.FT.") else (
             validators["VP.TB."] if rid.startswith("VP.TB.") else validators["VP.FV."]
         )
-        problems.extend(f"{rid}: {err.message}" for err in validator.iter_errors(rec.get("body")))
-    return problems
+        problems.extend(f"{rid}: {err.message}" for err in validator.iter_errors(body))
+        if rid.startswith("VP.TB.") and not _binding_surface_valid(body, None):
+            problems.append(f"{rid}: test_binding surface and handle fields are invalid")
+    problems.extend(VS.apply_zero_handle_problems(records, manifest_path))
+    return list(dict.fromkeys(problems))
 
 
 def _load_valid_spec(spec_path, stamp):
@@ -426,15 +476,16 @@ def _load_valid_spec(spec_path, stamp):
         raise SC.BadInput(f"spec _schema must be {SCHEMA_ID}")
     if stamp is not None and not STAMP_RE.match(stamp):
         raise SC.BadInput(f"--stamp must match YYYYMMDDTHHMMSSZ, got {stamp!r}")
-    problems = _schema_errors(doc)
+    problems = _schema_errors(doc) + VS.zero_handle_problems(doc)
     if problems:
-        raise SC.BadInput(f"spec {spec_path} breaks the schema: " + "; ".join(problems))
+        raise SC.BadInput(f"spec {spec_path} breaks the schema or D1 handle rules: " + "; ".join(problems))
     return doc
 
 
 def build_from_spec(spec_path, out_dir, stamp=None):
     """Validate spec_path and atomically emit the pack JSON and verify-<app>/ skill folder."""
     doc = _load_valid_spec(spec_path, stamp)
+    ic_index = VPW.discover_interface_contract(spec_path, doc)
     resolved_stamp = stamp or _now_stamp()
     json_out = os.path.join(out_dir, f"verification-pack-v1-{resolved_stamp}.json")
     skill_out = os.path.join(out_dir, f"verify-{doc['app_slug']}")
@@ -445,7 +496,7 @@ def build_from_spec(spec_path, out_dir, stamp=None):
     with tempfile.TemporaryDirectory(dir=out_dir, prefix=".build-") as stage:
         staged_skill = os.path.join(stage, "tree")
         staged_json = os.path.join(stage, os.path.basename(json_out))
-        VS.write_skill_tree(doc, staged_skill)
+        VS.write_skill_tree(doc, staged_skill, ic_index)
         SC.write_new(staged_json, json.dumps(doc, indent=2) + "\n")
         os.replace(staged_skill, skill_out)
         os.replace(staged_json, json_out)
@@ -465,11 +516,12 @@ def _legacy_parser():
 
 def _run_export(args):
     doc = _load_pack_doc(SC.copy_docs(args.copy))
-    problems = _schema_errors(doc)
+    problems = _schema_errors(doc) + VS.zero_handle_problems(doc)
     if problems:
-        raise SC.BadInput(f"copy {args.copy} breaks the schema: " + "; ".join(problems))
+        raise SC.BadInput(f"copy {args.copy} breaks the schema or D1 handle rules: " + "; ".join(problems))
+    ic_index = VPW.discover_interface_contract(args.copy, doc)
     skill_out = os.path.join(args.out_dir, f"verify-{doc['app_slug']}")
-    VS.publish(doc, skill_out)
+    VS.publish(doc, skill_out, ic_index)
     print(f"PASS {STAGE} export: {skill_out}")
     return SC.PASS
 
@@ -504,7 +556,7 @@ SPEC = SC.StageSpec(
         ("--skill-dir", {"default": None}),
         ("--require-upstream", {"action": "store_true", "default": False}),
     ),
-    schema_files=(SCHEMA_PATH,),
+    schema_files=(SCHEMA_PATH, EXPERIENCE_SEED_SCHEMA_PATH),
 )
 
 

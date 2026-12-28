@@ -1,5 +1,4 @@
 """Publish and inspect emitted verify-<app>/ skill trees and UX seed fixtures."""
-import json
 import os
 from pathlib import Path
 import re
@@ -9,15 +8,26 @@ from typing import NamedTuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHANGE_SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "..", "change", "scripts"))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 if CHANGE_SCRIPTS not in sys.path:
     sys.path.insert(0, CHANGE_SCRIPTS)
 
 import stage_contract as SC  # noqa: E402
+import vp_ux_seed as VUX  # noqa: E402
+import vp_ux_walks as VPW  # noqa: E402
 
-TEST_ID_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+TEST_ID_RE = VUX.TEST_ID_RE
+UI_PAGE_RE = VUX.UI_PAGE_RE
 REQUIRED_SKILL_H2S = ("Launch", "Doctor", "Drive", "Evidence", "Cleanup", "Helpers")
-UX_STATES = ("empty", "loading", "populated", "recoverable-error")
-DATA_TESTID_CSS_RE = re.compile(r"""\[data-testid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s\]"']+))\]""")
+UX_STATES = VUX.UX_STATES
+DATA_TESTID_CSS_RE = VUX.DATA_TESTID_CSS_RE
+EXPERIENCE_SEED_SCHEMA_PATH = VUX.EXPERIENCE_SEED_SCHEMA_PATH
+
+render_app_funnel = VUX.render_app_funnel
+render_feature_funnel = VUX.render_feature_funnel
+render_state_experience = VUX.render_state_experience
+render_signed_in_review_md = VUX.render_signed_in_review_md
 
 
 class InspectionResult(NamedTuple):
@@ -27,97 +37,244 @@ class InspectionResult(NamedTuple):
     r6: list[str]
     r9: list[str]
 
+
 def _as_list(val):
     return val if isinstance(val, list) else []
 
-def _nonempty_str_list(val):
-    return isinstance(val, list) and bool(val) and all(isinstance(x, str) and x.strip() for x in val)
 
-def _extract_css_testids(css):
-    return [next(g for g in m.groups() if g is not None) for m in DATA_TESTID_CSS_RE.finditer(css)]
+def _valid_tid(val):
+    return isinstance(val, str) and bool(TEST_ID_RE.match(val))
+
+
+def _valid_label(val):
+    return isinstance(val, str) and bool(val.strip())
+
 
 def _ordered_unique(items):
-    seen, out = set(), []
-    for item in items:
-        if item and item not in seen:
-            seen.add(item)
-            out.append(item)
-    return out
+    return list(dict.fromkeys(i for i in items if i))
 
-def _add_testid(test_ids, seen_tids, item):
-    tid, label = item
-    if isinstance(tid, str) and tid and tid not in seen_tids:
-        seen_tids.add(tid)
-        test_ids.append((tid, label))
 
-def _collect_entry_ui(feat, bucket, seen_tids):
+def _bindings_by_tr(doc):
+    raw = _as_list(doc.get("test_bindings")) if isinstance(doc, dict) else []
+    return {b["test_row_id"]: b for b in raw if isinstance(b, dict) and isinstance(b.get("test_row_id"), str)}
+
+
+def feature_tr_ids(feat):
+    """Return ordered unique test_row_ids referenced across feat.sub_features."""
+    return _ordered_unique(
+        tid for sf in _as_list(feat.get("sub_features")) if isinstance(sf, dict)
+        for tid in _as_list(sf.get("test_row_ids")) if isinstance(tid, str)
+    )
+
+
+def feature_is_ui_page(feat, bindings_by_tr):
+    """Return True when feat declares any non-null UI page or references a ui test_binding."""
+    if not isinstance(feat, dict):
+        return False
+    if any(isinstance(ep, dict) and ep.get("page") is not None for ep in _as_list(feat.get("entry_points"))):
+        return True
+    return any(isinstance(b := bindings_by_tr.get(t), dict) and (b.get("surface") == "ui" or b.get("ui_page") is not None)
+               for t in feature_tr_ids(feat))
+
+
+def feature_has_ui_handle(feat, bindings_by_tr):
+    """Return True when feat declares at least one valid ui_test_id or required_label handle."""
+    if not isinstance(feat, dict):
+        return False
+    if any(isinstance(ep, dict) and (_valid_tid(ep.get("ui_test_id")) or _valid_label(ep.get("required_label")))
+           for ep in _as_list(feat.get("entry_points"))):
+        return True
+    if any(isinstance(b := bindings_by_tr.get(t), dict) and b.get("surface") == "ui"
+           and (_valid_tid(b.get("ui_test_id")) or _valid_label(b.get("required_label"))) for t in feature_tr_ids(feat)):
+        return True
+    return any(isinstance(st, dict) and ((st.get("handle_kind") == "ui_test_id" and _valid_tid(st.get("handle")))
+                                         or (st.get("handle_kind") == "required_label" and _valid_label(st.get("handle"))))
+               for st in _as_list(feat.get("steps")))
+
+
+def zero_handle_problems(doc):
+    """Return D1 refusal errors for every UI-page feature declaring zero interactive handles."""
+    if not isinstance(doc, dict):
+        return []
+    by_tr = _bindings_by_tr(doc)
+    return [
+        f"{feat.get('id') or f'/features/{idx}'}: UI-page feature declares zero ui_test_id or required_label handles"
+        for idx, feat in enumerate(_as_list(doc.get("features")))
+        if isinstance(feat, dict) and feature_is_ui_page(feat, by_tr) and not feature_has_ui_handle(feat, by_tr)
+    ]
+
+
+def _touched_apply_targets(records):
+    feat_ids, tr_ids = set(), set()
+    for rec in records:
+        if not isinstance(rec, dict) or rec.get("kind") == "stage_effect":
+            continue
+        rid = str(rec.get("id", ""))
+        if rid.startswith("VP.FT.") and rec.get("action") != "retire":
+            feat_ids.add(rid)
+        elif rid.startswith("VP.TB."):
+            tr_ids.add(rid[len("VP.TB."):])
+            body = rec.get("body")
+            if isinstance(body, dict) and isinstance(body.get("test_row_id"), str):
+                tr_ids.add(body["test_row_id"])
+    return feat_ids, tr_ids
+
+
+def apply_zero_handle_problems(records, manifest_arg):
+    """Return D1 zero-handle errors for features directly or indirectly touched by records."""
+    overlaid = overlay_apply_doc(records, manifest_arg)
+    feat_ids, tr_ids = _touched_apply_targets(records)
+    scoped = [
+        feat for feat in overlaid["features"]
+        if feat.get("id") in feat_ids or bool(tr_ids.intersection(feature_tr_ids(feat)))
+    ]
+    return zero_handle_problems({"features": scoped, "test_bindings": overlaid["test_bindings"]})
+
+
+def _load_baseline_pack(manifest_arg):
+    mpath = manifest_arg if isinstance(manifest_arg, (str, os.PathLike)) else getattr(manifest_arg, "manifest", None)
+    if not isinstance(mpath, (str, os.PathLike)) or not os.path.isfile(mpath):
+        return None
+    import links as L
+    import merge as M
+    try:
+        docs, _ = M.merge(L.load_manifest(str(mpath)), "verification-pack", None)
+        return SC.one_doc(docs, "verification-pack*.json") if docs else None
+    except (OSError, ValueError, KeyError, SC.BadInput, L.ChangeError):
+        return None
+
+
+def overlay_apply_doc(records, manifest_arg):
+    """Overlay candidate verification-pack change records onto baseline doc (or empty shell)."""
+    base = _load_baseline_pack(manifest_arg)
+    feats = {f["id"]: dict(f) for f in _as_list((base or {}).get("features")) if isinstance(f, dict) and isinstance(f.get("id"), str)}
+    by_tr = _bindings_by_tr(base) if isinstance(base, dict) else {}
+    for rec in records:
+        if not isinstance(rec, dict) or rec.get("kind") == "stage_effect":
+            continue
+        rid, act, body = str(rec.get("id", "")), rec.get("action", "add"), rec.get("body")
+        if rid.startswith("VP.FT."):
+            if act == "retire":
+                feats.pop(rid, None)
+            elif isinstance(body, dict):
+                feats[rid] = {**body, "id": body.get("id") or rid}
+        elif rid.startswith("VP.TB."):
+            tr_id = rid[len("VP.TB."):]
+            if act == "retire":
+                by_tr.pop(tr_id, None)
+            elif isinstance(body, dict):
+                key = body.get("test_row_id") if isinstance(body.get("test_row_id"), str) else tr_id
+                by_tr[key] = body
+    return {"features": list(feats.values()), "test_bindings": list(by_tr.values())}
+
+
+def _add_testid(bucket, tid, label):
+    if _valid_tid(tid) and tid not in bucket["seen_tids"]:
+        bucket["seen_tids"].add(tid)
+        bucket["test_ids"].append((tid, label))
+
+
+def _tag_handle_page(bucket, key, page):
+    if isinstance(page, str) and UI_PAGE_RE.match(page):
+        bucket["handle_pages"].setdefault(key, set()).add(page)
+
+
+def _collect_entry_ui(feat, bucket):
     for ep in _as_list(feat.get("entry_points")):
         if not isinstance(ep, dict):
             continue
-        page = ep.get("page")
-        if isinstance(page, str) and page.startswith("/"):
+        page = ep.get("page") if isinstance(ep.get("page"), str) and UI_PAGE_RE.match(ep["page"]) else None
+        if page:
             bucket["pages"].append(page)
-        _add_testid(bucket["test_ids"], seen_tids, (ep.get("ui_test_id"), ep.get("label") or ep.get("ui_test_id")))
-        op = ep.get("operation_id")
-        if isinstance(op, str) and op:
-            bucket["op_ids"].append(op)
+        if _valid_tid(ep.get("ui_test_id")):
+            lbl = ep.get("label") or ep["ui_test_id"]
+            _add_testid(bucket, ep["ui_test_id"], lbl)
+            bucket["extra_handles"].append(("ui_test_id", ep["ui_test_id"], lbl))
+            _tag_handle_page(bucket, ("ui_test_id", ep["ui_test_id"]), page)
+        if _valid_label(ep.get("required_label")):
+            lbl = ep["required_label"].strip()
+            bucket["labels"].append(lbl)
+            bucket["extra_handles"].append(("required_label", lbl, lbl))
+            _tag_handle_page(bucket, ("required_label", lbl), page)
+        if isinstance(ep.get("operation_id"), str) and ep["operation_id"]:
+            bucket["op_ids"].append(ep["operation_id"])
+
 
 def _collect_binding_ui(tr_ids, bindings_by_tr, bucket):
-    seen_tids = bucket["seen_tids"]
     for tid in tr_ids:
-        binding = bindings_by_tr.get(tid) or {}
-        if binding.get("surface") == "ui":
-            page = binding.get("ui_page")
-            if isinstance(page, str) and page.startswith("/"):
+        b = bindings_by_tr.get(tid) or {}
+        if b.get("surface") == "ui":
+            page = b.get("ui_page") if isinstance(b.get("ui_page"), str) and UI_PAGE_RE.match(b["ui_page"]) else None
+            if page:
                 bucket["pages"].append(page)
-            utid = binding.get("ui_test_id")
-            _add_testid(bucket["test_ids"], seen_tids, (utid, utid))
-        op = binding.get("operation_id")
-        if isinstance(op, str) and op:
-            bucket["op_ids"].append(op)
+            if _valid_tid(b.get("ui_test_id")):
+                _add_testid(bucket, b["ui_test_id"], b["ui_test_id"])
+                bucket["extra_handles"].append(("ui_test_id", b["ui_test_id"], b["ui_test_id"]))
+                _tag_handle_page(bucket, ("ui_test_id", b["ui_test_id"]), page)
+            if _valid_label(b.get("required_label")):
+                lbl = b["required_label"].strip()
+                bucket["labels"].append(lbl)
+                bucket["extra_handles"].append(("required_label", lbl, lbl))
+                _tag_handle_page(bucket, ("required_label", lbl), page)
+        if isinstance(b.get("operation_id"), str) and b["operation_id"]:
+            bucket["op_ids"].append(b["operation_id"])
 
-def _collect_step_ui(feat, bucket, seen_tids):
+
+def _collect_step_ui(feat, bucket):
     for step in _as_list(feat.get("steps")):
         if not isinstance(step, dict):
             continue
         hk, hv = step.get("handle_kind"), step.get("handle")
-        if hk == "ui_test_id":
-            _add_testid(bucket["test_ids"], seen_tids, (hv, step.get("label") or hv))
-        elif hk == "required_label" and isinstance(hv, str) and hv.strip():
-            bucket["labels"].append(hv.strip())
+        if hk == "ui_test_id" and _valid_tid(hv):
+            lbl = step.get("label") or hv
+            _add_testid(bucket, hv, lbl)
+            bucket["step_handles"].append(("ui_test_id", hv, lbl))
+        elif hk == "required_label" and _valid_label(hv):
+            lbl = hv.strip()
+            bucket["labels"].append(lbl)
+            bucket["step_handles"].append(("required_label", lbl, lbl))
         elif hk == "operation_id" and isinstance(hv, str) and hv:
             bucket["op_ids"].append(hv)
 
-def _build_ui_feature(feat, bindings_by_tr, pack_stories):
-    tr_ids = _ordered_unique(
-        tid for sf in _as_list(feat.get("sub_features")) if isinstance(sf, dict)
-        for tid in _as_list(sf.get("test_row_ids")) if isinstance(tid, str)
-    )
-    seen_tids = set()
-    bucket = {"pages": [], "test_ids": [], "op_ids": [], "labels": [], "seen_tids": seen_tids}
-    _collect_entry_ui(feat, bucket, seen_tids)
+
+def _pick_primary_page(pages, info, ic_index):
+    for page in pages:
+        if VUX.handles_for_page(info, page, ic_index):
+            return page
+    return pages[0]
+
+
+def _new_ui_bucket():
+    return {"pages": [], "test_ids": [], "op_ids": [], "labels": [], "seen_tids": set(), "step_handles": [], "extra_handles": [], "handle_pages": {}}
+
+
+def _build_ui_feature(feat, bindings_and_stories, ic_index):
+    bindings_by_tr, pack_stories = bindings_and_stories
+    tr_ids, bucket = feature_tr_ids(feat), _new_ui_bucket()
+    _collect_entry_ui(feat, bucket)
     _collect_binding_ui(tr_ids, bindings_by_tr, bucket)
-    _collect_step_ui(feat, bucket, seen_tids)
+    _collect_step_ui(feat, bucket)
     pages = _ordered_unique(bucket["pages"])
     if not pages:
         return None
-    uc_ids = _ordered_unique(u for u in _as_list(feat.get("use_case_ids")) if isinstance(u, str))
-    story_ids = _ordered_unique([s for s in _as_list(feat.get("story_ids")) if isinstance(s, str)] + pack_stories)
-    return {
-        "feature": feat, "slug": feat["slug"], "title": feat["title"], "summary": feat["summary"],
-        "pages": pages, "primary_page": pages[0], "test_ids": bucket["test_ids"],
-        "required_labels": _ordered_unique(bucket["labels"]), "operation_ids": _ordered_unique(bucket["op_ids"]),
-        "tr_ids": tr_ids, "use_case_ids": uc_ids, "story_ids": story_ids,
-    }
+    seen_h = {(k, tok) for k, tok, _ in bucket["step_handles"]}
+    ordered = list(bucket["step_handles"]) + [h for h in bucket["extra_handles"] if (h[0], h[1]) not in seen_h and not seen_h.add((h[0], h[1]))]
+    ucs = _ordered_unique(u for u in _as_list(feat.get("use_case_ids")) if isinstance(u, str))
+    stories = _ordered_unique([s for s in _as_list(feat.get("story_ids")) if isinstance(s, str)] + pack_stories)
+    info = {"feature": feat, "slug": feat["slug"], "title": feat["title"], "summary": feat["summary"], "pages": pages, "primary_page": pages[0],
+            "test_ids": bucket["test_ids"], "required_labels": _ordered_unique(bucket["labels"]), "ordered_handles": ordered,
+            "handle_pages": bucket["handle_pages"], "bindings_by_tr": dict(bindings_by_tr), "operation_ids": _ordered_unique(bucket["op_ids"]),
+            "tr_ids": tr_ids, "use_case_ids": ucs, "story_ids": stories}
+    info["primary_page"] = _pick_primary_page(pages, info, ic_index)
+    return VPW.attach_op_classification(info, ic_index)
 
 
-def ui_features(doc):
+def ui_features(doc, ic_index=None):
     """Extract UI-backed feature summaries for front-end-agent funnels and experiences."""
-    raw_bindings = _as_list(doc.get("test_bindings")) if isinstance(doc, dict) else []
-    bindings_by_tr = {b["test_row_id"]: b for b in raw_bindings if isinstance(b, dict) and isinstance(b.get("test_row_id"), str)}
+    by_tr = _bindings_by_tr(doc)
     pack_stories = _ordered_unique(s for s in _as_list(doc.get("story_ids")) if isinstance(s, str)) if isinstance(doc, dict) else []
     feats = _as_list(doc.get("features")) if isinstance(doc, dict) else []
-    return [built for feat in feats if isinstance(feat, dict) and (built := _build_ui_feature(feat, bindings_by_tr, pack_stories)) is not None]
+    return [built for feat in feats if isinstance(feat, dict) and (built := _build_ui_feature(feat, (by_tr, pack_stories), ic_index)) is not None]
 
 
 def _skill_md_header(doc):
@@ -130,6 +287,7 @@ def _skill_md_header(doc):
         "## First-boot grounding (Slice 0)", "",
         "At design time this skill is a seed (`status: design-seed`). Once the app boots for the first time, replace every `BIND_ON_FIRST_BOOT` slot below with the proven local command, run one mapped feature end to end, confirm evidence survives cleanup, and flip `status: design-seed` to `status: proven`.", "",
     ]
+
 
 def _skill_md_runtime(doc):
     harness, slots = doc["harness_name"], doc["runtime_slots"]
@@ -152,6 +310,7 @@ def _skill_md_runtime(doc):
         "## Helpers", "",
     ] + helper_lines
 
+
 def _skill_md_formal(doc):
     formal = doc.get("formal_verification_candidates") or []
     if not formal:
@@ -161,8 +320,8 @@ def _skill_md_formal(doc):
         "Run `create-formal-verification-skill` on these high-risk invariants once real code exists; never model unbuilt code.", "",
         "| Candidate | FMEA | Risk class | Property | Suggested tool |", "|---|---|---|---|---|",
     ]
-    rows = [f"| `{fc['id']}` | `{fc['fmea_id']}` | `{fc['risk_class']}` | {fc['property']} | `{fc['suggested_tool']}` |" for fc in formal]
-    return header + rows
+    return header + [f"| `{fc['id']}` | `{fc['fmea_id']}` | `{fc['risk_class']}` | {fc['property']} | `{fc['suggested_tool']}` |" for fc in formal]
+
 
 def _skill_md_ux_and_maintenance(doc):
     lines = []
@@ -173,18 +332,15 @@ def _skill_md_ux_and_maintenance(doc):
             f"Use [signed-in-review.md](./signed-in-review.md) with `funnels/{slug}-app.json` and the four-state walks under `experiences/` to run `front-end-agent` `product-ux`, `improve-ui`, and `verify-ui`.",
             "Every generated funnel and experience starts as `status: proposed` and carries `use_case_ids`, `tr_ids`, `story_ids`, and `operation_ids` back to `contracts/interface-contract.json`.",
         ])
-    lines.extend([
+    return lines + [
         "", "## Maintenance loop", "",
-        "Once `status: proven`, run `/maintain-verification-skill` after behavior changes to reconcile source code against `features/*.md`, verify `contracts/interface-contract.json` and `TR-n` bindings, drive every mapped feature live, and replay signed-in UX walks with `experience.js` and `window-diff.js --app`.",
-        "",
-    ])
-    return lines
+        "Once `status: proven`, run `/maintain-verification-skill` after behavior changes to reconcile source code against `features/*.md`, verify `contracts/interface-contract.json` and `TR-n` bindings, drive every mapped feature live, and replay signed-in UX walks with `experience.js` and `window-diff.js --app`.", "",
+    ]
 
 
 def render_skill_md(doc):
     """Render the top-level SKILL.md for verify-<app>."""
-    lines = _skill_md_header(doc) + _skill_md_runtime(doc) + _skill_md_formal(doc) + _skill_md_ux_and_maintenance(doc)
-    return "\n".join(lines)
+    return "\n".join(_skill_md_header(doc) + _skill_md_runtime(doc) + _skill_md_formal(doc) + _skill_md_ux_and_maintenance(doc))
 
 
 def render_features_readme(doc):
@@ -195,8 +351,7 @@ def render_features_readme(doc):
         f"This directory is the maintained verification map for {name} (`status: {doc['status']}`). Read this index before driving the app, then follow the matching feature file.", "",
         "## Baseline preconditions", "",
         f"- Launch command: `{slots['launch_command']}` (ready signal: `{slots['readiness_signal']}`).",
-        f"- Doctor check: `{slots['doctor_command']}`.",
-        f"- Evidence directory: `{slots['evidence_dir']}`.", "",
+        f"- Doctor check: `{slots['doctor_command']}`.", f"- Evidence directory: `{slots['evidence_dir']}`.", "",
         "## Driving conventions", "",
         f"- Drive every recipe through `{harness}` using plain `data-testid` tokens and routes from `contracts/interface-contract.json`.",
         "- Capture both the user action and the resulting stored state or response.",
@@ -205,171 +360,49 @@ def render_features_readme(doc):
         f"Each feature file opens with an H1 title and one summary paragraph, then uses exactly four H2 sections in order: `Sub-features`, `How to get to it (user POV)`, `Driving it with {harness}`, and `Gotchas`.", "",
         "## Features", "",
     ]
-    lines.extend(f"- [{feat['title']}](./{feat['slug']}.md) — {feat['summary']}" for feat in doc["features"])
-    lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lines + [f"- [{feat['title']}](./{feat['slug']}.md) — {feat['summary']}" for feat in doc["features"]] + [""])
 
 
 def _format_entry_point(ep):
-    parts = [ep["label"]]
-    for key, prefix in (("page", "page"), ("ui_test_id", "testid"), ("operation_id", "operation"), ("command", "command")):
-        if ep.get(key):
-            parts.append(f"{prefix} `{ep[key]}`")
+    parts = [ep["label"]] + [f"{pfx} `{ep[k]}`" for k, pfx in (
+        ("page", "page"), ("ui_test_id", "testid"), ("required_label", "label"), ("operation_id", "operation"), ("command", "command")
+    ) if ep.get(k)]
     return f"- {' · '.join(parts)}"
 
 
 def _format_step(step):
-    handle_note = ""
-    if step.get("handle_kind") and step["handle_kind"] != "none" and step.get("handle"):
-        handle_note = f" Handle `{step['handle_kind']}={step['handle']}`."
+    handle_note = f" Handle `{step['handle_kind']}={step['handle']}`." if step.get("handle_kind") not in (None, "none") and step.get("handle") else ""
     return f"- **{step['label']}.** {step['action']}.{handle_note} Expect: {step['observable_result']}."
 
 
 def render_feature_md(doc, feat):
     """Render one features/<slug>.md file."""
-    harness = doc["harness_name"]
+    harness, gotchas = doc["harness_name"], feat["gotchas"]
     lines = [f"# {feat['title']}", "", feat["summary"], "", "## Sub-features", ""]
-    lines.extend(
-        f"- `{sf['id']}`: {sf['description']} ({', '.join(sf['test_row_ids'])}). {sf['verdict']}."
-        for sf in feat["sub_features"]
-    )
-    lines.extend(["", "## How to get to it (user POV)", ""])
-    lines.extend(_format_entry_point(ep) for ep in feat["entry_points"])
-    lines.extend(["", f"## Driving it with {harness}", "", "Preconditions:", ""])
-    lines.extend(f"- {pre}" for pre in feat["preconditions"])
-    lines.append("")
-    lines.extend(_format_step(st) for st in feat["steps"])
-    lines.extend(["", "## Gotchas", ""])
-    gotchas = feat["gotchas"]
+    lines.extend(f"- `{sf['id']}`: {sf['description']} ({', '.join(sf['test_row_ids'])}). {sf['verdict']}." for sf in feat["sub_features"])
+    lines.extend(["", "## How to get to it (user POV)", ""] + [_format_entry_point(ep) for ep in feat["entry_points"]])
+    lines.extend(["", f"## Driving it with {harness}", "", "Preconditions:", ""] + [f"- {p}" for p in feat["preconditions"]] + [""])
+    lines.extend([_format_step(st) for st in feat["steps"]] + ["", "## Gotchas", ""])
     lines.extend(
         [f"- {g['text']} (source `{g['cite']['stage']}:{g['cite']['id']}`)." for g in gotchas]
         if gotchas else ["- No design-time gotchas recorded yet; populate during Slice 0 live proof."]
     )
-    lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lines + [""])
 
 
-def _funnel_stage(info):
-    stage = {
-        "id": info["slug"], "label": info["title"], "goal": info["summary"], "paths": info["pages"],
-        "experiences": [f"{info['slug']}-{st}" for st in UX_STATES], "interface_contract": "contracts/interface-contract.json",
-    }
-    for key in ("use_case_ids", "tr_ids", "story_ids"):
-        if info.get(key):
-            stage[key] = info[key]
-    return stage
-
-def render_app_funnel(doc, ui_feats):
-    """Render funnels/<app>-app.json for signed-in workspace review."""
-    slug, name = doc["app_slug"], doc["app_name"]
-    return {
-        "schema_version": 1, "name": f"{slug}-app", "title": f"{name} signed-in workspace",
-        "goal": f"Complete and verify each mapped user workflow in {name}.",
-        "status": "proposed", "surface": "app", "stages": [_funnel_stage(info) for info in ui_feats],
-    }
-
-def _experience_trace(info, state):
-    trace = {"contract_file": "contracts/interface-contract.json", "state": state}
-    for key in ("use_case_ids", "tr_ids", "story_ids", "operation_ids"):
-        if info.get(key):
-            trace[key] = info[key]
-    return trace
-
-def _experience_steps(slug, tids, state):
-    if state == "empty":
-        return [{"id": "s1", "do": "shot", "window": f"{slug}-empty"}]
-    if state == "loading":
-        if tids:
-            tok, lbl = tids[0]
-            return [{"id": "s1", "do": "click", "on": {"css": f'[data-testid="{tok}"]', "label": lbl}, "window": f"{slug}-loading"}]
-        return [{"id": "s1", "do": "shot", "window": f"{slug}-loading"}]
-    if state == "populated":
-        steps = [
-            {"id": f"s{i}", "do": "click", "on": {"css": f'[data-testid="{tok}"]', "label": lbl},
-             **({"window": f"{slug}-arrival"} if i == 1 else {})}
-            for i, (tok, lbl) in enumerate(tids, start=1)
-        ]
-        return steps + [{"id": "s_reload", "do": "reload"}, {"id": "s_persisted", "do": "shot", "window": f"{slug}-populated"}]
-    steps = [{"id": "s1", "do": "click", "on": {"css": f'[data-testid="{tids[0][0]}"]', "label": tids[0][1]}}] if tids else []
-    return steps + [{"id": "s_error", "do": "shot", "window": f"{slug}-recoverable-error"}]
-
-def render_state_experience(doc, info, state):
-    """Render one four-state experience JSON fixture for front-end-agent."""
-    _ = doc
-    slug, summary = info["slug"], info["summary"].rstrip(".")
-    goals = {
-        "empty": f"See the empty state and next action when no item exists yet for: {summary}.",
-        "loading": f"See pending feedback and duplicate-submit protection while work is in flight for: {summary}.",
-        "populated": f"Complete the workflow on a seeded record and confirm the saved result survives reload for: {summary}.",
-        "recoverable-error": f"See a clear refusal, retain entered input, and recover on retry after a single failure for: {summary}.",
-    }
-    return {
-        "schema_version": 1, "name": f"{slug}-{state}", "status": "proposed", "goal": goals[state],
-        "path": info["primary_page"], "trace": _experience_trace(info, state), "steps": _experience_steps(slug, info["test_ids"], state),
-    }
-
-def _review_matrix_row(info):
-    pages = ", ".join(f"`{p}`" for p in info["pages"])
-    trace = ", ".join(info["use_case_ids"] + info["tr_ids"] + info["story_ids"])
-    ops = ", ".join(f"`{o}`" for o in info["operation_ids"]) or "none"
-    tids = ", ".join(f"`{t}`" for t, _ in info["test_ids"]) or "none"
-    return (
-        f"| `{info['slug']}` | {pages} | {trace} | {ops} | {tids} | "
-        "`BIND_ON_FIRST_BOOT`: seed empty/populated fixtures, hold response for loading, inject declared error once for recoverable-error |"
-    )
-
-def _review_commands(slug, primary_page):
-    return [
-        "", "## Run signed-in walks with front-end-agent", "",
-        "Export a disposable local Playwright storage-state JSON (`mode 0600`) outside the evidence directory with a top-level `origin`, then replay all four states at 1280 and 375 CSS pixels in dark 2x mode:", "",
-        "```sh",
-        f'node "$FRONT_END_ROOT/scripts/experience.js" ".claude/skills/verify-{slug}/funnels/{slug}-app.json" --base "$FIXTURE_ORIGIN" --repo "$REPO" --out "$REPO/.verify/front-end" --sizes phone,desktop --themes dark --storage-state "$FIXTURE_STATE" --expect-path "{primary_page}" --expect-selector "BIND_ON_FIRST_BOOT"',
-        'node "$FRONT_END_ROOT/scripts/check-findings.js" --before-ranking "$RUN_DIR"',
-        'node "$FRONT_END_ROOT/scripts/check-findings.js" "$RUN_DIR/findings.json"',
-        f'node "$FRONT_END_ROOT/scripts/map-page.js" "$RUN_DIR" --funnels ".claude/skills/verify-{slug}/funnels" --findings "$RUN_DIR/findings.json" --app',
-        'node "$FRONT_END_ROOT/scripts/check-handoff.js" "$RUN_DIR/handoff.json" --app',
-        f'node "$FRONT_END_ROOT/scripts/window-diff.js" "$BEFORE_RUN" "$AFTER_RUN" --app --expected ".claude/skills/verify-{slug}/experiences"',
-        "```", "",
-    ]
-
-def render_signed_in_review_md(doc, ui_feats):
-    """Render signed-in-review.md documenting the four-state UX fixture matrix and commands."""
-    slug, name = doc["app_slug"], doc["app_name"]
-    lines = [
-        f"# {name} signed-in review fixtures", "",
-        f"[Signed-in workspace funnel](funnels/{slug}-app.json) is a proposed map generated from `prd.verification-pack.v1` (`status: {doc['status']}`). Each UI feature carries four state experience files under `experiences/` bound to `contracts/interface-contract.json` handles.", "",
-        "## Four-state fixture matrix", "",
-        "| Feature | Pages | Use cases & TRs | Operations | Test IDs | Fixture hook |", "|---|---|---|---|---|---|",
-    ]
-    lines.extend(_review_matrix_row(info) for info in ui_feats)
-    lines.extend(_review_commands(slug, ui_feats[0]["primary_page"]))
-    return "\n".join(lines)
-
-def _write_ux_seed_files(doc, skill_dir, ui_feats):
-    os.makedirs(os.path.join(skill_dir, "funnels"), exist_ok=True)
-    os.makedirs(os.path.join(skill_dir, "experiences"), exist_ok=True)
-    funnel_path = os.path.join(skill_dir, "funnels", f"{doc['app_slug']}-app.json")
-    SC.write_new(funnel_path, json.dumps(render_app_funnel(doc, ui_feats), indent=2) + "\n")
-    for info in ui_feats:
-        for state in UX_STATES:
-            exp_path = os.path.join(skill_dir, "experiences", f"{info['slug']}-{state}.json")
-            SC.write_new(exp_path, json.dumps(render_state_experience(doc, info, state), indent=2) + "\n")
-    SC.write_new(os.path.join(skill_dir, "signed-in-review.md"), render_signed_in_review_md(doc, ui_feats))
-
-
-def write_skill_tree(doc, skill_dir):
+def write_skill_tree(doc, skill_dir, ic_index=None):
     """Write SKILL.md, features/, and optional front-end-agent UX seed files into skill_dir."""
     os.makedirs(os.path.join(skill_dir, "features"), exist_ok=True)
     SC.write_new(os.path.join(skill_dir, "SKILL.md"), render_skill_md(doc))
     SC.write_new(os.path.join(skill_dir, "features", "README.md"), render_features_readme(doc))
     for feat in doc["features"]:
         SC.write_new(os.path.join(skill_dir, "features", f"{feat['slug']}.md"), render_feature_md(doc, feat))
-    ui_feats = ui_features(doc)
+    ui_feats = ui_features(doc, ic_index)
     if ui_feats:
-        _write_ux_seed_files(doc, skill_dir, ui_feats)
+        VUX.write_ux_seed_files(doc, skill_dir, (ui_feats, ic_index))
 
 
-def publish(pack, destination):
+def publish(pack, destination, ic_index=None):
     """Atomically render the verify-<app>/ skill tree into destination, refusing overwrite."""
     if os.path.exists(destination):
         raise SC.BadInput(f"refusing to overwrite {destination}")
@@ -377,167 +410,19 @@ def publish(pack, destination):
     os.makedirs(parent, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=parent, prefix=".build-") as stage:
         staged = os.path.join(stage, "tree")
-        write_skill_tree(pack, staged)
+        write_skill_tree(pack, staged, ic_index)
         os.replace(staged, destination)
 
 
 def _h2_headings(md_text):
     return [m.group(1).strip() for m in re.finditer(r"^##\s+(.+?)\s*$", md_text, re.MULTILINE)]
 
-def _read_seed_json(path, rel):
-    if not os.path.isfile(path):
-        return None, [f"missing {rel}"]
-    try:
-        with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except ValueError as exc:
-        return None, [f"{rel}: invalid JSON: {exc}"]
-    return (data, []) if isinstance(data, dict) else (None, [f"{rel}: expected JSON object"])
-
-def _check_id_list(obj, key, spec):
-    label, allowed, exact = spec
-    val = obj.get(key)
-    if not _nonempty_str_list(val):
-        return [f"{label}: {key} must be a non-empty string array"]
-    if exact:
-        return [f"{label}: {key} mismatch"] if sorted(val) != sorted(allowed) else []
-    bad = [item for item in val if item not in allowed]
-    return [f"{label}: undeclared {key} {bad}"] if bad else []
-
-def _pack_allowed(doc, ui_feats):
-    bindings = _as_list(doc.get("test_bindings")) if isinstance(doc, dict) else []
-    feats = _as_list(doc.get("features")) if isinstance(doc, dict) else []
-    return {
-        "pages": {p for i in ui_feats for p in i["pages"]},
-        "tr_ids": {t for i in ui_feats for t in i["tr_ids"]} | {
-            b["test_row_id"] for b in bindings if isinstance(b, dict) and isinstance(b.get("test_row_id"), str)
-        },
-        "use_case_ids": {
-            u for f in feats if isinstance(f, dict) for u in _as_list(f.get("use_case_ids")) if isinstance(u, str)
-        },
-    }
-
-def _stage_allowed(info, pack_allowed):
-    if info is None:
-        return pack_allowed
-    return {"pages": set(info["pages"]), "tr_ids": set(info["tr_ids"]), "use_case_ids": set(info["use_case_ids"])}
-
-def _check_one_stage(st, label, ctx):
-    allowed, info = ctx
-    errors = (
-        _check_id_list(st, "paths", (label, allowed["pages"], False))
-        + _check_id_list(st, "tr_ids", (label, allowed["tr_ids"], info is not None))
-        + _check_id_list(st, "use_case_ids", (label, allowed["use_case_ids"], False))
-    )
-    if info is not None:
-        expected_exps = [f"{info['slug']}-{s}" for s in UX_STATES]
-        if st.get("experiences") != expected_exps:
-            errors.append(f"{label}: experiences must list all four states {expected_exps}")
-    return errors
-
-def _check_stage_entry(idx, st, ctx):
-    funnel_rel, by_slug, pack_allowed, seen = ctx
-    if not isinstance(st, dict):
-        return [f"{funnel_rel}: stages[{idx}] must be an object"]
-    sid = st.get("id")
-    label = f"{funnel_rel}: stage '{sid}'" if isinstance(sid, str) and sid else f"{funnel_rel}: stages[{idx}]"
-    errors = []
-    if not isinstance(sid, str) or not sid.strip():
-        errors.append(f"{label}: id must be a non-empty string")
-    elif sid in seen:
-        errors.append(f"{label}: duplicate stage id")
-    else:
-        seen.add(sid)
-    info = by_slug.get(sid) if isinstance(sid, str) else None
-    return errors + _check_one_stage(st, label, (_stage_allowed(info, pack_allowed), info))
-
-def _check_funnel_stages(funnel, ui_feats, pack_ctx):
-    funnel_rel, pack_allowed = pack_ctx
-    stages = funnel.get("stages")
-    if not isinstance(stages, list) or not stages:
-        return [f"{funnel_rel}: stages must be a non-empty array"]
-    by_slug, seen, errors = {i["slug"]: i for i in ui_feats}, set(), []
-    for idx, st in enumerate(stages):
-        errors.extend(_check_stage_entry(idx, st, (funnel_rel, by_slug, pack_allowed, seen)))
-    errors.extend(f"{funnel_rel}: missing stage '{i['slug']}'" for i in ui_feats if i["slug"] not in seen)
-    return errors
-
-def _check_funnel_seed(doc, ui_feats, skill_dir):
-    funnel_rel = f"funnels/{doc['app_slug']}-app.json"
-    funnel, errors = _read_seed_json(os.path.join(skill_dir, funnel_rel), funnel_rel)
-    if funnel is None:
-        return errors
-    if funnel.get("schema_version") != 1 or funnel.get("surface") != "app":
-        errors.append(f"{funnel_rel}: expected schema_version 1 and surface 'app'")
-    if doc.get("status") == "design-seed" and funnel.get("status") != "proposed":
-        errors.append(f"{funnel_rel}: design-seed funnel must have status 'proposed'")
-    return errors + _check_funnel_stages(funnel, ui_feats, (funnel_rel, _pack_allowed(doc, ui_feats)))
-
-def _check_exp_steps(exp, exp_rel, ic_index):
-    steps = exp.get("steps")
-    if not isinstance(steps, list):
-        return [f"{exp_rel}: steps must be an array"]
-    errors = []
-    for idx, step in enumerate(steps):
-        if not isinstance(step, dict):
-            errors.append(f"{exp_rel}: steps[{idx}] must be an object")
-            continue
-        on = step.get("on")
-        css = on.get("css") if isinstance(on, dict) else None
-        if not isinstance(css, str):
-            continue
-        for tok in _extract_css_testids(css):
-            if not TEST_ID_RE.match(tok):
-                errors.append(f"{exp_rel}: invalid data-testid token '{tok}'")
-            elif ic_index is not None and tok not in ic_index["all_test_ids"]:
-                errors.append(f"{exp_rel}: data-testid '{tok}' not declared in upstream interface-contract")
-    return errors
-
-def _check_one_experience(exp_path, spec, ic_index):
-    exp_rel, status, info, state = spec
-    exp, errors = _read_seed_json(exp_path, exp_rel)
-    if exp is None:
-        return errors
-    if status == "design-seed" and exp.get("status") != "proposed":
-        errors.append(f"{exp_rel}: design-seed experience must have status 'proposed'")
-    if exp.get("path") not in info["pages"]:
-        errors.append(f"{exp_rel}: path {exp.get('path')!r} not in declared UI pages {info['pages']}")
-    trace = exp.get("trace")
-    if not isinstance(trace, dict):
-        errors.append(f"{exp_rel}: trace must be an object")
-    else:
-        if trace.get("state") != state:
-            errors.append(f"{exp_rel}: trace.state must equal '{state}'")
-        errors.extend(_check_id_list(trace, "tr_ids", (f"{exp_rel}: trace", set(info["tr_ids"]), False)))
-        errors.extend(_check_id_list(trace, "use_case_ids", (f"{exp_rel}: trace", set(info["use_case_ids"]), False)))
-    return errors + _check_exp_steps(exp, exp_rel, ic_index)
-
-def _check_review_md(skill_dir, funnel_rel):
-    review_md = Path(skill_dir) / "signed-in-review.md"
-    if not review_md.is_file():
-        return ["missing signed-in-review.md"]
-    rtext = review_md.read_text(encoding="utf-8")
-    return [f"signed-in-review.md missing '{n}'" for n in (funnel_rel, "experience.js", "window-diff.js") if n not in rtext]
-
-def _check_ux_seed(doc, skill_dir, ic_index=None):
-    ui_feats = ui_features(doc)
-    if not ui_feats:
-        return []
-    funnel_rel = f"funnels/{doc['app_slug']}-app.json"
-    errors = _check_funnel_seed(doc, ui_feats, skill_dir)
-    for info in ui_feats:
-        for state in UX_STATES:
-            exp_rel = f"experiences/{info['slug']}-{state}.json"
-            errors.extend(_check_one_experience(os.path.join(skill_dir, exp_rel), (exp_rel, doc.get("status"), info, state), ic_index))
-    return errors + _check_review_md(skill_dir, funnel_rel)
-
 
 def _check_skill_md(doc, skill_dir):
     skill_md = Path(skill_dir) / "SKILL.md"
     if not skill_md.is_file():
         return [f"missing {skill_md}"]
-    text = skill_md.read_text(encoding="utf-8")
-    errors = []
+    text, errors = skill_md.read_text(encoding="utf-8"), []
     expected_name = f"name: verify-{doc['app_slug']}"
     if not text.startswith("---\n") or expected_name not in text.split("---", 2)[1]:
         errors.append(f"SKILL.md missing YAML frontmatter with '{expected_name}'")
@@ -560,18 +445,17 @@ def _check_feature_files(doc, features_dir, actual):
         ftext = (Path(features_dir) / fname).read_text(encoding="utf-8")
         if not re.match(r"^#\s+\S", ftext):
             errors.append(f"{fname}: missing H1 title")
-        fh2s = _h2_headings(ftext)
-        if fh2s != expected_h2s:
-            errors.append(f"{fname}: H2 headings {fh2s} != expected {expected_h2s}")
+        if _h2_headings(ftext) != expected_h2s:
+            errors.append(f"{fname}: H2 headings {_h2_headings(ftext)} != expected {expected_h2s}")
     return errors
+
 
 def _check_features_dir(doc, skill_dir):
     features_dir = os.path.join(skill_dir, "features")
     readme_path = Path(features_dir) / "README.md"
     if not readme_path.is_file():
         return [f"missing {readme_path}"]
-    readme_text = readme_path.read_text(encoding="utf-8")
-    linked = sorted(set(re.findall(r"\(\./([a-z][a-z0-9-]*\.md)\)", readme_text)))
+    linked = sorted(set(re.findall(r"\(\./([a-z][a-z0-9-]*\.md)\)", readme_path.read_text(encoding="utf-8"))))
     actual = sorted(f for f in os.listdir(features_dir) if f.endswith(".md") and f != "README.md")
     expected = sorted(f"{f['slug']}.md" for f in _as_list(doc.get("features")) if isinstance(f, dict) and isinstance(f.get("slug"), str))
     errors = []
@@ -584,8 +468,5 @@ def _check_features_dir(doc, skill_dir):
 
 def inspect(pack, destination, contract_index=None):
     """Inspect emitted verify-<app>/ skill files and return VP.R5, VP.R6, and VP.R9 errors."""
-    return InspectionResult(
-        r5=_check_skill_md(pack, destination),
-        r6=_check_features_dir(pack, destination),
-        r9=_check_ux_seed(pack, destination, ic_index=contract_index),
-    )
+    ux_ctx = VUX.UxInspectContext(pack, tuple(ui_features(pack, contract_index)), _bindings_by_tr(pack), contract_index)
+    return InspectionResult(_check_skill_md(pack, destination), _check_features_dir(pack, destination), VUX.check_ux_seed(destination, ux_ctx))

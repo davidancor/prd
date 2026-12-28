@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema. Node and npx for DBML parsing. A diagram viewer is optional.
 metadata:
   author: David Ancor
-  version: "0.16.0"
+  version: "0.16.1"
 ---
 
 # Data schema

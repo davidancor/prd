@@ -1,8 +1,10 @@
 """Shared constants, tokenizers, upstream copy readers, and context for coding-guidelines."""
 import fnmatch
 import json
+import os
 from pathlib import Path
 import re
+import shlex
 import sys
 import types
 
@@ -12,6 +14,8 @@ _CHANGE = str(SKILL.parent / 'change' / 'scripts')
 if _CHANGE not in sys.path:
     sys.path.insert(0, _CHANGE)
 import links as L  # noqa: E402
+import merge as M  # noqa: E402
+import rule_engine as RE  # noqa: E402
 import stage_contract as SC  # noqa: E402
 
 STAGE = 'coding-guidelines'
@@ -40,6 +44,7 @@ PATH = re.compile(r'(?<![\w.])/[\w{}<>.~-]+(?:/[\w{}<>.~-]*)*')
 CASE_WORDS = frozenset({
     'snake_case', 'camelcase', 'pascalcase', 'constant_case', 'screaming_snake_case', 'kebab-case',
 })
+MECHANICAL_KINDS = frozenset({'linter', 'compiler', 'test', 'grep'})
 _MISSING = object()
 
 
@@ -120,6 +125,196 @@ def path_prefix(path):
 
 def conventions(path=CONVENTIONS_PATH):
     return set(re.findall(r'^\| (CV-\d+) \|', Path(path).read_text(), re.M))
+
+
+def strict_conventions(path=CONVENTIONS_PATH):
+    """Map {CV-n: strictness} for every convention row whose Strictness column is not standard."""
+    out = {}
+    for line in Path(path).read_text().splitlines():
+        if not line.startswith('|'):
+            continue
+        cells = [c.strip() for c in re.split(r'(?<!\\)\|', line.strip().strip('|'))]
+        if len(cells) >= 4 and re.fullmatch(r'CV-\d+', cells[0]) and cells[3] and cells[3] != 'standard':
+            out[cells[0]] = cells[3]
+    return out
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_trivial_test_command(command):
+    return RE.is_trivial_shell_command(command)
+
+
+def _prior_cap(prior):
+    if prior.get('tracking') == 'fixed':
+        return 0
+    breaks = prior.get('breaks') if isinstance(prior.get('breaks'), dict) else {}
+    vals = [v for v in (prior.get('limit'), breaks.get('count')) if _is_int(v)]
+    return min(vals) if vals else None
+
+
+def _burndown_baseline_problems(rule, prior):
+    out, tracking, limit = [], rule.get('tracking'), rule.get('limit')
+    breaks = rule.get('breaks') if isinstance(rule.get('breaks'), dict) else {}
+    count = breaks.get('count')
+    if prior.get('tracking') == 'fixed' and tracking == 'counted':
+        out.append('burn-down regression: tracking changed from fixed to counted')
+    cap = _prior_cap(prior)
+    cur_vals = [v for v in (limit, count) if _is_int(v)]
+    if cap is not None and cur_vals and max(cur_vals) > cap:
+        out.append(f'burn-down regression: limit/count rose from {cap} to {max(cur_vals)}')
+    prior_init, cur_init = prior.get('initial_limit'), rule.get('initial_limit')
+    if _is_int(prior_init) and _is_int(cur_init) and cur_init > prior_init:
+        out.append(f'burn-down regression: initial_limit rose from {prior_init} to {cur_init}')
+    return out
+
+
+def _counted_burndown_problems(rule, count):
+    out, limit, init = [], rule.get('limit'), rule.get('initial_limit')
+    if count < 1:
+        out.append('counted burn-down requires breaks.count >= 1; switch to fixed at 0')
+    if not _is_int(limit) or limit != count:
+        out.append(f'counted burn-down requires limit == breaks.count ({count}), got {limit}')
+    if _is_int(limit) and _is_int(init) and limit > init:
+        out.append(f'counted burn-down limit {limit} exceeds initial_limit {init}')
+    return out
+
+
+def _burndown_problems(rule, prior):
+    out, tracking, limit = [], rule.get('tracking'), rule.get('limit')
+    breaks = rule.get('breaks') if isinstance(rule.get('breaks'), dict) else {}
+    measured = breaks.get('basis') == 'measured' and _is_int(breaks.get('count')) and breaks['count'] >= 0
+    if tracking not in ('fixed', 'counted'):
+        out.append('mechanical-burndown requires tracking fixed or counted')
+    if not measured:
+        out.append('mechanical-burndown requires measured breaks.count >= 0')
+    elif tracking == 'fixed':
+        if breaks['count'] != 0:
+            out.append(f"fixed burn-down requires breaks.count == 0, got {breaks['count']}")
+        if limit is not None and (not _is_int(limit) or limit > 0):
+            out.append(f'fixed burn-down forbids limit > 0, got {limit}')
+    elif tracking == 'counted':
+        out.extend(_counted_burndown_problems(rule, breaks['count']))
+    return out + (_burndown_baseline_problems(rule, prior) if isinstance(prior, dict) else [])
+
+
+def r13_rule_problems(rule, strict_map, prior_rules):
+    """Return CG.R13 failure messages for one rule against strict_map and prior_rules."""
+    modes = [strict_map[c['convention']] for c in cites_of(rule) if c.get('convention') in strict_map]
+    if not modes:
+        return []
+    out, enf = [], enforcement(rule)
+    kind = enf.get('kind')
+    if kind not in MECHANICAL_KINDS:
+        out.append(f"strict convention requires mechanical enforcement, got {kind or 'none'}")
+    if rule.get('exceptions') != []:
+        out.append('strict convention forbids path exceptions')
+    if kind == 'test':
+        if not _is_int(enf.get('expect_exit')) or enf.get('expect_exit') != 0:
+            out.append('strict convention test enforcement requires expect_exit 0')
+        if _is_trivial_test_command(enf.get('command')):
+            out.append('strict convention test command must run a real test runner, not a no-op')
+    if 'mechanical-burndown' in modes:
+        out.extend(_burndown_problems(rule, (prior_rules or {}).get(rule.get('id'))))
+    return out
+
+
+def _read_json_if_present(path):
+    if not path or not os.path.isfile(str(path)):
+        return None
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _rules_from_docs(docs):
+    out = {}
+    for name, doc in (docs or {}).items():
+        if fnmatch.fnmatch(name, AUTHORED) and isinstance(doc, dict):
+            for r in doc.get('rules') or []:
+                if isinstance(r, dict) and isinstance(r.get('id'), str):
+                    out[r['id']] = r
+    return out
+
+
+def _apply_delta_rules(rules, delta_doc):
+    for rec in delta_doc.get('records') or []:
+        if not isinstance(rec, dict) or not isinstance(rec.get('id'), str) or not rec['id'].startswith('CG-'):
+            continue
+        act = rec.get('action', 'add')
+        if act == 'retire':
+            rules.pop(rec['id'], None)
+        elif isinstance(rec.get('body'), dict):
+            rules[rec['id']] = {**rec['body'], 'id': rec['id']}
+
+
+def _open_cr_regen_state(prov, open_cr):
+    regen_paths, replaced = set(), []
+    if not isinstance(open_cr, str) or not open_cr:
+        return regen_paths, replaced
+    for src in prov.get('sources') or []:
+        doc = _read_json_if_present(src.get('path') if isinstance(src, dict) else None)
+        if not isinstance(doc, dict) or doc.get('_schema') != L.DELTA_SCHEMA or doc.get('cr') != open_cr:
+            continue
+        for item in doc.get('regenerated') or []:
+            if isinstance(item, dict) and isinstance(item.get('path'), str):
+                regen_paths.add(os.path.abspath(item['path']))
+                replaced.extend(p for p in (item.get('replaces') or []) if isinstance(p, str))
+    return regen_paths, replaced
+
+
+def _replay_prior_sources(prov, open_cr, open_regen):
+    rules = {}
+    for src in prov.get('sources') or []:
+        path = src.get('path') if isinstance(src, dict) else None
+        if not isinstance(path, str) or os.path.abspath(path) in open_regen:
+            continue
+        doc = _read_json_if_present(path)
+        if not isinstance(doc, dict):
+            continue
+        if fnmatch.fnmatch(os.path.basename(path), AUTHORED):
+            rules.update(_rules_from_docs({os.path.basename(path): doc}))
+        elif doc.get('_schema') == L.DELTA_SCHEMA and doc.get('cr') != open_cr:
+            _apply_delta_rules(rules, doc)
+    return rules
+
+
+def load_prior_rules_from_copy(copy_dir):
+    """Replay baseline coding-guidelines and prior folded deltas from merge-provenance.json."""
+    if not copy_dir or not os.path.isdir(str(copy_dir)):
+        return {}
+    prov = _read_json_if_present(os.path.join(str(copy_dir), SC.PROVENANCE))
+    if not isinstance(prov, dict):
+        return {}
+    open_cr, rules = prov.get('cr'), {}
+    open_regen, replaced = _open_cr_regen_state(prov, open_cr)
+    for old_path in replaced:
+        old_doc = _read_json_if_present(old_path)
+        if isinstance(old_doc, dict) and fnmatch.fnmatch(os.path.basename(old_path), AUTHORED):
+            rules.update(_rules_from_docs({os.path.basename(old_path): old_doc}))
+    rules.update(_replay_prior_sources(prov, open_cr, open_regen))
+    for abs_path in prov.get('absorbed') or []:
+        doc = _read_json_if_present(abs_path)
+        if isinstance(doc, dict) and doc.get('_schema') == L.DELTA_SCHEMA and doc.get('cr') != open_cr:
+            _apply_delta_rules(rules, doc)
+    return rules
+
+
+def load_prior_rules_from_manifest(args):
+    """Load baseline {CG-id: rule} from args.manifest via merge.merge, or {} when unavailable."""
+    mpath = getattr(args, 'manifest', None)
+    if not mpath or not os.path.isfile(str(mpath)):
+        return {}
+    try:
+        manifest = L.load_manifest(str(mpath))
+        docs, _ = M.merge(manifest, STAGE, None)
+    except (OSError, ValueError, KeyError, StopIteration, L.ChangeError):
+        return {}
+    return _rules_from_docs(docs)
 
 
 def _lookup_pointer(doc, pointer):
@@ -308,6 +503,8 @@ class Ctx:
         self.inputs = {'tooling': [r for r in tooling['rows'] if isinstance(r, dict)] if tooling else None}
         self.catalog = read_input(args.rule_catalog, 'rule-catalog')
         self.conventions = conventions()
+        self.strict_conventions = strict_conventions()
+        self.prior_rules = load_prior_rules_from_copy(self.copy)
         self.recs = records(doc)
         self.rules = [(rid, e) for kind, rid, e in self.recs if kind == 'rule']
         self.details, self._ids = [], {}

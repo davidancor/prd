@@ -1,0 +1,111 @@
+[
+  {
+    "id": "CG-101",
+    "area": "structure",
+    "text": "Routes, views, and background readers shall read each business concept through one shared domain read model verified by a one-reader test.",
+    "cites": [
+      {
+        "convention": "CV-11"
+      }
+    ],
+    "values": {},
+    "enforcement": {
+      "kind": "test",
+      "command": "python3 -m pytest -k single_read_model -q",
+      "expect_exit": 0
+    },
+    "applies_to": [
+      "src/domain/**",
+      "src/routes/**"
+    ],
+    "exceptions": []
+  },
+  {
+    "id": "CG-102",
+    "area": "forbidden",
+    "text": "Code shall not reference retired enum values or legacy status branches after retirement.",
+    "cites": [
+      {
+        "convention": "CV-12"
+      }
+    ],
+    "values": {},
+    "enforcement": {
+      "kind": "grep",
+      "pattern": "\\b(?:LEGACY_PENDING|RETIRED_DRAFT)\\b",
+      "paths": [
+        "src/domain/**",
+        "src/routes/**"
+      ],
+      "positive_fixture": "if status == LEGACY_PENDING: handle_order()",
+      "negative_fixture": "if status == ACTIVE_OPEN: handle_order()"
+    },
+    "applies_to": [
+      "src/domain/**",
+      "src/routes/**"
+    ],
+    "exceptions": [],
+    "breaks": {
+      "count": 0,
+      "basis": "measured",
+      "source": "git grep"
+    },
+    "tracking": "fixed"
+  },
+  {
+    "id": "CG-103",
+    "area": "forbidden",
+    "text": "Code shall burn down remaining legacy status branches under a zero-waiver measured count whose limit never rises.",
+    "cites": [
+      {
+        "convention": "CV-12"
+      }
+    ],
+    "values": {},
+    "enforcement": {
+      "kind": "grep",
+      "pattern": "\\blegacy_status_branch\\b",
+      "paths": [
+        "src/domain/**"
+      ],
+      "positive_fixture": "return legacy_status_branch(order)",
+      "negative_fixture": "return current_status_branch(order)"
+    },
+    "applies_to": [
+      "src/domain/**"
+    ],
+    "exceptions": [],
+    "breaks": {
+      "count": 2,
+      "basis": "measured",
+      "source": "git grep"
+    },
+    "tracking": "counted",
+    "limit": 2,
+    "initial_limit": 2
+  },
+  {
+    "id": "CG-104",
+    "area": "boundary",
+    "text": "Shared UI shells shall expose domain state and shall not accept null or boolean feature-suppression escape-hatch parameters.",
+    "cites": [
+      {
+        "convention": "CV-13"
+      }
+    ],
+    "values": {},
+    "enforcement": {
+      "kind": "grep",
+      "pattern": "(?:\\b(?:sidebar|header|footer|toolbar|actions)\\s*(?:=\\s*\\{\\s*(?:null|false|undefined)\\s*\\}|:\\s*(?:null|false|undefined)\\b)|\\b(?:hide|suppress|disable)[A-Z]\\w*\\s*(?:=\\s*\\{\\s*true\\s*\\}|:\\s*true\\b))",
+      "paths": [
+        "src/ui/**"
+      ],
+      "positive_fixture": "shell({ sidebar: null, hideActions: true })",
+      "negative_fixture": "shell({ section: \"orders\" })"
+    },
+    "applies_to": [
+      "src/ui/**"
+    ],
+    "exceptions": []
+  }
+]

@@ -12,7 +12,7 @@
 **prd is 28 free, open-source skills that design your system before your coding agent builds it.**
 Start from an idea or from a codebase you already have. Your agent writes the use cases, requirements, architecture, APIs and test plan into your project as files, and Python scripts check that they agree with each other.
 
-[Quickstart](#60-second-quickstart) · [Install](#install) · [Choose a viewer](#choose-a-diagram-viewer) · [Stage overview](#stage-overview) · [All 28 skills](#skills) · [Worked example](#parcel-worked-example) · MIT license · Version 0.16.0
+[Quickstart](#60-second-quickstart) · [Install](#install) · [Choose a viewer](#choose-a-diagram-viewer) · [Stage overview](#stage-overview) · [All 28 skills](#skills) · [Worked example](#parcel-worked-example) · MIT license · Version 0.16.1
 
 ## Works with
 

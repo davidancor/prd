@@ -474,7 +474,8 @@
         "--copy",
         "{copy}",
         "--report",
-        "{report}"
+        "{report}",
+        "--require-upstream"
       ],
       "drawing": false,
       "inputs": [
@@ -1898,6 +1899,14 @@
       }
     ],
     "slice-plans": [
+      {
+        "artifact": "slice-plans-v1-*.json",
+        "pointer": "",
+        "mode": "map_key",
+        "ids": "^SP\\.(interface_contract|verification_pack|acceptance_suite|handoff_contract)$",
+        "strip_prefix": "SP.",
+        "value_key": "value"
+      },
       {
         "artifact": "slice-plans-v1-*.json",
         "pointer": "/slices",

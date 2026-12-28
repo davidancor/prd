@@ -5,14 +5,18 @@ license: MIT
 compatibility: Python >=3.10 with jsonschema and the full skill bundle, including shared scripts.
 metadata:
   author: David Ancor
-  version: "0.16.0"
+  version: "0.16.1"
 ---
 
 # Verification pack
 
-A verification pack bridges the design plane, the `pstack` runtime verification loop, and `front-end-agent` signed-in UX reviews. It reads `interface-contract` (exact wire names and plain `data-testid` hooks), `acceptance-suite` (binary `TR-n` pass conditions), `test-strategy`, `use-cases`, and `fmea`, checks that every API, CLI, or UI test row binds to a declared wire handle, and exports a project-local `verify-<app>/` skill directory following the six-section `SKILL.md` and four-H2 `features/*.md` format plus `funnels/<app>-app.json`, four-state `experiences/*-{empty,loading,populated,recoverable-error}.json`, and `signed-in-review.md` for every UI feature.
+A verification pack bridges the design plane, the `pstack` runtime verification loop, and `front-end-agent` signed-in UX reviews. It reads `interface-contract` (exact wire names, plain `data-testid` hooks, and `required_label` handles), `acceptance-suite` (binary `TR-n` pass conditions), `test-strategy`, `use-cases`, and `fmea`, checks that every API, CLI, or UI test row binds to a declared wire handle, refuses UI-page features with zero interactive handles across `build`, `export`, `apply`, and `check`, and exports a project-local `verify-<app>/` skill directory following the six-section `SKILL.md` and four-H2 `features/*.md` format plus `funnels/<app>-app.json`, per-feature stage funnels `funnels/<app>-<feat>.json`, four-state `experiences/*-{empty,loading,populated,recoverable-error}.json` validated against `references/experience-seed.schema.json`, and `signed-in-review.md` for every UI feature.
 
 At design time the app does not run yet, so the pack always ships with `status: design-seed`, `NOT_YET_VERIFIED` sub-features, and explicit `BIND_ON_FIRST_BOOT` markers for live startup, doctor, and cleanup commands. Once the app boots in Slice 0, the agent runs the live proof on one feature, fills in the runtime commands, flips `status: design-seed` to `status: proven`, and hands ongoing drift checks to `maintain-verification-skill`.
+
+## Exercised write walks (`VP.R9`)
+
+Every generated four-state experience carries `coverage_type` (`"task_complete"`, `"render_only"`, or `"blocked_by_product_defect"`). When a UI feature binds a write route (`POST`, `PUT`, `PATCH`, or `DELETE`) from upstream `interface-contract` (v1 `operation_id` or v2 `contract_id`), its `-populated` seed emits `coverage_type: "task_complete"`, `allow_submit: true`, mutating action steps (`click`, `type`, or `select`), `reload`, and a post-reload `expect` step backed by `read`. Non-populated states (`-empty`, `-loading`, `-recoverable-error`) and read-only `GET` features emit `coverage_type: "render_only"` and never claim write operations in `trace.operation_ids`. `VP.R9` rejects passive write `-populated` walks (including `press`-only or missing post-reload `expect`) and any `render_only` walk claiming a write operation, while allowing `"blocked_by_product_defect"` walks without acting steps. `signed-in-review.md` references every per-feature stage funnel and includes the mixed-state fixture checklist and the cross-surface invariant plus 3-second TTI checklist.
 
 ## Inputs
 

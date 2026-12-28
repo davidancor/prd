@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.16.1] - 2026-12-28
+
+### Added
+
+- Shared dual-format contract indexer (`skills/change/scripts/ic_index.py`) and regenerated-delta change activation plus recursive trivial-command detection in `skills/change/scripts/rule_engine.py`.
+- `verification-pack` UX seed schema (`skills/verification-pack/references/experience-seed.schema.json`) and exercised write-walk generators and validators (`skills/verification-pack/scripts/vp_ux_seed.py` and `skills/verification-pack/scripts/vp_ux_walks.py`), emitting shared four-state goals, ordered exit assertions, persisted save-and-reload outcome proofs, per-feature single-stage funnels, and write-operation coverage checks.
+- Metadata-driven `Strictness` column and structural conventions `CV-11` through `CV-13` in `skills/coding-guidelines/references/conventions.md`, language-neutral mechanical rule templates in `skills/coding-guidelines/references/rule-templates.json`, and record rule `CG.R13` enforcing zero-waiver mechanical checks and monotonic `CV-12` burn-down limits across `check` and `apply`.
+- Required Day-0 contract and pack digest pins plus capability-scoped `handoff_contract` in `skills/slice-plans/references/slice-plans.schema.json`, record rule `SP.R8` for Day-0 freeze and `SL.0` DAG reachability under `--require-upstream`, cohesive `skills/slice-plans/scripts/sp_markdown.py` with `SP.R9` markdown parity, and `SP.*` root `merge_targets` in `skills/change/stages.json`.
+
+### Changed
+
+- `verification-pack` enforces leading-slash UI paths (`^/(?!/)\S*$`), supports `required_label` on UI test bindings, refuses UI-page features with zero interactive handles across `build`, `export`, `apply`, and `VP.R4`, omits empty trace arrays on passive UX states, and requires full page-and-step handle exercise for claimed trace IDs in `VP.R9`.
+- `coding-guidelines` pins `skills/coding-guidelines/references/conventions.md` in `StageSpec.schema_files` so convention strictness edits invalidate stage `check_id` digests.
+
 ## [0.16.0] - 2026-12-26
 
 ### Added

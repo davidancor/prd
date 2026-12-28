@@ -155,6 +155,41 @@ class TestRuleEngine(unittest.TestCase):
         self.assertEqual(RE.validate_json_schema(doc, SC.REPORT_SCHEMA_FILE), [])
         self.assertGreaterEqual(RE._load_zod_schema.cache_info().hits, 1)
 
+    def test_is_trivial_shell_command_catches_wrappers_and_allows_real_runners(self) -> None:
+        trivial_cmds = (
+            "", "   ", None, "true", "/usr/bin/true", ":", "echo ok", "printf ok", "exit 0",
+            "(true)", "{ true; }", "! false", "env -i true", "sh -ec 'exit 0'", 'bash -lc "exit 0"',
+            "eval true", "time true", "test 1 -eq 1", "[ 1 -eq 1 ]", "python3 -c 'pass'",
+            "TODO: add later", "TBD", "python3 -m pytest -q || true", "python3 -m pytest -q ; true",
+            "exit 0 && python3 -m pytest -q", "python3 -m pytest -q &",
+        )
+        for cmd in trivial_cmds:
+            self.assertTrue(RE.is_trivial_shell_command(cmd), repr(cmd))
+        real_cmds = (
+            "python3 -m pytest -q",
+            "echo running && python3 -m pytest -q",
+            "cd app && npm test -- price-import",
+            "python3 skills/change/scripts/impact.py --manifest <m> --cr <cr>",
+        )
+        for cmd in real_cmds:
+            self.assertFalse(RE.is_trivial_shell_command(cmd), repr(cmd))
+
+    def test_activate_regenerated_changes_tracks_first_file_and_modified_records(self) -> None:
+        old_p = self._write_json(self.tmp, "a.json", {"items": [{"id": "R1", "v": 1}, {"id": "R2", "v": 1}]})
+        new_p = self._write_json(self.tmp, "c.json", {"items": [{"id": "R1", "v": 1}, {"id": "R2", "v": 2}, {"id": "R3", "v": 1}]})
+        delta_p = self._write_json(self.tmp, "d.json", {
+            "_schema": "prd.change-delta.v1", "stage": "fmea", "cr": "CR-1", "records": [],
+            "regenerated": [{"path": new_p, "sha256": "0" * 64, "replaces": [old_p]}],
+        })
+        copy_dir = os.path.join(self.tmp, "copy-regen")
+        self._write_json(copy_dir, "c.json", {"items": []})
+        self._write_json(copy_dir, SC.PROVENANCE, {
+            "cr": "CR-1", "change_records": [], "sources": [{"path": new_p}, {"path": delta_p}],
+        })
+        rep = SC.Report("fmea", __file__, copy_dir)
+        RE.activate_regenerated_changes(rep, lambda d: {x["id"]: x for x in d.get("items", ())})
+        self.assertEqual(rep.changed, ["R2", "R3"])
+
 
 if __name__ == "__main__":
     unittest.main()

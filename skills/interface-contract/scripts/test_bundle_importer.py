@@ -233,17 +233,28 @@ def _sample_vp_doc(c_sha, suite_sha):
     }
 
 
-def _sample_sp_doc(c_sha, suite_sha):
+def _sample_sp_doc(c_sha, suite_sha, vp_sha):
     return {
         "_schema": "prd.slice-plans.v1", "project": "Meridian Ledger",
-        "interface_contract": {"version": "2", "sha256": c_sha}, "acceptance_suite": {"suite_sha": suite_sha},
+        "interface_contract": {"version": "2", "sha256": c_sha}, "verification_pack": {"version": "1", "sha256": vp_sha},
+        "acceptance_suite": {"suite_sha": suite_sha},
+        "handoff_contract": {
+            "day0_freeze": {"freeze_before_wave_1": True, "contract_path": "interface-contract.json", "verification_pack_path": "verification-pack.json"},
+            "pivot_policy": {"contract_first_change_impact": True, "impact_command": "python3 skills/change/scripts/impact.py --manifest <m> --cr <cr>"},
+            "ux_audit": {"adversarial_buyer_agent": "independent-buyer-reviewer", "builder_self_approval_forbidden": True},
+            "integration_sweep": {"cross_lane_enabled": True, "runs_after_each_wave": True, "command": "python3 -m pytest tests/integration -q"},
+            "clock_ticks": {"virtual_clock_required": True, "offsets": ["+24h", "+7d", "+14d"]},
+            "ssr_budget": {"max_sequential_rounds": 2, "enforced_in_ci": True},
+            "qa_tenant_isolation": {"forbid_shared_or_prod_tenants": True, "dedicated_tenant_prefix": "qa-meridian-", "teardown_on_exit": True},
+            "vm_dispatch": {"fail_closed": True, "on_runner_unavailable": "abort", "require_zero_exit_and_artifact_proof": True},
+        },
         "slices": [
             {
                 "id": "SL.0", "title": "Scaffold", "slice_kind": "scaffold", "layer_scope": "scaffold",
                 "depends_on": [], "use_case_ids": [], "feature_slugs": [], "acceptance_test_ids": [],
                 "interface_contract_ops": [], "ui_hooks": [], "shared_infra_refs": ["db"],
                 "new_tables_count": 1, "new_operations_count": 0, "reuse_ratio": 0.0,
-                "prebuild_contract_and_tests_required": False, "grounds_verification_skill": True,
+                "prebuild_contract_and_tests_required": True, "grounds_verification_skill": True,
                 "build_steps": [{"layer": "scaffold", "summary": "Boot"}], "external_checks": [],
             },
             {
@@ -382,9 +393,15 @@ class Module7cContractAndBundleTests(unittest.TestCase):
             swapped_vpath = os.path.join(tmp, "vp-swapped.json")
             _write_json(swapped_vpath, swapped_vp)
             self.assertEqual(self._run_vp_check((swapped_vpath, sdir, cpath, apath), os.path.join(tmp, "vp-swap-rep.json")), 1)
-            spath, r_sp = os.path.join(tmp, "slice-plans.json"), os.path.join(tmp, "sp-ok.json")
-            _write_json(spath, _sample_sp_doc(c_sha, suite_sha))
-            self.assertEqual(SP.main(["check", "--copy", spath, "--report", r_sp, "--upstream", f"verification-pack={vpath}", "--upstream", f"interface-contract={cpath}"]), 0, _read_json(r_sp))
+            spath, smd, r_sp = os.path.join(tmp, "slice-plans.json"), os.path.join(tmp, "BUILD-PLAN.md"), os.path.join(tmp, "sp-ok.json")
+            sp_doc = _sample_sp_doc(c_sha, suite_sha, SC.sha256_canonical(vp_doc))
+            _write_json(spath, sp_doc)
+            with open(smd, "w", encoding="utf-8") as fh:
+                fh.write(SP.render_build_plan_md(sp_doc))
+            self.assertEqual(SP.main([
+                "check", "--copy", spath, "--report", r_sp, "--markdown", smd, "--require-upstream",
+                "--upstream", f"verification-pack={vpath}", "--upstream", f"interface-contract={cpath}",
+            ]), 0, _read_json(r_sp))
 
     @unittest.skipUnless(os.environ.get("TRACK_D_BUNDLE_FIXTURE"), "generated bundle fixture not supplied")
     def test_import_generated_meridian_bundle_and_reject_semantic_mutations(self):

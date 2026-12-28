@@ -1,7 +1,7 @@
 {
   "name": "prd",
   "displayName": "prd",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "homepage": "https://c1v.ai",
   "description": "28 systems-engineering skills with 23 implemented stage owners, traced change runs and optional diagram connectors. Covers context, use cases, requirements, architecture, interfaces, APIs, interface contracts, verification packs, slice plans, coding, testing, acceptance and design review.",
   "author": {

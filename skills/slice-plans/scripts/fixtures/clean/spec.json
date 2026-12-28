@@ -1,6 +1,52 @@
 {
   "_schema": "prd.slice-plans.v1",
   "project": "ticketing",
+  "interface_contract": {
+    "version": "1",
+    "sha256": "9a8551439dc42e13425043bae5d7bb874814cc97ee96c266099fc19034e55f09"
+  },
+  "verification_pack": {
+    "version": "1",
+    "sha256": "fe12d2d51c87cbaa7c80d29e58b2754815937542a18faa6ebe510f09666b2952"
+  },
+  "handoff_contract": {
+    "day0_freeze": {
+      "freeze_before_wave_1": true,
+      "contract_path": "interface-contract.json",
+      "verification_pack_path": "verification-pack.json"
+    },
+    "pivot_policy": {
+      "contract_first_change_impact": true,
+      "impact_command": "python3 skills/change/scripts/impact.py --manifest <manifest> --cr <cr>"
+    },
+    "ux_audit": {
+      "adversarial_buyer_agent": "independent-buyer-reviewer",
+      "builder_self_approval_forbidden": true
+    },
+    "integration_sweep": {
+      "cross_lane_enabled": true,
+      "runs_after_each_wave": true,
+      "command": "python3 -m pytest tests/integration -q"
+    },
+    "clock_ticks": {
+      "virtual_clock_required": true,
+      "offsets": ["+24h", "+7d", "+14d"]
+    },
+    "ssr_budget": {
+      "max_sequential_rounds": 2,
+      "enforced_in_ci": true
+    },
+    "qa_tenant_isolation": {
+      "forbid_shared_or_prod_tenants": true,
+      "dedicated_tenant_prefix": "qa-ticketing-",
+      "teardown_on_exit": true
+    },
+    "vm_dispatch": {
+      "fail_closed": true,
+      "on_runner_unavailable": "abort",
+      "require_zero_exit_and_artifact_proof": true
+    }
+  },
   "slices": [
     {
       "id": "SL.0",
